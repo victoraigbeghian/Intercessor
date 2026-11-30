@@ -13,6 +13,7 @@ namespace Intercessor;
 defined( 'ABSPATH' ) || exit;
 
 use Intercessor\Util\Cron_Handler;
+use Intercessor\Util\Retention_Cleaner;
 
 /**
  * Handles tasks that run on plugin deactivation.
@@ -39,6 +40,9 @@ final class Deactivator {
 	public static function deactivate(): void {
 		// Remove the scheduled prayer-count notification event.
 		Cron_Handler::unschedule();
+
+		// Remove the daily retention cleanup event (1.2.0).
+		Retention_Cleaner::unschedule();
 
 		flush_rewrite_rules();
 	}

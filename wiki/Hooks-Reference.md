@@ -50,6 +50,41 @@ add_action( 'intercessor_email_confirmed', function( $user_id ) {
 } );
 ```
 
+### intercessor_before_retention_delete
+*Since 1.2.0.* Fires before the retention cleanup deletes a batch of prayer requests. Use it to copy the requests somewhere else first.
+
+```php
+do_action( 'intercessor_before_retention_delete', int[] $ids );
+```
+
+### intercessor_after_retention_cleanup
+*Since 1.2.0.* Fires after each retention cleanup run.
+
+```php
+do_action( 'intercessor_after_retention_cleanup', array $summary ); // time, cutoff, requests, requesters, complete
+```
+
+### intercessor_before_request_withdrawn
+*Since 1.2.0.* Fires before a requester withdraws (deletes) their own prayer request, from the Prayer History block or with a receipt code.
+
+```php
+do_action( 'intercessor_before_request_withdrawn', Prayer_Request $request );
+```
+
+### intercessor_prayer_answered
+*Since 1.2.0.* Fires when a prayer request is marked answered, by the requester or a moderator.
+
+```php
+do_action( 'intercessor_prayer_answered', Prayer_Request $prayer, bool $by_moderator );
+```
+
+### intercessor_praise_report_submitted
+*Since 1.2.0.* Fires when a requester's praise report is waiting for review (after the admin email is sent).
+
+```php
+do_action( 'intercessor_praise_report_submitted', Prayer_Request $prayer );
+```
+
 ### intercessor_settings_field_{type}
 Fires when rendering a custom settings field type. The `{type}` is the field's `type` value. Receives the field arguments array and the current value.
 
@@ -102,6 +137,13 @@ Filter the email subject line for prayer-count notifications.
 $subject = apply_filters( 'intercessor_pray_notification_subject', string $subject, object $request, int $total_prayers );
 ```
 
+### intercessor_pray_notification_batch_size
+*Since 1.2.0.* Filter how many prayed-for emails one run sends. When more are due, the rest go out in a follow-up run a minute later (event `intercessor_pray_notification_continue`).
+
+```php
+$size = apply_filters( 'intercessor_pray_notification_batch_size', int $size ); // default 25
+```
+
 ### intercessor_pray_notification_body
 Filter the email body for prayer-count notifications.
 
@@ -125,3 +167,82 @@ $args = apply_filters( 'intercessor_confirmation_email_args', array $args );
 ```
 
 The `$args` array contains `to`, `subject`, `message`, and `headers` keys.
+
+### intercessor_set_password_url
+*Since 1.2.0.* Filter the URL a newly confirmed account is sent to for choosing its password. Defaults to WordPress's own set-password screen (`wp-login.php?action=rp`). Return an empty string to send the user back to the prayer form page with the "confirmed" notice instead.
+
+```php
+$url = apply_filters( 'intercessor_set_password_url', string $url, WP_User $user, string $source_url );
+```
+
+### intercessor_retention_statuses
+*Since 1.2.0.* Filter the statuses whose requests the retention cleanup deletes. `pending` is always removed from the result.
+
+```php
+$statuses = apply_filters( 'intercessor_retention_statuses', string[] $statuses, string $preset );
+```
+
+### intercessor_retention_batch_size
+*Since 1.2.0.* Rows deleted per batch by the retention cleanup. Default 200.
+
+```php
+$size = apply_filters( 'intercessor_retention_batch_size', int $size );
+```
+
+### intercessor_retention_max_batches
+*Since 1.2.0.* Maximum batches per retention run. Default 10; anything left is deleted on the next run.
+
+```php
+$batches = apply_filters( 'intercessor_retention_max_batches', int $batches );
+```
+
+### intercessor_export_private_prayers_roles
+*Since 1.2.0.* Filter which roles receive the `export_private_prayers` capability, which lets a user include private prayer requests in CSV exports. Applied when capabilities are re-synced (activation and the first request after an update).
+
+```php
+$roles = apply_filters( 'intercessor_export_private_prayers_roles', array $roles ); // default array( 'administrator' )
+```
+
+### intercessor_share_options
+*Since 1.2.0.* Filter the sharing choices offered on the prayer form and accepted by the server. Keys are `public`, `anonymous`, `private`; values are the labels. Keys other than those three are dropped.
+
+```php
+$options = apply_filters( 'intercessor_share_options', array $options );
+```
+
+### intercessor_answered_prayer_message
+*Since 1.2.0.* Filter the text shown on the Prayer Wall for an answered request without an approved praise report.
+
+```php
+$message = apply_filters( 'intercessor_answered_prayer_message', string $message ); // "This prayer request has been answered! Thanks for praying."
+```
+
+### intercessor_privacy_erase_request
+*Since 1.2.0.* Filter whether Tools → Erase Personal Data deletes a prayer request. Return `false` to keep it; it is reported as retained and its requester row is kept.
+
+```php
+$erase = apply_filters( 'intercessor_privacy_erase_request', bool $erase, ?Prayer_Request $request, string $email ); // default true
+```
+
+### intercessor_redact_email_content
+*Since 1.2.0.* Filter whether a notification email leaves out a prayer request's subject and content and refers to it by ID only. Defaults to `true` for requests with status `private` or `is_public = 0`. Applies to the admin new-request email, the requester's received and status-change emails, and the prayed-for notification.
+
+```php
+$redact = apply_filters( 'intercessor_redact_email_content', bool $redact, Prayer_Request $request );
+```
+
+## Template Functions
+
+### intercessor_is_answered_prayer()
+*Since 1.1.0; 1.2.0 reads the `answered_at` column.* Whether a prayer request has been marked answered. False for an unknown ID.
+
+```php
+intercessor_is_answered_prayer( int $prayer_id ): bool
+```
+
+### intercessor_get_praise_report()
+*Since 1.2.0.* A request's praise report: by default only once approved and while the request is answered; pass `false` for the stored text in any state.
+
+```php
+intercessor_get_praise_report( int $prayer_id, bool $published_only = true ): string
+```

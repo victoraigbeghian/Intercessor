@@ -14,6 +14,7 @@ namespace Intercessor\Util;
 defined( 'ABSPATH' ) || exit;
 
 use Intercessor\Admin\Settings;
+use Intercessor\Database\Query\Requester_Query;
 use Intercessor\Roles;
 
 /**
@@ -22,19 +23,19 @@ use Intercessor\Roles;
  * When the "Create an account?" checkbox is selected on the prayer form,
  * this class:
  *
- *  1. Validates username uniqueness and password match.
- *  2. Creates a WordPress user with role 'requester' and status 'pending'
- *     (via the user_status column — 0 = active, 2 = pending, not yet a
- *     built-in WP concept; we store our own meta flag as well).
+ *  1. Validates username uniqueness.
+ *  2. Creates a WordPress user with role 'requester', a random password
+ *     nobody knows, and the pending meta flag.
  *  3. Generates a time-limited confirmation token stored in user meta.
  *  4. Sends the user an email with a confirmation link.
- *  5. On confirmation link click, removes the pending flag and marks the
- *     account active.
+ *  5. On confirmation link click, removes the pending flag and sends the
+ *     user to WordPress's set-password screen.
  *
- * The pending state means the WordPress account exists but is explicitly
- * labelled as unconfirmed. Intercessor does not restrict WP login for
- * pending users — that is a hosting/site-level concern. The flag is
- * advisory for the Intercessor admin UI.
+ * The password is chosen only after the address is confirmed, by whoever
+ * opened the link. Accepting a password on the form would let anyone
+ * register someone else's address and, once its owner clicked the link,
+ * log in to that person's prayer history (1.2.0). A pending account
+ * cannot log in (1.1.3, block_pending_login()).
  *
  * Token format: 64-character hex string stored under the meta key
  * '_intercessor_confirm_token'. A separate meta key
@@ -109,7 +110,6 @@ final class Registration_Handler {
 		}
 
 		$generate_username = (bool) Settings::get( 'generate_username', false );
-		$generate_password = (bool) Settings::get( 'generate_password', false );
 
 		// ── Resolve username ──────────────────────────────────────────────────
 		if ( $generate_username ) {
@@ -130,21 +130,11 @@ final class Registration_Handler {
 			}
 		}
 
-		// ── Resolve password ──────────────────────────────────────────────────
-		if ( $generate_password ) {
-			$password = wp_generate_password( 16, true, false );
-		} else {
-			$password         = wp_unslash( $post_data['account_password'] ?? '' );
-			$password_confirm = wp_unslash( $post_data['account_password_confirm'] ?? '' );
-
-			if ( strlen( $password ) < 8 ) {
-				return array( __( 'Password must be at least 8 characters.', 'intercessor' ) );
-			}
-
-			if ( $password !== $password_confirm ) {
-				return array( __( 'Passwords do not match.', 'intercessor' ) );
-			}
-		}
+		// ── Password ──────────────────────────────────────────────────────────
+		// Random and never shown. The real password is set after the address
+		// is confirmed (handle_confirmation()), so a password typed into the
+		// form by someone who does not own the address never works.
+		$password = wp_generate_password( 32, true, true );
 
 		// ── Create the WordPress user ─────────────────────────────────────────
 		$user_id = wp_insert_user( array(
@@ -171,6 +161,15 @@ final class Registration_Handler {
 		// ── Mark as pending confirmation ──────────────────────────────────────
 		update_user_meta( $user_id, self::META_PENDING, '1' );
 
+		// ── Link the requester row to the new account ─────────────────────────
+		// The submission pipeline created (or found) the requester row before
+		// this account existed, so its wp_user_id is still 0. Without this the
+		// Prayer History block, which looks requesters up by user ID, never
+		// finds the person's requests, and the admin "resend confirmation" and
+		// "confirm manually" actions never appear. Linking while the account
+		// is still pending is safe because a pending account cannot log in.
+		( new Requester_Query() )->link_to_user( $email, (int) $user_id );
+
 		$token  = self::generate_token();
 		$expiry = time() + self::TOKEN_TTL;
 
@@ -192,9 +191,25 @@ final class Registration_Handler {
 	}
 
 	/**
-	 * Handle an email confirmation link click.
+	 * Wire the registration hooks.
 	 *
-	 * Hooked to 'init' at priority 10 (added during priority-5 init run).
+	 * Called from Plugin::init(), which runs on 'init' at priority 5, so the
+	 * confirmation handler added here still fires at priority 10 of the same
+	 * 'init' run.
+	 *
+	 * @since  1.1.3
+	 * @return void
+	 */
+	public static function register(): void {
+		add_action( 'init', array( self::class, 'handle_confirmation' ), 10 );
+		add_filter( 'wp_authenticate_user', array( self::class, 'block_pending_login' ), 10, 2 );
+		add_action( 'after_password_reset', array( self::class, 'confirm_on_password_reset' ), 10, 1 );
+	}
+
+	/**
+	 * Handle a click on the emailed confirmation link.
+	 *
+	 * Hooked to 'init' at priority 10 by register().
 	 * Reads the 'intercessor_confirm_email' query parameter, validates the
 	 * token, and if valid removes the pending flag before redirecting back to
 	 * the source page (where the prayer form lives) with a status query arg.
@@ -239,7 +254,123 @@ final class Registration_Handler {
 			return;
 		}
 
-		// Confirm the account.
+		self::mark_confirmed( $user_id );
+
+		// The account has a random password nobody knows. Send the person
+		// who just proved they own the address straight on to choose one.
+		$set_password_url = self::set_password_url( $user_id, $source_url );
+
+		if ( $set_password_url !== '' ) {
+			wp_safe_redirect( $set_password_url );
+			exit;
+		}
+
+		self::redirect_after_confirm( 'confirmed', $source_url );
+	}
+
+	/**
+	 * Build the WordPress set-password URL for a newly confirmed account.
+	 *
+	 * Uses a standard password-reset key, so the screen is WordPress's own
+	 * "Set a new password" form. Completing it fires 'after_password_reset'.
+	 * The source page is passed as redirect_to so the login that follows
+	 * returns the user to the prayer form page.
+	 *
+	 * @since  1.2.0
+	 * @param  int    $user_id    Confirmed WordPress user ID.
+	 * @param  string $source_url Page the account was created from (may be empty).
+	 * @return string             Absolute URL, or '' when no key could be created.
+	 */
+	private static function set_password_url( int $user_id, string $source_url ): string {
+		$user = get_userdata( $user_id );
+
+		if ( ! $user instanceof \WP_User ) {
+			return '';
+		}
+
+		$key = get_password_reset_key( $user );
+
+		if ( is_wp_error( $key ) ) {
+			return '';
+		}
+
+		$url = network_site_url(
+			'wp-login.php?action=rp&key=' . rawurlencode( $key ) . '&login=' . rawurlencode( $user->user_login ),
+			'login'
+		);
+
+		if ( $source_url !== '' && wp_validate_redirect( $source_url, '' ) !== '' ) {
+			$url = add_query_arg( 'redirect_to', rawurlencode( $source_url ), $url );
+		}
+
+		/**
+		 * Filter the URL a newly confirmed account is sent to for choosing a password.
+		 *
+		 * Return '' to show the "confirmed" notice on the source page instead.
+		 *
+		 * @since 1.2.0
+		 * @param string   $url        Set-password URL.
+		 * @param \WP_User $user       Confirmed user.
+		 * @param string   $source_url Page the account was created from.
+		 */
+		return (string) apply_filters( 'intercessor_set_password_url', $url, $user, $source_url );
+	}
+
+	/**
+	 * Refuse the login of an account whose email address is not yet confirmed.
+	 *
+	 * Hooked to 'wp_authenticate_user', which WordPress runs for username and
+	 * email logins before it checks the password. The password is checked
+	 * here first so that the "not confirmed" message is only shown to someone
+	 * who knows it; anyone else gets WordPress's normal wrong-password error
+	 * and learns nothing about the account's state.
+	 *
+	 * @since  1.1.3
+	 * @param  \WP_User|\WP_Error $user     User found for the submitted login, or an earlier error.
+	 * @param  string             $password Password submitted with the login.
+	 * @return \WP_User|\WP_Error           The user unchanged, or an error when confirmation is pending.
+	 */
+	public static function block_pending_login( $user, $password ) {
+		if ( ! $user instanceof \WP_User || ! self::is_pending( (int) $user->ID ) ) {
+			return $user;
+		}
+
+		if ( ! wp_check_password( (string) $password, $user->user_pass, $user->ID ) ) {
+			return $user;
+		}
+
+		return new \WP_Error(
+			'intercessor_email_unconfirmed',
+			__( 'Please confirm your email address before logging in. Open the confirmation link we emailed you, or reset your password to confirm your address.', 'intercessor' )
+		);
+	}
+
+	/**
+	 * Treat a completed password reset as confirmation of the email address.
+	 *
+	 * Hooked to 'after_password_reset'. A reset can only be completed from a
+	 * link sent to the account's address, so it proves the same thing the
+	 * confirmation link does. This is also the way back in for someone whose
+	 * confirmation link has expired.
+	 *
+	 * @since  1.1.3
+	 * @param  \WP_User $user User whose password was just reset.
+	 * @return void
+	 */
+	public static function confirm_on_password_reset( $user ): void {
+		if ( $user instanceof \WP_User && self::is_pending( (int) $user->ID ) ) {
+			self::mark_confirmed( (int) $user->ID );
+		}
+	}
+
+	/**
+	 * Clear the pending flag and token data, then announce the confirmation.
+	 *
+	 * @since  1.1.3
+	 * @param  int $user_id WordPress user ID being confirmed.
+	 * @return void
+	 */
+	private static function mark_confirmed( int $user_id ): void {
 		delete_user_meta( $user_id, self::META_PENDING );
 		self::cleanup_token_meta( $user_id );
 		delete_user_meta( $user_id, self::META_SOURCE_URL );
@@ -251,8 +382,6 @@ final class Registration_Handler {
 		 * @param int $user_id Confirmed WordPress user ID.
 		 */
 		do_action( 'intercessor_email_confirmed', $user_id );
-
-		self::redirect_after_confirm( 'confirmed', $source_url );
 	}
 
 	// ── Private helpers ───────────────────────────────────────────────────────
@@ -355,7 +484,7 @@ final class Registration_Handler {
 		$message = sprintf(
 			/* translators: 1: first name, 2: site name, 3: confirmation URL, 4: expiry hours */
 			__(
-				"Hi %1\$s,\n\nThank you for registering at %2\$s. Please confirm your email address by clicking the link below:\n\n%3\$s\n\nThis link will expire in %4\$d hours.\n\nIf you did not create an account, you can safely ignore this email.\n\nRegards,\n%2\$s",
+				"Hi %1\$s,\n\nThank you for registering at %2\$s. Please confirm your email address and choose your password by opening the link below:\n\n%3\$s\n\nThis link will expire in %4\$d hours.\n\nIf you did not create an account, you can safely ignore this email.\n\nRegards,\n%2\$s",
 				'intercessor'
 			),
 			$greeting,

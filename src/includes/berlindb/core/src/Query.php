@@ -1,9 +1,12 @@
 <?php
 /**
- * BerlinDB Query class — bundled with Intercessor.
+ * Query base class of Intercessor's custom-table data layer.
  *
- * Original library: https://github.com/berlindb/core
- * License:          GPL-2.0-or-later
+ * Written for Intercessor and modelled on the structure of BerlinDB
+ * (https://github.com/berlindb/core). It is not a copy of that library and
+ * does not share its API; see wiki/Architecture.md for the differences.
+ *
+ * License: GPL-2.0-or-later
  *
  * @package Intercessor
  * @since   1.0.0
@@ -198,6 +201,13 @@ abstract class Query {
 	 */
 	public function add_item( array $data ): int|false {
 		global $wpdb;
+
+		// Refuse a row with no real columns: only the injected dates would be
+		// written, leaving an empty record (an import or form bug would then
+		// create blank prayer requests instead of failing).
+		if ( empty( $this->sanitizeData( $data ) ) ) {
+			return false;
+		}
 
 		$data = $this->injectDateColumns( $data );
 		$data = $this->sanitizeData( $data );

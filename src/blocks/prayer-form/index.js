@@ -24,6 +24,7 @@ registerBlockType( metadata.name, {
 
         const {
             showAnonymousOption,
+            shareAsDropdown,
             submitLabel,
             successMessage,
         } = attributes;
@@ -41,6 +42,17 @@ registerBlockType( metadata.name, {
                             checked={ showAnonymousOption }
                             onChange={ ( val ) =>
                                 setAttributes( { showAnonymousOption: val } )
+                            }
+                        />
+                        <ToggleControl
+                            label={ __( 'Show as dropdown', 'intercessor' ) }
+                            help={ __(
+                                'Show the sharing choice as a dropdown instead of a list of options. Nothing is selected in advance either way.',
+                                'intercessor'
+                            ) }
+                            checked={ !! shareAsDropdown }
+                            onChange={ ( val ) =>
+                                setAttributes( { shareAsDropdown: val } )
                             }
                         />
                         <TextControl

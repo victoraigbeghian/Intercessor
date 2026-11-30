@@ -115,6 +115,19 @@ abstract class Abstract_Exporter {
 		return 'export_prayer_reports';
 	}
 
+	/**
+	 * Whether the current user may include private prayer requests in an export.
+	 *
+	 * Exporters that write prayer request data check this and leave private
+	 * requests out (or mask them) when it is false.
+	 *
+	 * @since  1.2.0
+	 * @return bool True when the user has export_private_prayers.
+	 */
+	public static function can_export_private(): bool {
+		return current_user_can( \Intercessor\Roles::CAP_EXPORT_PRIVATE );
+	}
+
 	// -------------------------------------------------------------------------
 	// Public dispatch entry point
 	// -------------------------------------------------------------------------
@@ -217,10 +230,32 @@ abstract class Abstract_Exporter {
 
 		// STREAMING: avoids loading full dataset into memory
 		foreach ( $this->get_rows_stream() as $row ) {
-			fputcsv( $output, $row );
+			fputcsv( $output, array_map( array( self::class, 'neutralise_formula' ), $row ) );
 		}
 
 		exit;
+	}
+
+	/**
+	 * Stop a spreadsheet from treating a cell as a formula.
+	 *
+	 * Subjects, prayer content, names and notes are typed by visitors. Excel
+	 * and LibreOffice evaluate any cell that starts with =, +, - or @ (or a
+	 * tab or carriage return followed by one), so a submitted value such as
+	 * =HYPERLINK(...) would run when a moderator opens the export. Prefixing
+	 * an apostrophe makes the application show the text as typed. Numbers
+	 * and other non-string values are returned unchanged.
+	 *
+	 * @since  1.1.3
+	 * @param  mixed $value Cell value.
+	 * @return mixed        The value, prefixed with an apostrophe when it could be read as a formula.
+	 */
+	public static function neutralise_formula( $value ) {
+		if ( is_string( $value ) && 1 === preg_match( '/^[=+\-@\t\r]/', $value ) ) {
+			return "'" . $value;
+		}
+
+		return $value;
 	}
 
 	/**

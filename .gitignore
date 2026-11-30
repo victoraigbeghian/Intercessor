@@ -37,6 +37,7 @@ $RECYCLE.BIN/
 .metadata
 /build
 tmp/
+dist
 tests/clover.xml
 .cache
 
@@ -55,3 +56,10 @@ languages/intercessor.pot
 
 # dist 
 dist
+
+# PHPUnit cache
+.phpunit.result.cache
+
+# Composer (dev tools only; CI resolves versions fresh)
+composer.lock
+coverage

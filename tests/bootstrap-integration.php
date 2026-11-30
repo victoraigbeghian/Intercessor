@@ -1,61 +1,63 @@
 <?php
-
-declare(strict_types=1);
-
-defined( 'ABSPATH' ) || exit;
 /**
- * Bootstrap for integration tests (requires a real WordPress + test DB).
+ * Bootstrap for integration tests (real WordPress + test database).
  *
- * Integration tests run against the WordPress test suite provided by the
- * wordpress-develop repository. Set WP_TESTS_DIR to the path of that
- * directory before running, or define it in a local .env file loaded by
- * your CI environment.
+ * Runs before WordPress is loaded, so it has no ABSPATH guard: with one,
+ * PHPUnit exited here silently and no integration test ever ran.
  *
- * Typical local setup:
- *   export WP_TESTS_DIR=/tmp/wordpress-tests-lib
- *   export WP_TESTS_DB_NAME=intercessor_tests
- *   export WP_TESTS_DB_USER=root
- *   export WP_TESTS_DB_PASS=
- *   export WP_TESTS_DB_HOST=localhost
- *   vendor/bin/phpunit --testsuite integration
+ * Locations come from environment variables, with Composer's vendor/ as the
+ * fallback (see composer.json and .github/workflows/tests.yml):
+ *
+ *   WP_TESTS_DIR                     WordPress PHPUnit test library
+ *                                    (default vendor/wp-phpunit/wp-phpunit)
+ *   WP_CORE_DIR                      WordPress core to test against
+ *                                    (default vendor/roots/wordpress-no-content)
+ *   WP_TESTS_PHPUNIT_POLYFILLS_PATH  Yoast PHPUnit Polyfills
+ *                                    (default vendor/yoast/phpunit-polyfills)
+ *   WP_TESTS_DB_NAME / _USER / _PASSWORD / _HOST
+ *                                    Test database; it is emptied on every run.
+ *
+ *   vendor/bin/phpunit -c phpunit-integration.xml.dist
  *
  * @package Intercessor\Tests
  */
 
-$intercessor_tests_dir = getenv( 'WP_TESTS_DIR' ) ?: '/tmp/wordpress-tests-lib';
+declare(strict_types=1);
+
+$intercessor_root      = dirname( __DIR__ );
+$intercessor_tests_dir = getenv( 'WP_TESTS_DIR' ) ?: $intercessor_root . '/vendor/wp-phpunit/wp-phpunit';
 
 if ( ! file_exists( $intercessor_tests_dir . '/includes/functions.php' ) ) {
-	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CLI bootstrap runs before WordPress escaping helpers are loaded.
+	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CLI output before WordPress loads.
 	echo "\nERROR: WordPress test library not found at: {$intercessor_tests_dir}\n";
-	echo "Set the WP_TESTS_DIR environment variable to the wordpress-develop tests path.\n\n";
+	echo "Run composer install, or set WP_TESTS_DIR to the test library path.\n\n";
 	exit( 1 );
 }
 
-// Give tests access to WordPress functions.
+if ( ! defined( 'WP_TESTS_CONFIG_FILE_PATH' ) ) {
+	define( 'WP_TESTS_CONFIG_FILE_PATH', __DIR__ . '/wp-tests-config.php' );
+}
+
+if ( ! defined( 'WP_TESTS_PHPUNIT_POLYFILLS_PATH' ) ) {
+	define(
+		'WP_TESTS_PHPUNIT_POLYFILLS_PATH',
+		getenv( 'WP_TESTS_PHPUNIT_POLYFILLS_PATH' ) ?: $intercessor_root . '/vendor/yoast/phpunit-polyfills'
+	);
+}
+
+// Give tests access to tests_add_filter() and friends.
 require_once $intercessor_tests_dir . '/includes/functions.php';
 
-// Load the plugin before the WP test environment initialises.
-tests_add_filter( 'muplugins_loaded', static function (): void {
-	// Load BerlinDB and plugin autoloader.
-	require_once dirname( __DIR__ ) . '/src/includes/berlindb/load.php';
-	require_once dirname( __DIR__ ) . '/src/Util/Autoloader.php';
-
-	if ( ! defined( 'INTERCESSOR_DIR' ) ) {
-		define( 'INTERCESSOR_DIR', dirname( __DIR__ ) . '/' );
+// Load the plugin the way WordPress does, then create its tables (activation
+// does that on a real site, and activation hooks do not run in tests).
+tests_add_filter(
+	'muplugins_loaded',
+	static function () use ( $intercessor_root ): void {
+		require $intercessor_root . '/intercessor.php';
+		Intercessor\Database\Table_Registry::install();
+		Intercessor\Roles::add_roles();
+		Intercessor\Roles::add_caps();
 	}
-	if ( ! defined( 'INTERCESSOR_VERSION' ) ) {
-		define( 'INTERCESSOR_VERSION', '1.0.0' );
-	}
-	if ( ! defined( 'INTERCESSOR_BASENAME' ) ) {
-		define( 'INTERCESSOR_BASENAME', 'intercessor/intercessor.php' );
-	}
-
-	$autoloader = new Intercessor\Util\Autoloader();
-	$autoloader->register();
-
-	// Install plugin tables into the test database.
-	Intercessor\Database\Table_Registry::register();
-	Intercessor\Database\Table_Registry::install();
-} );
+);
 
 require $intercessor_tests_dir . '/includes/bootstrap.php';

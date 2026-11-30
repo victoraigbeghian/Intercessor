@@ -12,6 +12,10 @@ namespace Intercessor;
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || exit;
 
+use Intercessor\Database\Query\Requester_Query;
+use Intercessor\Util\Cron_Handler;
+use Intercessor\Util\Registration_Handler;
+
 /**
  * Detects an in-place version change and re-runs the tasks that
  * Activator::activate() normally handles, but which only fire on
@@ -102,5 +106,109 @@ final class Upgrader {
 		// themselves and are safe to call unconditionally.
 		Roles::remove_caps();
 		Roles::add_caps();
+
+		// One-time tasks for installs coming from a release before 1.1.3.
+		// A fresh activation records its version in Activator and never
+		// reaches here with an empty string that has data to migrate.
+		if ( $installed_version !== '' && version_compare( $installed_version, '1.1.3', '<' ) ) {
+			self::end_sessions_of_unconfirmed_accounts();
+
+			// Repair requester rows that were never linked to the account
+			// created alongside them. Runs after the sessions above are
+			// ended: linking a row to a still-pending account is only safe
+			// once that account can no longer be logged in.
+			( new Requester_Query() )->link_unlinked_to_matching_users();
+		}
+
+		// One-time task for installs coming from a release before 1.2.0.
+		if ( $installed_version !== '' && version_compare( $installed_version, '1.2.0', '<' ) ) {
+			self::reset_passwords_of_unconfirmed_accounts();
+			self::convert_send_time_to_site_time();
+
+			// "I prayed" keys were a permanent hash of IP address and browser.
+			\Intercessor\Util\Privacy::randomise_legacy_visitor_keys();
+		}
+	}
+
+	/**
+	 * Convert the stored prayer-count email send time from UTC to site time.
+	 *
+	 * Before 1.2.0 "Send Hour" and "Send Minute" were read as UTC; from 1.2.0
+	 * they are site time. Shifting the stored values by the site's current
+	 * UTC offset keeps the email going out at the same moment it did before
+	 * the update. Sites that never saved a send time keep the default, which
+	 * now means 08:00 site time. The event is then rescheduled.
+	 *
+	 * @since  1.2.0
+	 * @return void
+	 */
+	private static function convert_send_time_to_site_time(): void {
+		$settings = get_option( 'intercessor_settings', array() );
+
+		if ( ! is_array( $settings ) || ! isset( $settings['cron_send_hour'] ) ) {
+			return;
+		}
+
+		$utc_minutes   = max( 0, min( 23, (int) $settings['cron_send_hour'] ) ) * 60
+			+ max( 0, min( 59, (int) ( $settings['cron_send_minute'] ?? 0 ) ) );
+		$offset        = intdiv( \Intercessor\Util\Local_Time::utc_offset_seconds(), 60 );
+		$local_minutes = ( ( $utc_minutes + $offset ) % 1440 + 1440 ) % 1440;
+
+		$settings['cron_send_hour']   = intdiv( $local_minutes, 60 );
+		$settings['cron_send_minute'] = $local_minutes % 60;
+
+		update_option( 'intercessor_settings', $settings );
+
+		Cron_Handler::unschedule();
+		Cron_Handler::schedule();
+	}
+
+	/**
+	 * Replace the password of every account still awaiting email confirmation.
+	 *
+	 * Before 1.2.0 the prayer form asked for a password, so whoever filled in
+	 * the form chose it, whether or not they own the address. From 1.2.0 the
+	 * password is chosen after confirmation. Giving pending accounts a random
+	 * password makes that true for accounts created before the update: their
+	 * existing confirmation link still works and now leads to the
+	 * set-password screen. wp_set_password() also ends any sessions.
+	 *
+	 * @since  1.2.0
+	 * @return void
+	 */
+	private static function reset_passwords_of_unconfirmed_accounts(): void {
+		$user_ids = get_users( array(
+			'meta_key' => Registration_Handler::META_PENDING, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			'fields'   => 'ids',
+			'number'   => -1,
+		) );
+
+		foreach ( $user_ids as $user_id ) {
+			wp_set_password( wp_generate_password( 32, true, true ), (int) $user_id );
+		}
+	}
+
+	/**
+	 * Log out accounts that registered through the prayer form but never
+	 * confirmed their email address.
+	 *
+	 * Before 1.1.3 the pending flag was not checked at login, so such an
+	 * account may hold a valid session. From 1.1.3 a pending account cannot
+	 * log in; ending existing sessions makes that true for accounts that are
+	 * already logged in as well.
+	 *
+	 * @since  1.1.3
+	 * @return void
+	 */
+	private static function end_sessions_of_unconfirmed_accounts(): void {
+		$user_ids = get_users( array(
+			'meta_key' => Registration_Handler::META_PENDING, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			'fields'   => 'ids',
+			'number'   => -1,
+		) );
+
+		foreach ( $user_ids as $user_id ) {
+			\WP_Session_Tokens::get_instance( (int) $user_id )->destroy_all();
+		}
 	}
 }

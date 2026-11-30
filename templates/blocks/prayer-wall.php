@@ -67,10 +67,13 @@ if ( ! defined( 'INTERCESSOR_PRAY_CONFIG_PRINTED' ) ) {
 				}
 				$prayedTotal = $countQuery->get_total_for_request( $item->id );
 			?>
-				<li class="intercessor-request-item intercessor-status-<?php echo esc_attr( $item->status ); ?>">
+				<li class="intercessor-request-item intercessor-status-<?php echo esc_attr( $item->status ); ?><?php echo $item->is_answered() ? ' intercessor-request-item--answered' : ''; ?>">
 
 					<h3 class="intercessor-request-subject">
 						<?php echo esc_html( $item->subject ); ?>
+						<?php if ( $item->is_answered() ) : ?>
+							<span class="intercessor-answered-badge"><?php esc_html_e( 'Answered', 'intercessor' ); ?></span>
+						<?php endif; ?>
 					</h3>
 
 					<div class="intercessor-request-meta">
@@ -91,7 +94,7 @@ if ( ! defined( 'INTERCESSOR_PRAY_CONFIG_PRINTED' ) ) {
 						<?php if ( $showDate && $item->date_created ) : ?>
 							<time class="intercessor-request-date"
 								  datetime="<?php echo esc_attr( $item->date_created ); ?>">
-								<?php echo esc_html( mysql2date( $dateFormat, $item->date_created ) ); ?>
+								<?php echo esc_html( \Intercessor\Util\Local_Time::format( $dateFormat, $item->date_created ) ); ?>
 							</time>
 						<?php endif; ?>
 					</div>
@@ -99,6 +102,20 @@ if ( ! defined( 'INTERCESSOR_PRAY_CONFIG_PRINTED' ) ) {
 					<div class="intercessor-request-content">
 						<?php echo wp_kses_post( wpautop( $item->content ) ); ?>
 					</div>
+
+					<?php // ── Answered prayer (1.2.0) ───────────────────────── ?>
+					<?php if ( $item->is_answered() ) :
+						$praise = $item->published_praise();
+					?>
+						<div class="intercessor-answered">
+							<?php if ( '' !== $praise ) : ?>
+								<p class="intercessor-answered__title"><?php esc_html_e( 'Praise report', 'intercessor' ); ?></p>
+								<?php echo wp_kses_post( wpautop( esc_html( $praise ) ) ); ?>
+							<?php else : ?>
+								<p><?php echo esc_html( \Intercessor\Util\Answered_Prayer::default_message() ); ?></p>
+							<?php endif; ?>
+						</div>
+					<?php endif; ?>
 
 					<?php // ── "I prayed for this" button ───────────────── ?>
 					<div class="intercessor-pray-action">

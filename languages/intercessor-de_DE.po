@@ -3,10 +3,11 @@
 # Victor Aigbeghian <infor@waymakerministry.org>, 2026.
 msgid ""
 msgstr ""
-"Project-Id-Version: Intercessor 1.1.1\n"
-"Report-Msgid-Bugs-To: https://github.com/victoraigbeghian/intercessor/issues\n"
-"POT-Creation-Date: 2026-04-07 19:36+0000\n"
-"PO-Revision-Date: 2026-10-04 00:00+0000\n"
+"Project-Id-Version: Intercessor 1.2.0\n"
+"Report-Msgid-Bugs-To: https://github.com/victoraigbeghian/intercessor/"
+"issues\n"
+"POT-Creation-Date: 2026-11-28T04:12:23+00:00\n"
+"PO-Revision-Date: 2026-11-27 00:00+0000\n"
 "Last-Translator: Victor Aigbeghian\n"
 "Language-Team: German\n"
 "Language: de_DE\n"
@@ -14,233 +15,797 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Loco https://localise.biz/\n"
 "X-Domain: intercessor\n"
-"X-Loco-Version: 2.8.3; wp-6.9.4; php-8.4.4"
+"X-Generator: Loco https://localise.biz/\n"
+"X-Loco-Version: 2.8.3; wp-6.9.4; php-8.4.4\n"
 
-#: src/Admin/AdminLoader.php:107 src/Admin/AdminLoader.php:108
-#: src/Tools/ToolsAdminPage.php:110 templates/admin/dashboard.php:30
-#: templates/admin/requesters.php:10
-msgid "Requesters"
-msgstr "Anforderer"
+#. Plugin Name of the plugin
+#: intercessor.php src/Admin/Admin_Loader.php:210
+#: src/Admin/Admin_Loader.php:211
+msgid "Intercessor"
+msgstr "Fürsprecher"
 
-#: src/Admin/AdminLoader.php:116 src/Admin/AdminLoader.php:117
-msgid "Tools"
-msgstr "Werkzeuge"
+#. Plugin URI of the plugin
+#: intercessor.php
+msgid "https://wordpress.org/plugins/intercessor"
+msgstr ""
 
-#: src/Admin/AdminLoader.php:125 src/Admin/AdminLoader.php:126
-#: templates/admin/dashboard.php:40
+#. Description of the plugin
+#: intercessor.php
+msgid ""
+"The best free prayer request plugin for WordPress. Collect, manage, and "
+"organize prayer requests with moderation, privacy controls, reports, "
+"exports, imports, a prayer wall, and a prayer history page."
+msgstr ""
+"Das beste kostenlose Plugin für Gebetsanliegen in WordPress. Sammeln, "
+"verwalten und ordnen Sie Gebetsanliegen mit Moderation, "
+"Datenschutzeinstellungen, Berichten, Exporten, Importen, einer Gebetsliste "
+"und einer Seite zur Gebetsgeschichte."
+
+#. Author of the plugin
+#: intercessor.php
+msgid "Victor Aigbeghian"
+msgstr ""
+
+#. Author URI of the plugin
+#: intercessor.php
+msgid "https://profiles.wordpress.org/shepherd365/"
+msgstr ""
+
+#: src/Admin/Admin_Add_Request_Handler.php:68
+msgid "You do not have permission to add prayer requests."
+msgstr "Sie haben keine Berechtigung, Gebetsanliegen hinzuzufügen."
+
+#: src/Admin/Admin_Loader.php:144 src/Admin/Admin_Loader.php:306
+#: src/Admin/Admin_Loader.php:307 templates/admin/dashboard.php:61
 msgid "Settings"
 msgstr "Einstellungen"
 
-#: src/Admin/AdminLoader.php:165
+#: src/Admin/Admin_Loader.php:177
+msgid "Documentation"
+msgstr "Dokumentation"
+
+#: src/Admin/Admin_Loader.php:183
+msgid "Support"
+msgstr "Support"
+
+#: src/Admin/Admin_Loader.php:223 src/Admin/Admin_Loader.php:224
+msgid "Dashboard"
+msgstr "Übersicht"
+
+#: src/Admin/Admin_Loader.php:232 src/Admin/Admin_Loader.php:248
+#: src/Admin/Admin_Loader.php:269 src/Admin/Admin_Loader.php:270
+#: src/Admin/Requester_View.php:213 src/Tools/Tools_Admin_Page.php:120
+#: src/Tools/Tools_Admin_Page.php:160
+#: templates/admin/prayer-warrior-requests.php:30
+#: templates/admin/requests.php:26
+msgid "Prayer Requests"
+msgstr "Gebetsanliegen"
+
+#: src/Admin/Admin_Loader.php:284 src/Admin/Admin_Loader.php:285
+#: src/Tools/Tools_Admin_Page.php:166 templates/admin/dashboard.php:50
+#: templates/admin/requesters.php:44
+msgid "Requesters"
+msgstr "Anforderer"
+
+#: src/Admin/Admin_Loader.php:297 src/Admin/Admin_Loader.php:298
+msgid "Tools"
+msgstr "Werkzeuge"
+
+#: src/Admin/Admin_Loader.php:410
 msgid "Permanently delete the selected prayer requests? This cannot be undone."
 msgstr ""
 "Die ausgewählten Gebetsanliegen endgültig löschen? Dies kann nicht "
 "rückgängig gemacht werden."
 
-#: src/Admin/AdminLoader.php:87 src/Admin/AdminLoader.php:88
-msgid "Intercessor"
-msgstr "Fürsprecher"
+#: src/Admin/Admin_Loader.php:417
+msgid "Recording…"
+msgstr "Wird erfasst …"
 
-#: src/Admin/AdminLoader.php:98 src/Admin/AdminLoader.php:99
-#: src/Tools/ToolsAdminPage.php:104 templates/admin/requests.php:25
-msgid "Prayer Requests"
-msgstr "Gebetsanliegen"
+#: src/Admin/Admin_Loader.php:418 src/Block/Manage_Request_Block.php:74
+msgid "Prayed for"
+msgstr "Gebetet"
 
-#: src/Admin/BulkActionHandler.php:68
+#: src/Admin/Admin_Loader.php:419 src/Admin/Prayer_Request_List_Table.php:807
+#: templates/admin/request-detail.php:310 templates/blocks/prayer-wall.php:42
+#: templates/blocks/prayer-wall.php:129
+msgid "I prayed for this"
+msgstr "Ich habe dafür gebetet"
+
+#: src/Admin/Admin_Loader.php:420 templates/blocks/prayer-wall.php:43
+msgid "Could not record your prayer. Please try again."
+msgstr ""
+"Ihr Gebet konnte nicht aufgezeichnet werden. Bitte versuchen Sie es erneut."
+
+#: src/Admin/Admin_Loader.php:451 src/Admin/Admin_Loader.php:504
+#: src/Admin/Admin_Loader.php:554 src/Admin/Admin_Loader.php:601
+#: src/Admin/Answered_Admin_Handler.php:83 src/Admin/Bulk_Action_Handler.php:59
+#: src/Admin/Receipt_Admin_Handler.php:115
+#: src/Admin/Receipt_Admin_Handler.php:161
 msgid "You do not have permission to perform this action."
 msgstr "Sie haben keine Berechtigung, diese Aktion durchzuführen."
 
-#: src/Admin/BulkActionHandler.php:73 src/Admin/ModerationHandler.php:61
-#: src/Admin/NoteHandler.php:47 src/Admin/NoteHandler.php:96
-#: src/Public/PublicLoader.php:90 src/Public/PublicLoader.php:218
-#: src/Tools/AbstractExporter.php:171
+#: src/Admin/Admin_Loader.php:457 src/Http/Request.php:385
+#: src/Public/Public_Loader.php:183 src/Public/Public_Loader.php:275
+#: src/Public/Public_Loader.php:338 src/Public/Public_Loader.php:392
+#: src/Public/Public_Loader.php:438
 msgid "Security check failed."
 msgstr "Sicherheitsprüfung fehlgeschlagen."
 
-#: src/Admin/DisplayPage.php:102
+#: src/Admin/Admin_Loader.php:463 src/Public/Public_Loader.php:281
+#: src/Public/Public_Loader.php:343 src/Public/Public_Loader.php:397
+msgid "Invalid request."
+msgstr "Ungültige Anfrage."
+
+#: src/Admin/Admin_Loader.php:473 src/Admin/Answered_Admin_Handler.php:93
+#: src/Admin/Receipt_Admin_Handler.php:170 src/Http/Rest_Api.php:666
+#: src/Http/Rest_Api.php:707 src/Public/Public_Loader.php:288
+#: src/Public/Public_Loader.php:350 src/Public/Public_Loader.php:404
+#: src/Public/Public_Loader.php:444 templates/admin/request-detail.php:35
+msgid "Prayer request not found."
+msgstr "Gebetsanliegen nicht gefunden."
+
+#: src/Admin/Admin_Loader.php:480 src/Public/Public_Loader.php:303
+msgid "Could not record your prayer."
+msgstr "Ihr Gebet konnte nicht aufgezeichnet werden."
+
+#: src/Admin/Admin_Loader.php:486
+msgid "Your prayer has been recorded."
+msgstr "Ihr Gebet wurde erfasst."
+
+#: src/Admin/Admin_Loader.php:732 src/Admin/Display_Page.php:98
+#: src/Admin/Requester_View.php:86 src/Reports/Reports_Page.php:135
+#: src/Tools/Tools_Admin_Page.php:100
+#: templates/admin/prayer-warrior-requests.php:25
+#: templates/admin/request-detail.php:18
+msgid "You do not have permission to access this page."
+msgstr "Sie haben keine Berechtigung, auf diese Seite zuzugreifen."
+
+#: src/Admin/Admin_Loader.php:895 src/Admin/Admin_Loader.php:922
+msgid "Number of prayer requests per page"
+msgstr "Anzahl der Gebetsanliegen pro Seite"
+
+#: src/Admin/Admin_Loader.php:946
+msgid "Number of requesters per page"
+msgstr "Anzahl der Anfragenden pro Seite"
+
+#: src/Admin/Admin_Loader.php:987
+msgid "For more information:"
+msgstr "Weitere Informationen:"
+
+#. translators: %s: URL of the Intercessor documentation
+#: src/Admin/Admin_Loader.php:990
+#, php-format
+msgid "Visit the <a href=\"%s\">documentation</a> on the Intercessor website."
+msgstr ""
+"Lesen Sie die <a href=\"%s\">Dokumentation</a> auf der Intercessor-Website."
+
+#. translators: 1: URL of the GitHub issues page, 2: URL of the GitHub
+#. repository
+#: src/Admin/Admin_Loader.php:995
+#, php-format
+msgid "<a href=\"%1$s\">Post an issue</a> on <a href=\"%2$s\">GitHub</a>."
+msgstr ""
+"<a href=\"%1$s\">Melden Sie ein Problem</a> auf <a href=\"%2$s\">GitHub</a>."
+
+#: src/Admin/Admin_Loader.php:1026 src/Admin/Admin_Loader.php:1086
+#: src/Admin/Requester_View.php:851
+msgid "General"
+msgstr "Allgemein"
+
+#: src/Admin/Admin_Loader.php:1028
+msgid ""
+"Prayer requests can have pending, approved, rejected, archived or private "
+"status."
+msgstr ""
+"Gebetsanliegen können den Status ausstehend, genehmigt, abgelehnt, "
+"archiviert oder privat haben."
+
+#: src/Admin/Admin_Loader.php:1029
+msgid ""
+"Private requests never appear on the public Prayer Wall. They can be viewed "
+"by prayer managers and, without requester contact details, by prayer "
+"warriors."
+msgstr ""
+"Private Anliegen erscheinen nie in der öffentlichen Gebetsliste. "
+"Gebetsverantwortliche können sie sehen, Gebetskämpfer ohne die Kontaktdaten "
+"der Anfragenden."
+
+#: src/Admin/Admin_Loader.php:1036
+msgid "Adding Prayers"
+msgstr "Gebetsanliegen hinzufügen"
+
+#: src/Admin/Admin_Loader.php:1038
+msgid ""
+"You can create any number of prayer requests from this page using the Add "
+"Prayer Request button."
+msgstr ""
+"Über die Schaltfläche „Gebetsanliegen hinzufügen“ können Sie auf dieser "
+"Seite beliebig viele Gebetsanliegen anlegen."
+
+#: src/Admin/Admin_Loader.php:1039
+msgid "Prayer requests have several options:"
+msgstr "Gebetsanliegen haben mehrere Optionen:"
+
+#: src/Admin/Admin_Loader.php:1041
+msgid "First Name - "
+msgstr "Vorname – "
+
+#: src/Admin/Admin_Loader.php:1041
+msgid "the first name of the person the request is for."
+msgstr "der Vorname der Person, für die das Anliegen ist."
+
+#: src/Admin/Admin_Loader.php:1042
+msgid "Last Name - "
+msgstr "Nachname – "
+
+#: src/Admin/Admin_Loader.php:1042
+msgid "the last name of the person the request is for."
+msgstr "der Nachname der Person, für die das Anliegen ist."
+
+#: src/Admin/Admin_Loader.php:1043
+msgid "Email - "
+msgstr "E-Mail – "
+
+#: src/Admin/Admin_Loader.php:1043
+msgid "the email address of the person the request is for."
+msgstr "die E-Mail-Adresse der Person, für die das Anliegen ist."
+
+#: src/Admin/Admin_Loader.php:1044
+msgid "Subject - "
+msgstr "Thema – "
+
+#: src/Admin/Admin_Loader.php:1044
+msgid "the prayer request title."
+msgstr "der Titel des Gebetsanliegens."
+
+#: src/Admin/Admin_Loader.php:1045
+msgid "Prayer Request - "
+msgstr "Gebetsanliegen – "
+
+#: src/Admin/Admin_Loader.php:1045
+msgid "the prayer request body or message."
+msgstr "der Text oder die Nachricht des Gebetsanliegens."
+
+#: src/Admin/Admin_Loader.php:1046
+msgid "Status - "
+msgstr "Status – "
+
+#: src/Admin/Admin_Loader.php:1046
+msgid "the moderation status of the request."
+msgstr "der Moderationsstatus des Anliegens."
+
+#: src/Admin/Admin_Loader.php:1047
+msgid "Anonymous - "
+msgstr "Anonym – "
+
+#: src/Admin/Admin_Loader.php:1047
+msgid "hides the requester name on the Prayer Wall."
+msgstr "blendet den Namen des Anfragenden in der Gebetsliste aus."
+
+#: src/Admin/Admin_Loader.php:1055 src/Admin/Admin_Loader.php:1105
+msgid "Screen Options"
+msgstr "Ansicht anpassen"
+
+#: src/Admin/Admin_Loader.php:1057 src/Admin/Admin_Loader.php:1107
+msgid ""
+"Use the Screen Options tab at the top of the page to choose how many prayer "
+"requests are shown per page and which columns are visible."
+msgstr ""
+"Wählen Sie über den Reiter „Ansicht anpassen“ oben auf der Seite, wie viele "
+"Gebetsanliegen pro Seite angezeigt werden und welche Spalten sichtbar sind."
+
+#: src/Admin/Admin_Loader.php:1088
+msgid ""
+"This page lists approved and private prayer requests so you can pray for "
+"them."
+msgstr ""
+"Diese Seite listet genehmigte und private Gebetsanliegen auf, damit Sie für "
+"sie beten können."
+
+#: src/Admin/Admin_Loader.php:1089
+msgid ""
+"Requester email addresses and the names of anonymous requesters are hidden. "
+"Long messages are collapsed; use Read full request to see the whole message."
+msgstr ""
+"E-Mail-Adressen der Anfragenden und die Namen anonymer Anfragender sind "
+"ausgeblendet. Lange Nachrichten sind eingeklappt; mit „Ganzes Anliegen "
+"lesen“ sehen Sie die ganze Nachricht."
+
+#: src/Admin/Admin_Loader.php:1096
+msgid "Praying"
+msgstr "Beten"
+
+#: src/Admin/Admin_Loader.php:1098
+msgid ""
+"Click \"I prayed for this\" on a request after you have prayed. The count "
+"beside the button shows how many times the request has been prayed for."
+msgstr ""
+"Klicken Sie bei einem Anliegen auf „Ich habe dafür gebetet“, nachdem Sie "
+"gebetet haben. Die Zahl neben der Schaltfläche zeigt, wie oft für das "
+"Anliegen gebetet wurde."
+
+#: src/Admin/Dashboard_Widget.php:93
+msgid "Intercessor — Prayer Overview"
+msgstr "Intercessor — Gebetsübersicht"
+
+#. translators: %s: day of the week, e.g. "Monday"
+#: src/Admin/Dashboard_Widget.php:201
+#, php-format
+msgid "Happy %s"
+msgstr "Schönen %s"
+
+#: src/Admin/Dashboard_Widget.php:216 src/Block/Prayer_History_Block.php:70
+#: templates/blocks/user-prayer-history.php:33
+msgid "Pending review"
+msgstr "Wartet auf Prüfung"
+
+#. translators: %d: number of pending prayers
+#: src/Admin/Dashboard_Widget.php:223
+#, php-format
+msgid "%d prayer pending"
+msgid_plural "%d prayers pending"
+msgstr[0] "%d Gebetsanliegen ausstehend"
+msgstr[1] "%d Gebetsanliegen ausstehend"
+
+#: src/Admin/Dashboard_Widget.php:234
+msgid "All caught up — no pending prayers"
+msgstr "Alles erledigt — keine ausstehenden Gebetsanliegen"
+
+#: src/Admin/Dashboard_Widget.php:244 templates/admin/reports.php:22
+msgid "Today"
+msgstr "Heute"
+
+#: src/Admin/Dashboard_Widget.php:249
+msgid "This week"
+msgstr "Diese Woche"
+
+#: src/Admin/Dashboard_Widget.php:254
+msgid "This month"
+msgstr "Diesen Monat"
+
+#: src/Admin/Dashboard_Widget.php:259
+msgid "This year"
+msgstr "Dieses Jahr"
+
+#. translators: 1: today count, 2: year count
+#: src/Admin/Dashboard_Widget.php:268
+#, php-format
+msgid "%1$d of %2$d approved this year received today"
+msgstr ""
+"%1$d von %2$d in diesem Jahr genehmigten Anliegen sind heute eingegangen"
+
+#. translators: %d: percentage of year's prayers received today
+#: src/Admin/Dashboard_Widget.php:286
+#, php-format
+msgid "%d%% of this year's approved prayers are from today"
+msgstr "%d%% der in diesem Jahr genehmigten Gebetsanliegen sind von heute"
+
+#: src/Admin/Dashboard_Widget.php:296
+msgid "View all prayers"
+msgstr "Alle Gebetsanliegen anzeigen"
+
+#. translators: %d: number of pending prayers
+#: src/Admin/Dashboard_Widget.php:305
+#, php-format
+msgid "Review %d pending"
+msgid_plural "Review %d pending"
+msgstr[0] "%d ausstehendes prüfen"
+msgstr[1] "%d ausstehende prüfen"
+
+#: src/Admin/Display_Page.php:104
 msgid "Intercessor Settings"
 msgstr "Intercessor-Einstellungen"
 
-#: src/Admin/DisplayPage.php:138
+#: src/Admin/Display_Page.php:130
+msgid "— None —"
+msgstr "— Keine —"
+
+#. translators: %d: page ID
+#: src/Admin/Display_Page.php:137
+#, php-format
+msgid "(no title) #%d"
+msgstr "(ohne Titel) #%d"
+
+#: src/Admin/Display_Page.php:153
+msgid ""
+"Guests who submit a prayer request get a receipt code to view, edit or "
+"withdraw it. The confirmation email links to this page, which must contain "
+"the \"Manage My Request\" block."
+msgstr ""
+"Gäste, die ein Gebetsanliegen einreichen, erhalten einen Belegcode, mit dem "
+"sie es ansehen, bearbeiten oder zurückziehen können. Die Bestätigungs-E-Mail "
+"verlinkt auf diese Seite; sie muss den Block „Manage My Request“ enthalten."
+
+#: src/Admin/Display_Page.php:168
+msgid "Emails link to:"
+msgstr "E-Mails verlinken auf:"
+
+#: src/Admin/Display_Page.php:177
+msgid "Create page"
+msgstr "Seite erstellen"
+
+#: src/Admin/Display_Page.php:202
 msgid "Approval Rules"
 msgstr "Genehmigungsregeln"
 
-#: src/Admin/DisplayPage.php:142
+#: src/Admin/Display_Page.php:206
 msgid "Auto-Approve Requests"
 msgstr "Automatische Genehmigung von Anfragen"
 
-#: src/Admin/DisplayPage.php:143
+#: src/Admin/Display_Page.php:207
 msgid ""
 "Automatically approve all incoming prayer requests without manual review."
 msgstr ""
 "Alle eingehenden Gebetsanliegen werden automatisch und ohne manuelle Prüfung "
 "genehmigt."
 
-#: src/Admin/DisplayPage.php:149
+#: src/Admin/Display_Page.php:213
 msgid "Require Login to Submit"
 msgstr "Anmeldung erforderlich zum Absenden"
 
-#: src/Admin/DisplayPage.php:150
+#: src/Admin/Display_Page.php:214
 msgid "Only logged-in users may submit prayer requests."
 msgstr "Nur eingeloggte Benutzer können Gebetsanliegen einreichen."
 
-#: src/Admin/DisplayPage.php:156
+#: src/Admin/Display_Page.php:220
+msgid "Enable User Registration"
+msgstr "Benutzerregistrierung aktivieren"
+
+#: src/Admin/Display_Page.php:221
+msgid "Allow new users to register and submit prayer requests."
+msgstr ""
+"Neuen Nutzern erlauben, sich zu registrieren und Gebetsanliegen einzureichen."
+
+#: src/Admin/Display_Page.php:227
+msgid "Generate Username for New Users"
+msgstr "Benutzernamen für neue Nutzer erzeugen"
+
+#: src/Admin/Display_Page.php:228
+msgid "Automatically generate a username for new user accounts."
+msgstr "Für neue Benutzerkonten automatisch einen Benutzernamen erzeugen."
+
+#: src/Admin/Display_Page.php:234
 msgid "Allow Anonymous Requests"
 msgstr "Anonyme Anfragen zulassen"
 
-#: src/Admin/DisplayPage.php:157
-msgid "Allow submitters to hide their identity on public-facing displays."
+#: src/Admin/Display_Page.php:235
+msgid ""
+"Offer \"Share on the Prayer Wall without my name\" as a sharing choice on "
+"the form. The name is hidden on the Prayer Wall, in the prayer team's list "
+"and in exports; moderators can still see who sent the request. Needs \"Show "
+"Requester Name\"."
 msgstr ""
-"Ermöglichen Sie es den Einreichern, ihre Identität auf öffentlich sichtbaren "
-"Anzeigen zu verbergen."
+"Bietet im Formular „Ohne meinen Namen in der Gebetsliste teilen“ als "
+"Freigabeoption an. Der Name wird in der Gebetsliste, in der Liste des "
+"Gebetsteams und in Exporten ausgeblendet; Moderatoren sehen weiterhin, wer "
+"das Anliegen gesendet hat. Erfordert „Name des Anfragenden anzeigen“."
 
-#: src/Admin/DisplayPage.php:163
+#: src/Admin/Display_Page.php:241
+msgid "Allow Private Requests"
+msgstr "Private Anliegen erlauben"
+
+#: src/Admin/Display_Page.php:242
+msgid ""
+"Offer \"Prayer team only\" as a sharing choice on the form. Approved private "
+"requests are seen only by administrators and the prayer team and never "
+"appear on the Prayer Wall."
+msgstr ""
+"Bietet im Formular „Nur Gebetsteam“ als Freigabeoption an. Genehmigte "
+"private Anliegen sehen nur Administratoren und das Gebetsteam; sie "
+"erscheinen nie in der Gebetsliste."
+
+#: src/Admin/Display_Page.php:248
+msgid "Prevent Duplicate Requests"
+msgstr "Doppelte Anliegen verhindern"
+
+#: src/Admin/Display_Page.php:249
+msgid ""
+"Block a submitter from sending a new prayer request with the same subject as "
+"one they have already submitted."
+msgstr ""
+"Verhindert, dass jemand ein neues Gebetsanliegen mit demselben Thema wie ein "
+"bereits eingereichtes sendet."
+
+#: src/Admin/Display_Page.php:255
 msgid "Max Requests Per Email / Day"
 msgstr "Maximale Anzahl Anfragen pro E-Mail/Tag"
 
-#: src/Admin/DisplayPage.php:164
+#: src/Admin/Display_Page.php:256
 msgid ""
 "Maximum prayer requests one email address may submit in a 24-hour window. "
 "Set to 0 to disable rate limiting."
 msgstr ""
-"Maximale Anzahl an Gebetsanfragen, die eine E-Mail-Adresse innerhalb von 24 "
+"Maximale Anzahl an Gebetsanliegen, die eine E-Mail-Adresse innerhalb von 24 "
 "Stunden senden kann. Setzen Sie den Wert auf 0, um die Begrenzung zu "
 "deaktivieren."
 
-#: src/Admin/DisplayPage.php:176
+#: src/Admin/Display_Page.php:264
+msgid "Receipt Codes"
+msgstr "Belegcodes"
+
+#: src/Admin/Display_Page.php:268
+msgid "Manage My Request Page"
+msgstr "Seite „Mein Gebetsanliegen verwalten“"
+
+#: src/Admin/Display_Page.php:277
+msgid "Site Terms"
+msgstr "Nutzungsbedingungen der Website"
+
+#: src/Admin/Display_Page.php:281
+msgid "Show Site Terms"
+msgstr "Nutzungsbedingungen anzeigen"
+
+#: src/Admin/Display_Page.php:282
+msgid "Display site terms and conditions before submitting a prayer request."
+msgstr ""
+"Vor dem Einreichen eines Gebetsanliegens die Nutzungsbedingungen der Website "
+"anzeigen."
+
+#: src/Admin/Display_Page.php:288
+msgid "Terms Label"
+msgstr "Beschriftung der Nutzungsbedingungen"
+
+#: src/Admin/Display_Page.php:289
+msgid "The label for the site terms checkbox."
+msgstr "Die Beschriftung des Kontrollkästchens für die Nutzungsbedingungen."
+
+#: src/Admin/Display_Page.php:291
+msgid "I agree to the site terms and conditions"
+msgstr "Ich stimme den Nutzungsbedingungen der Website zu"
+
+#: src/Admin/Display_Page.php:295
+msgid "Terms URL"
+msgstr "URL der Nutzungsbedingungen"
+
+#: src/Admin/Display_Page.php:296
+msgid ""
+"The URL for the site terms and conditions. Leave blank to hide the link."
+msgstr ""
+"Die URL der Nutzungsbedingungen. Leer lassen, um den Link auszublenden."
+
+#: src/Admin/Display_Page.php:302
+msgid "Show Privacy Policy"
+msgstr "Datenschutzerklärung anzeigen"
+
+#: src/Admin/Display_Page.php:303
+msgid ""
+"Display a link to the privacy policy before submitting a prayer request."
+msgstr ""
+"Vor dem Einreichen eines Gebetsanliegens einen Link zur Datenschutzerklärung "
+"anzeigen."
+
+#: src/Admin/Display_Page.php:309
+msgid "Privacy Policy Label"
+msgstr "Beschriftung der Datenschutzerklärung"
+
+#: src/Admin/Display_Page.php:310
+msgid "The label for the privacy policy checkbox."
+msgstr "Die Beschriftung des Kontrollkästchens für die Datenschutzerklärung."
+
+#: src/Admin/Display_Page.php:312
+msgid "I have read and accept the privacy policy"
+msgstr "Ich habe die Datenschutzerklärung gelesen und akzeptiere sie"
+
+#: src/Admin/Display_Page.php:316
+msgid "Privacy Policy URL"
+msgstr "URL der Datenschutzerklärung"
+
+#: src/Admin/Display_Page.php:317
+msgid "The URL for the privacy policy. Leave blank to hide the link."
+msgstr ""
+"Die URL der Datenschutzerklärung. Leer lassen, um den Link auszublenden."
+
+#: src/Admin/Display_Page.php:323
+msgid "Require Acceptance of Terms"
+msgstr "Zustimmung zu den Bedingungen verlangen"
+
+#: src/Admin/Display_Page.php:324
+msgid ""
+"Users must tick the site terms and privacy policy boxes before submitting a "
+"prayer request; the server refuses the submission otherwise. The wording "
+"they agreed to is recorded with the request."
+msgstr ""
+"Nutzer müssen die Kästchen für Nutzungsbedingungen und Datenschutzerklärung "
+"ankreuzen, bevor sie ein Gebetsanliegen einreichen; andernfalls lehnt der "
+"Server die Einsendung ab. Der Wortlaut, dem sie zugestimmt haben, wird mit "
+"dem Anliegen gespeichert."
+
+#: src/Admin/Display_Page.php:335
 msgid "Moderation Options"
 msgstr "Moderationsoptionen"
 
-#: src/Admin/DisplayPage.php:180
+#: src/Admin/Display_Page.php:339
 msgid "Enable Profanity Filter"
 msgstr "Schimpfwortfilter aktivieren"
 
-#: src/Admin/DisplayPage.php:181
+#: src/Admin/Display_Page.php:340
 msgid "Flag requests containing prohibited words for manual review."
 msgstr ""
 "Anfragen, die verbotene Wörter enthalten, werden zur manuellen Überprüfung "
 "gemeldet."
 
-#: src/Admin/DisplayPage.php:187
+#: src/Admin/Display_Page.php:346
 msgid "Prohibited Words"
 msgstr "Verbotene Wörter"
 
-#: src/Admin/DisplayPage.php:188
+#: src/Admin/Display_Page.php:347
 msgid "Comma-separated list of words that trigger moderation."
 msgstr ""
 "Durch Kommas getrennte Liste von Wörtern, die eine Moderation auslösen."
 
-#: src/Admin/DisplayPage.php:194
+#: src/Admin/Display_Page.php:353
 msgid "Moderator Role"
 msgstr "Moderatorenrolle"
 
-#: src/Admin/DisplayPage.php:195
+#: src/Admin/Display_Page.php:354
 msgid "Minimum WordPress role required to approve/reject requests."
 msgstr ""
 "Mindestvoraussetzung für die WordPress-Rolle zum Genehmigen/Ablehnen von "
 "Anfragen."
 
-#: src/Admin/DisplayPage.php:199
+#: src/Admin/Display_Page.php:358
 msgid "Editor"
 msgstr "Editor"
 
-#: src/Admin/DisplayPage.php:200
+#: src/Admin/Display_Page.php:359
 msgid "Administrator only"
 msgstr "Nur für Administratoren"
 
-#: src/Admin/DisplayPage.php:210
+#: src/Admin/Display_Page.php:369
 msgid "Email Notifications"
 msgstr "E-Mail-Benachrichtigungen"
 
-#: src/Admin/DisplayPage.php:214
+#: src/Admin/Display_Page.php:373
 msgid "Notify Admin on New Request"
 msgstr "Benachrichtige den Administrator bei neuer Anfrage"
 
-#: src/Admin/DisplayPage.php:215
+#: src/Admin/Display_Page.php:374
 msgid "Send an email to the admin when a new prayer request is submitted."
 msgstr ""
-"Senden Sie eine E-Mail an den Administrator, wenn eine neue Gebetsanfrage "
+"Senden Sie eine E-Mail an den Administrator, wenn ein neues Gebetsanliegen "
 "eingereicht wird."
 
-#: src/Admin/DisplayPage.php:221
+#: src/Admin/Display_Page.php:380
 msgid "Notify Requester on Receipt"
 msgstr "Benachrichtige den Antragsteller nach Eingang"
 
-#: src/Admin/DisplayPage.php:222
+#: src/Admin/Display_Page.php:381
 msgid "Send a confirmation email to the requester after submission."
 msgstr ""
 "Nach der Einreichung wird dem Anfragenden eine Bestätigungs-E-Mail zugesandt."
 
-#: src/Admin/DisplayPage.php:228
+#: src/Admin/Display_Page.php:387
 msgid "Notify Requester on Status Change"
 msgstr "Benachrichtige den Antragsteller bei Statusänderung"
 
-#: src/Admin/DisplayPage.php:229
+#: src/Admin/Display_Page.php:388
 msgid "Email the requester when their request is approved or rejected."
 msgstr ""
 "Der Antragsteller wird per E-Mail benachrichtigt, sobald seine Anfrage "
 "genehmigt oder abgelehnt wurde."
 
-#: src/Admin/DisplayPage.php:235
+#: src/Admin/Display_Page.php:394
 msgid "Admin Notification Email"
 msgstr "Administrator-Benachrichtigungs-E-Mail"
 
-#: src/Admin/DisplayPage.php:236
+#: src/Admin/Display_Page.php:395
 msgid "Defaults to the site admin email if left blank."
 msgstr ""
 "Wird dieses Feld leer gelassen, wird standardmäßig die E-Mail-Adresse des "
 "Website-Administrators verwendet."
 
-#: src/Admin/DisplayPage.php:242
+#: src/Admin/Display_Page.php:401
 msgid "From Name"
 msgstr "Name"
 
-#: src/Admin/DisplayPage.php:248
+#: src/Admin/Display_Page.php:407
 msgid "From Email Address"
 msgstr "Absender-E-Mail-Adresse"
 
-#: src/Admin/DisplayPage.php:259
+#: src/Admin/Display_Page.php:414
+msgid "Prayer-Count Notifications (Scheduled)"
+msgstr "Benachrichtigungen über Gebete (geplant)"
+
+#: src/Admin/Display_Page.php:418
+msgid "Enable Prayer-Count Notifications"
+msgstr "Benachrichtigungen über Gebete aktivieren"
+
+#: src/Admin/Display_Page.php:419
+msgid ""
+"Send requesters a scheduled email when their prayer request has been prayed "
+"for."
+msgstr ""
+"Anfragenden eine geplante E-Mail senden, wenn für ihr Gebetsanliegen gebetet "
+"wurde."
+
+#: src/Admin/Display_Page.php:425
+msgid "Send Frequency"
+msgstr "Sendehäufigkeit"
+
+#: src/Admin/Display_Page.php:426
+msgid "How often to check for new prayers and dispatch notification emails."
+msgstr ""
+"Wie oft nach neuen Gebeten gesucht und Benachrichtigungen versendet werden."
+
+#: src/Admin/Display_Page.php:430
+msgid "Once a day"
+msgstr "Einmal täglich"
+
+#: src/Admin/Display_Page.php:431
+msgid "Once a week"
+msgstr "Einmal wöchentlich"
+
+#: src/Admin/Display_Page.php:432
+msgid "Once a month"
+msgstr "Einmal monatlich"
+
+#: src/Admin/Display_Page.php:437
+msgid "Send Hour (0–23)"
+msgstr "Sendestunde (0–23)"
+
+#. translators: %s: site timezone, e.g. Europe/Berlin or UTC+1
+#: src/Admin/Display_Page.php:440
+#, php-format
+msgid ""
+"Hour of day at which the notification job runs, in the site timezone (%s, "
+"set under Settings → General). Default: 8 (08:00)."
+msgstr ""
+"Stunde, zu der die Benachrichtigung versendet wird, in der Zeitzone der "
+"Website (%s, festgelegt unter Einstellungen → Allgemein). Standard: 8 "
+"(08:00)."
+
+#: src/Admin/Display_Page.php:450
+msgid "Send Minute (0–59)"
+msgstr "Sendeminute (0–59)"
+
+#: src/Admin/Display_Page.php:451
+msgid ""
+"Minute past the hour at which the notification job should run. Default: 0."
+msgstr ""
+"Minute nach der vollen Stunde, zu der die Benachrichtigung versendet wird. "
+"Standard: 0."
+
+#: src/Admin/Display_Page.php:464
 msgid "Block & Shortcode Display"
 msgstr "Block- und Shortcode-Anzeige"
 
-#: src/Admin/DisplayPage.php:263
+#: src/Admin/Display_Page.php:468
 msgid "Requests Per Page"
 msgstr "Anfragen pro Seite"
 
-#: src/Admin/DisplayPage.php:264
+#: src/Admin/Display_Page.php:469
 msgid "Default number of prayer requests shown in the Prayer Wall block."
 msgstr ""
 "Standardmäßige Anzahl der im Gebetslistenblock angezeigten Gebetsanliegen."
 
-#: src/Admin/DisplayPage.php:272
+#: src/Admin/Display_Page.php:477
 msgid "Show Submission Date"
 msgstr "Einreichungsdatum anzeigen"
 
-#: src/Admin/DisplayPage.php:278
+#: src/Admin/Display_Page.php:483
 msgid "Show Requester Name"
 msgstr "Name des Anfragenden anzeigen"
 
-#: src/Admin/DisplayPage.php:284
+#: src/Admin/Display_Page.php:489
 msgid "Date Format"
 msgstr "Datumsformat"
 
-#: src/Admin/DisplayPage.php:285
+#: src/Admin/Display_Page.php:490
 msgid "PHP date format string. Leave blank to use the WordPress site default."
 msgstr ""
 "PHP-Datumsformatzeichenfolge. Leer lassen, um das Standardformat von "
 "WordPress zu verwenden."
 
-#: src/Admin/DisplayPage.php:296
+#: src/Admin/Display_Page.php:501
 msgid "API Keys"
 msgstr "API-Schlüssel"
 
-#: src/Admin/DisplayPage.php:300
+#: src/Admin/Display_Page.php:505
 msgid "Site Key (public)"
 msgstr "Standortschlüssel (öffentlich)"
 
-#: src/Admin/DisplayPage.php:301
+#: src/Admin/Display_Page.php:506
 msgid ""
 "Obtain your keys from google.com/recaptcha/admin. Use the key that appears "
 "in HTML."
@@ -248,25 +813,25 @@ msgstr ""
 "Ihre Schlüssel erhalten Sie unter google.com/recaptcha/admin. Verwenden Sie "
 "den Schlüssel, der im HTML-Code angezeigt wird."
 
-#: src/Admin/DisplayPage.php:307
+#: src/Admin/Display_Page.php:512
 msgid "Secret Key (private)"
 msgstr "Geheimer Schlüssel (privat)"
 
-#: src/Admin/DisplayPage.php:308
+#: src/Admin/Display_Page.php:513
 msgid "Used for server-side verification. Never share or expose this key."
 msgstr ""
 "Wird zur serverseitigen Verifizierung verwendet. Geben Sie diesen Schlüssel "
 "niemals weiter und legen Sie ihn nicht offen."
 
-#: src/Admin/DisplayPage.php:315
+#: src/Admin/Display_Page.php:520
 msgid "Configuration"
 msgstr "Konfiguration"
 
-#: src/Admin/DisplayPage.php:319
+#: src/Admin/Display_Page.php:524
 msgid "reCAPTCHA Version"
 msgstr "reCAPTCHA-Version"
 
-#: src/Admin/DisplayPage.php:320
+#: src/Admin/Display_Page.php:525
 msgid ""
 "v2 shows a checkbox widget. v3 is invisible and uses a score (0.0–1.0) to "
 "determine if the user is human."
@@ -275,23 +840,35 @@ msgstr ""
 "verwendet eine Punktzahl (0,0–1,0), um festzustellen, ob der Benutzer ein "
 "Mensch ist."
 
-#: src/Admin/DisplayPage.php:325
+#: src/Admin/Display_Page.php:529
+msgid "v2 — Checkbox (\"I'm not a robot\")"
+msgstr "v2 — Kontrollkästchen („Ich bin kein Roboter“)"
+
+#: src/Admin/Display_Page.php:530
 msgid "v3 — Invisible (score-based)"
 msgstr "v3 — Unsichtbar (punktbasiert)"
 
-#: src/Admin/DisplayPage.php:330
+#: src/Admin/Display_Page.php:535
 msgid "v3 Score Threshold"
 msgstr "v3-Punkteschwelle"
 
-#: src/Admin/DisplayPage.php:340
+#: src/Admin/Display_Page.php:536
+msgid ""
+"Minimum score (0.0–1.0) to accept a v3 submission. 0.5 is Google's "
+"recommended default. Higher values are stricter."
+msgstr ""
+"Mindestpunktzahl (0,0–1,0), ab der eine v3-Einsendung angenommen wird. 0,5 "
+"ist die von Google empfohlene Voreinstellung. Höhere Werte sind strenger."
+
+#: src/Admin/Display_Page.php:545
 msgid "Enable on Pages"
 msgstr "Auf Seiten aktivieren"
 
-#: src/Admin/DisplayPage.php:344
+#: src/Admin/Display_Page.php:549
 msgid "Prayer Request Form"
 msgstr "Gebetsanliegenformular"
 
-#: src/Admin/DisplayPage.php:345
+#: src/Admin/Display_Page.php:550
 msgid ""
 "Show reCAPTCHA on the Prayer Form block to protect against automated "
 "submissions."
@@ -299,25 +876,25 @@ msgstr ""
 "Zeigen Sie reCAPTCHA im Gebetsformular-Block an, um automatisierte "
 "Übermittlungen zu verhindern."
 
-#: src/Admin/DisplayPage.php:351
+#: src/Admin/Display_Page.php:556
 msgid "Prayer History Page"
 msgstr "Seite zur Gebetsgeschichte"
 
-#: src/Admin/DisplayPage.php:352
+#: src/Admin/Display_Page.php:557
 msgid "Load the reCAPTCHA script on pages containing the Prayer History block."
 msgstr ""
 "Laden Sie das reCAPTCHA-Skript auf Seiten, die den Gebetsverlauf-Block "
 "enthalten."
 
-#: src/Admin/DisplayPage.php:363
+#: src/Admin/Display_Page.php:568
 msgid "Export Options"
 msgstr "Exportoptionen"
 
-#: src/Admin/DisplayPage.php:367
+#: src/Admin/Display_Page.php:572
 msgid "Include Prayer Content in Requests Export"
 msgstr "Gebetsinhalte in Anfragen exportieren"
 
-#: src/Admin/DisplayPage.php:368
+#: src/Admin/Display_Page.php:573
 msgid ""
 "When checked, the full prayer request body is included in the Prayer "
 "Requests CSV."
@@ -325,41 +902,41 @@ msgstr ""
 "Wenn diese Option aktiviert ist, wird der vollständige Text der "
 "Gebetsanliegen in die CSV-Datei „Gebetsanliegen“ aufgenommen."
 
-#: src/Admin/DisplayPage.php:374
+#: src/Admin/Display_Page.php:579
 msgid "Filter Requests Export by Status"
 msgstr "Anfragen nach Status filtern"
 
-#: src/Admin/DisplayPage.php:375
+#: src/Admin/Display_Page.php:580
 msgid "Leave as \"All\" to export all prayer requests regardless of status."
 msgstr ""
-"Lassen Sie die Option auf „Alle“ eingestellt, um alle Gebetsanliegen "
-"unabhängig vom Status zu exportieren."
+"Lassen Sie „Alle“ ausgewählt, um alle Gebetsanliegen unabhängig vom Status "
+"zu exportieren."
 
-#: src/Admin/DisplayPage.php:379
+#: src/Admin/Display_Page.php:584
 msgid "All Statuses"
 msgstr "Alle Status"
 
-#: src/Admin/DisplayPage.php:380
+#: src/Admin/Display_Page.php:585
 msgid "Pending only"
 msgstr "Nur ausstehend"
 
-#: src/Admin/DisplayPage.php:381
+#: src/Admin/Display_Page.php:586
 msgid "Approved only"
 msgstr "Nur genehmigt"
 
-#: src/Admin/DisplayPage.php:382
+#: src/Admin/Display_Page.php:587 src/Admin/Display_Page.php:637
 msgid "Rejected only"
 msgstr "Nur abgelehnt"
 
-#: src/Admin/DisplayPage.php:383
+#: src/Admin/Display_Page.php:588
 msgid "Archived only"
 msgstr "Nur archiviert"
 
-#: src/Admin/DisplayPage.php:388
+#: src/Admin/Display_Page.php:593
 msgid "Prayed Counts Export Mode"
 msgstr "Gebetszählungen Exportmodus"
 
-#: src/Admin/DisplayPage.php:389
+#: src/Admin/Display_Page.php:594
 msgid ""
 "Aggregated: one row per request with total count. Detailed: one row per "
 "actor interaction."
@@ -367,23 +944,82 @@ msgstr ""
 "Aggregiert: eine Zeile pro Anfrage mit Gesamtzahl. Detailliert: eine Zeile "
 "pro Interaktion des Akteurs."
 
-#: src/Admin/DisplayPage.php:393
+#: src/Admin/Display_Page.php:598
 msgid "Aggregated (totals per request)"
 msgstr "Aggregiert (Gesamtanzahl pro Anfrage)"
 
-#: src/Admin/DisplayPage.php:394
+#: src/Admin/Display_Page.php:599
 msgid "Detailed (per actor)"
 msgstr "Detailliert (pro Schauspieler)"
 
-#: src/Admin/DisplayPage.php:404
+#: src/Admin/Display_Page.php:609
+msgid "Data Retention"
+msgstr "Datenaufbewahrung"
+
+#: src/Admin/Display_Page.php:613
+msgid "Delete Old Prayer Requests"
+msgstr "Alte Gebetsanliegen löschen"
+
+#: src/Admin/Display_Page.php:615
+msgid ""
+"Once a day, permanently delete prayer requests that have not been changed "
+"for the retention period, together with their notes, history and prayer "
+"counts. Pending requests are never deleted. Deleted data cannot be recovered."
+msgstr ""
+"Löscht einmal täglich endgültig Gebetsanliegen, die während der "
+"Aufbewahrungsfrist nicht geändert wurden, zusammen mit ihren Notizen, ihrem "
+"Verlauf und ihren Gebetszählungen. Ausstehende Anliegen werden nie gelöscht. "
+"Gelöschte Daten können nicht wiederhergestellt werden."
+
+#: src/Admin/Display_Page.php:623
+msgid "Retention Period (months)"
+msgstr "Aufbewahrungsfrist (Monate)"
+
+#: src/Admin/Display_Page.php:624
+msgid "Requests not changed for this many months are deleted. Default: 12."
+msgstr ""
+"Anliegen, die so viele Monate nicht geändert wurden, werden gelöscht. "
+"Standard: 12."
+
+#: src/Admin/Display_Page.php:632
+msgid "Requests to Delete"
+msgstr "Zu löschende Anliegen"
+
+#: src/Admin/Display_Page.php:633
+msgid "Which requests the retention period applies to."
+msgstr "Für welche Anliegen die Aufbewahrungsfrist gilt."
+
+#: src/Admin/Display_Page.php:638
+msgid "Rejected and archived"
+msgstr "Abgelehnte und archivierte"
+
+#: src/Admin/Display_Page.php:639
+msgid "All except pending (approved, private, rejected, archived)"
+msgstr "Alle außer ausstehenden (genehmigt, privat, abgelehnt, archiviert)"
+
+#: src/Admin/Display_Page.php:644
+msgid "Delete Requesters Without Requests"
+msgstr "Anfragende ohne Anliegen löschen"
+
+#: src/Admin/Display_Page.php:645
+msgid ""
+"Also delete requesters without a WordPress account who have no prayer "
+"requests left and have not been changed for the retention period. Requesters "
+"with an account are kept."
+msgstr ""
+"Löscht außerdem Anfragende ohne WordPress-Konto, die keine Gebetsanliegen "
+"mehr haben und während der Aufbewahrungsfrist nicht geändert wurden. "
+"Anfragende mit Konto bleiben erhalten."
+
+#: src/Admin/Display_Page.php:652
 msgid "Data Management"
 msgstr "Datenmanagement"
 
-#: src/Admin/DisplayPage.php:408
+#: src/Admin/Display_Page.php:656
 msgid "Delete All Data on Uninstall"
 msgstr "Alle Daten bei der Deinstallation löschen"
 
-#: src/Admin/DisplayPage.php:409
+#: src/Admin/Display_Page.php:657
 msgid ""
 "WARNING: When checked, all prayer requests, requesters, prayed counts, and "
 "settings will be permanently deleted when the plugin is removed."
@@ -392,237 +1028,2200 @@ msgstr ""
 "Bittende, Gebetsanzahlen und Einstellungen beim Entfernen des Plugins "
 "endgültig gelöscht."
 
-#: src/Admin/DisplayPage.php:95 src/Tools/ToolsAdminPage.php:73
-#: templates/admin/request-detail.php:17
-msgid "You do not have permission to access this page."
-msgstr "Sie haben keine Berechtigung, auf diese Seite zuzugreifen."
-
-#: src/Admin/ModerationHandler.php:56
+#: src/Admin/Moderation_Handler.php:48
 msgid "You do not have permission to do this."
 msgstr "Sie haben keine Erlaubnis dazu."
 
-#: src/Admin/NoteHandler.php:42
+#: src/Admin/Note_Handler.php:38 src/Admin/Requester_Note_Handler.php:70
 msgid "You do not have permission to add notes."
 msgstr "Sie haben keine Berechtigung, Notizen hinzuzufügen."
 
-#: src/Admin/NoteHandler.php:91
+#: src/Admin/Note_Handler.php:84 src/Admin/Requester_Note_Handler.php:116
 msgid "You do not have permission to delete notes."
 msgstr "Sie haben keine Berechtigung, Notizen zu löschen."
 
-#: src/Admin/PrayerRequestListTable.php:104
-#: src/Admin/PrayerRequestListTable.php:317
-msgid "Approve"
-msgstr "Genehmigen"
-
-#: src/Admin/PrayerRequestListTable.php:105
-#: src/Admin/PrayerRequestListTable.php:329
-msgid "Reject"
-msgstr "Ablehnen"
-
-#: src/Admin/PrayerRequestListTable.php:106
-msgid "Mark Private"
-msgstr "Als privat markieren"
-
-#: src/Admin/PrayerRequestListTable.php:107
-#: templates/admin/request-detail.php:291
-msgid "Delete"
-msgstr "Löschen"
-
-#: src/Admin/PrayerRequestListTable.php:168
-msgid "All"
-msgstr "Alle"
-
-#: src/Admin/PrayerRequestListTable.php:169
-#: src/Admin/PrayerRequestListTable.php:273
-#: templates/admin/request-detail.php:52
-msgid "Pending"
-msgstr "Ausstehend"
-
-#: src/Admin/PrayerRequestListTable.php:170
-#: src/Admin/PrayerRequestListTable.php:274
-#: templates/admin/request-detail.php:53
-msgid "Approved"
-msgstr "Genehmigt"
-
-#: src/Admin/PrayerRequestListTable.php:171
-#: src/Admin/PrayerRequestListTable.php:275
-#: templates/admin/request-detail.php:54
-msgid "Rejected"
-msgstr "Abgelehnt"
-
-#: src/Admin/PrayerRequestListTable.php:172
-#: src/Admin/PrayerRequestListTable.php:276
-#: templates/admin/request-detail.php:55
-msgid "Archived"
-msgstr "Archiviert"
-
-#: src/Admin/PrayerRequestListTable.php:173
-#: src/Admin/PrayerRequestListTable.php:277
-#: templates/admin/request-detail.php:56 templates/admin/request-detail.php:270
-msgid "Private"
-msgstr "Privat"
-
-#: src/Admin/PrayerRequestListTable.php:241
-msgid "(no subject)"
-msgstr "(kein Betreff)"
-
-#: src/Admin/PrayerRequestListTable.php:252
-msgid "Flagged by profanity filter"
-msgstr "Vom Schimpfwortfilter als anstößig markiert."
-
-#: src/Admin/PrayerRequestListTable.php:339
-msgid "View"
-msgstr "Sicht"
-
-#: src/Admin/PrayerRequestListTable.php:62 templates/blocks/prayer-wall.php:52
+#: src/Admin/Prayer_Request_List_Table.php:171
+#: templates/blocks/prayer-wall.php:57
 msgid "No prayer requests found."
 msgstr "Es wurden keine Gebetsanliegen gefunden."
 
-#: src/Admin/PrayerRequestListTable.php:74
-#: src/Tools/PrayedCountsExporter.php:59
-#: src/Tools/PrayerRequestsExporter.php:56
-#: templates/admin/request-detail.php:126 templates/blocks/prayer-form.php:47
-msgid "Subject"
-msgstr "Thema"
+#: src/Admin/Prayer_Request_List_Table.php:183
+#: templates/admin/request-detail.php:82 templates/admin/requests.php:226
+#: templates/blocks/prayer-form.php:117
+#: templates/blocks/user-prayer-history.php:188
+msgid "Prayer Request"
+msgstr "Gebetsanliegen"
 
-#: src/Admin/PrayerRequestListTable.php:75 src/Admin/RequesterListTable.php:78
-#: src/Tools/PrayedCountsExporter.php:60
-#: src/Tools/PrayerRequestsExporter.php:57 src/Tools/RequestersExporter.php:53
-#: templates/admin/request-detail.php:130
+#: src/Admin/Prayer_Request_List_Table.php:184
+#: src/Admin/Prayer_Request_List_Table.php:194
+#: src/Admin/Requester_List_Table.php:89 src/Admin/Requester_View.php:386
+#: src/Admin/Requester_View.php:597 src/Block/Manage_Request_Block.php:72
+#: src/Reports/Views/Activity_View.php:201
+#: src/Reports/Views/By_Status_View.php:86
+#: src/Tools/Prayed_Counts_Exporter.php:62
+#: src/Tools/Prayer_Requests_Exporter.php:62
+#: src/Tools/Requesters_Exporter.php:57 src/Util/Privacy.php:186
+#: src/Util/Privacy.php:255 templates/admin/request-detail.php:154
+#: templates/admin/requests.php:236
 msgid "Status"
 msgstr "Status"
 
-#: src/Admin/PrayerRequestListTable.php:76
-#: templates/admin/request-detail.php:156
+#: src/Admin/Prayer_Request_List_Table.php:185
+#: src/Admin/Prayer_Request_List_Table.php:195
+#: src/Reports/Views/Activity_View.php:200
+#: src/Reports/Views/Overview_View.php:71 src/Roles.php:186
+#: templates/admin/request-detail.php:184
 msgid "Requester"
 msgstr "Anforderer"
 
-#: src/Admin/PrayerRequestListTable.php:77
-#: templates/admin/request-detail.php:146
+#: src/Admin/Prayer_Request_List_Table.php:186
+#: src/Admin/Prayer_Request_List_Table.php:196 src/Admin/Requester_View.php:599
+#: src/Block/Manage_Request_Block.php:73
+#: src/Reports/Views/Activity_View.php:202
+#: templates/admin/request-detail.php:174
 msgid "Submitted"
 msgstr "Eingereicht"
 
-#: src/Admin/PrayerRequestListTable.php:78
+#: src/Admin/Prayer_Request_List_Table.php:187
+msgid "Pray"
+msgstr "Beten"
+
+#: src/Admin/Prayer_Request_List_Table.php:193 src/Admin/Requester_View.php:596
+#: src/Block/Manage_Request_Block.php:81
+#: src/Reports/Views/Activity_View.php:199
+#: src/Tools/Prayed_Counts_Exporter.php:61
+#: src/Tools/Prayer_Requests_Exporter.php:61 src/Util/Privacy.php:253
+#: templates/admin/request-detail.php:150 templates/admin/requests.php:217
+#: templates/blocks/prayer-form.php:108
+#: templates/blocks/user-prayer-history.php:174
+msgid "Subject"
+msgstr "Thema"
+
+#: src/Admin/Prayer_Request_List_Table.php:197 src/Admin/Requester_View.php:600
+#: src/Reports/Views/Activity_View.php:203
+#: src/Reports/Views/Overview_View.php:74
 msgid "Actions"
 msgstr "Aktionen"
 
-#: src/Admin/RequesterListTable.php:162
-msgid "(unnamed)"
-msgstr "(unbenannt)"
+#: src/Admin/Prayer_Request_List_Table.php:228
+#: src/Admin/Prayer_Request_List_Table.php:714
+msgid "Approve"
+msgstr "Genehmigen"
 
-#: src/Admin/RequesterListTable.php:194
-msgid "(deleted)"
-msgstr "(gelöscht)"
+#: src/Admin/Prayer_Request_List_Table.php:229
+#: src/Admin/Prayer_Request_List_Table.php:719
+#: src/Admin/Prayer_Request_List_Table.php:739
+#: src/Admin/Prayer_Request_List_Table.php:746
+#: templates/admin/request-detail.php:361
+msgid "Reject"
+msgstr "Ablehnen"
 
-#: src/Admin/RequesterListTable.php:64
+#: src/Admin/Prayer_Request_List_Table.php:230
+msgid "Mark Private"
+msgstr "Als privat markieren"
+
+#: src/Admin/Prayer_Request_List_Table.php:231 src/Admin/Requester_View.php:225
+#: src/Admin/Requester_View.php:867 templates/admin/request-detail.php:491
+#: templates/blocks/user-prayer-history.php:240
+msgid "Delete"
+msgstr "Löschen"
+
+#: src/Admin/Prayer_Request_List_Table.php:307
+#: src/Admin/Prayer_Request_List_Table.php:313
+msgid "All"
+msgstr "Alle"
+
+#: src/Admin/Prayer_Request_List_Table.php:308
+#: src/Admin/Prayer_Request_List_Table.php:315
+#: src/Admin/Prayer_Request_List_Table.php:612 src/Admin/Requester_View.php:482
+#: src/Admin/Requester_View.php:569 src/Admin/Requester_View.php:681
+#: src/Reports/Views/Activity_View.php:154
+#: src/Reports/Views/By_Status_View.php:40
+#: src/Reports/Views/Overview_View.php:41 src/Util/Request_Self_Service.php:179
+#: templates/admin/dashboard.php:44 templates/admin/request-detail.php:61
+#: templates/admin/requests.php:240 templates/blocks/user-prayer-history.php:34
+msgid "Approved"
+msgstr "Genehmigt"
+
+#: src/Admin/Prayer_Request_List_Table.php:309
+#: src/Admin/Prayer_Request_List_Table.php:318
+#: src/Admin/Prayer_Request_List_Table.php:615 src/Admin/Requester_View.php:572
+#: src/Admin/Requester_View.php:684 src/Admin/Requester_View.php:851
+#: src/Admin/Requester_View.php:966 src/Reports/Views/Activity_View.php:157
+#: src/Reports/Views/By_Status_View.php:43
+#: src/Reports/Views/Overview_View.php:44 templates/admin/request-detail.php:64
+#: templates/admin/request-detail.php:470 templates/admin/requests.php:241
+#: templates/blocks/user-prayer-history.php:37
+msgid "Private"
+msgstr "Privat"
+
+#: src/Admin/Prayer_Request_List_Table.php:314
+#: src/Admin/Prayer_Request_List_Table.php:611
+#: src/Admin/Requester_List_Table.php:254 src/Admin/Requester_View.php:477
+#: src/Admin/Requester_View.php:568 src/Admin/Requester_View.php:680
+#: src/Reports/Views/Activity_View.php:153
+#: src/Reports/Views/By_Status_View.php:39
+#: src/Reports/Views/Overview_View.php:40 templates/admin/request-detail.php:60
+#: templates/admin/requests.php:239
+msgid "Pending"
+msgstr "Ausstehend"
+
+#: src/Admin/Prayer_Request_List_Table.php:316
+#: src/Admin/Prayer_Request_List_Table.php:613 src/Admin/Requester_View.php:570
+#: src/Admin/Requester_View.php:682 src/Reports/Views/Activity_View.php:155
+#: src/Reports/Views/By_Status_View.php:41
+#: src/Reports/Views/Overview_View.php:42 templates/admin/request-detail.php:62
+#: templates/blocks/user-prayer-history.php:35
+msgid "Rejected"
+msgstr "Abgelehnt"
+
+#: src/Admin/Prayer_Request_List_Table.php:317
+#: src/Admin/Prayer_Request_List_Table.php:614 src/Admin/Requester_View.php:571
+#: src/Admin/Requester_View.php:683 src/Reports/Views/Activity_View.php:156
+#: src/Reports/Views/By_Status_View.php:42
+#: src/Reports/Views/Overview_View.php:43 src/Util/Request_Self_Service.php:182
+#: templates/admin/request-detail.php:63
+#: templates/blocks/user-prayer-history.php:36
+msgid "Archived"
+msgstr "Archiviert"
+
+#: src/Admin/Prayer_Request_List_Table.php:362
+#: src/Admin/Prayer_Request_List_Table.php:633
+msgid "Praise to review"
+msgstr "Zeugnisse zu prüfen"
+
+#: src/Admin/Prayer_Request_List_Table.php:421
+#: src/Admin/Prayer_Request_List_Table.php:460
+msgid "(no subject)"
+msgstr "(kein Betreff)"
+
+#: src/Admin/Prayer_Request_List_Table.php:432
+msgid "Flagged by profanity filter"
+msgstr "Vom Schimpfwortfilter als anstößig markiert."
+
+#: src/Admin/Prayer_Request_List_Table.php:484
+msgid "Read full request"
+msgstr "Ganzes Anliegen lesen"
+
+#: src/Admin/Prayer_Request_List_Table.php:485
+msgid "Show less"
+msgstr "Weniger anzeigen"
+
+#: src/Admin/Prayer_Request_List_Table.php:548
+#: src/Admin/Prayer_Request_List_Table.php:596
+msgid "(none)"
+msgstr "(keine)"
+
+#. translators: %d: requester ID number
+#: src/Admin/Prayer_Request_List_Table.php:557
+#, php-format
+msgid "#%d (deleted)"
+msgstr "#%d (gelöscht)"
+
+#: src/Admin/Prayer_Request_List_Table.php:589
+#: src/Tools/Prayer_Requests_Exporter.php:125
+msgid "[Anonymous]"
+msgstr "[Anonym]"
+
+#: src/Admin/Prayer_Request_List_Table.php:624
+msgid ""
+"The requester asked to keep this request private. Approving it makes it "
+"private."
+msgstr ""
+"Der Anfragende möchte dieses Anliegen privat halten. Mit der Genehmigung "
+"wird es privat."
+
+#: src/Admin/Prayer_Request_List_Table.php:624
+#: templates/admin/request-detail.php:160
+msgid "Keep private"
+msgstr "Privat halten"
+
+#: src/Admin/Prayer_Request_List_Table.php:629
+#: src/Block/Manage_Request_Block.php:89
+#: src/Tools/Prayer_Requests_Exporter.php:70
+#: templates/blocks/prayer-wall.php:75
+#: templates/blocks/user-prayer-history.php:91
+msgid "Answered"
+msgstr "Erhört"
+
+#: src/Admin/Prayer_Request_List_Table.php:633
+msgid "A praise report is waiting for review."
+msgstr "Ein Zeugnis wartet auf Prüfung."
+
+#: src/Admin/Prayer_Request_List_Table.php:685
+#: src/Admin/Requester_List_Table.php:206 src/Admin/Requester_View.php:630
+#: src/Reports/Views/Activity_View.php:243
+#: src/Reports/Views/By_Status_View.php:113
+#: src/Reports/Views/Overview_View.php:96
+msgid "View"
+msgstr "Sicht"
+
+#: src/Admin/Prayer_Request_List_Table.php:714
+msgid "Approve as private"
+msgstr "Als privat genehmigen"
+
+#: src/Admin/Prayer_Request_List_Table.php:720
+#: src/Admin/Prayer_Request_List_Table.php:726
+msgid "Archive"
+msgstr "Archivieren"
+
+#: src/Admin/Prayer_Request_List_Table.php:731
+msgid "Restore to Pending"
+msgstr "Auf „ausstehend“ zurücksetzen"
+
+#: src/Admin/Prayer_Request_List_Table.php:738
+msgid "Make public"
+msgstr "Öffentlich machen"
+
+#: src/Admin/Receipt_Admin_Handler.php:65
+msgid "The \"Manage My Prayer Request\" page was created and selected."
+msgstr ""
+"Die Seite „Mein Gebetsanliegen verwalten“ wurde erstellt und ausgewählt."
+
+#: src/Admin/Receipt_Admin_Handler.php:66
+msgid "View page"
+msgstr "Seite ansehen"
+
+#: src/Admin/Receipt_Admin_Handler.php:71
+msgid ""
+"The page could not be created. Please try again, or create a page with the "
+"\"Manage My Request\" block yourself and select it here."
+msgstr ""
+"Die Seite konnte nicht erstellt werden. Bitte versuchen Sie es erneut, oder "
+"erstellen Sie selbst eine Seite mit dem Block „Manage My Request“ und wählen "
+"Sie sie hier aus."
+
+#: src/Admin/Receipt_Admin_Handler.php:124
+msgid "Manage My Prayer Request"
+msgstr "Mein Gebetsanliegen verwalten"
+
+#: src/Admin/Requester_List_Table.php:75
 msgid "No requesters found."
 msgstr "Es wurden keine Anfragenden gefunden."
 
-#: src/Admin/RequesterListTable.php:76 src/Tools/RequestersExporter.php:51
-#: templates/admin/request-detail.php:159
+#: src/Admin/Requester_List_Table.php:87 src/Util/Privacy.php:182
+#: templates/admin/request-detail.php:187
 msgid "Name"
 msgstr "Name"
 
-#: src/Admin/RequesterListTable.php:77 src/Tools/RequestersExporter.php:52
-#: templates/admin/request-detail.php:169
+#: src/Admin/Requester_List_Table.php:88 src/Reports/Views/Overview_View.php:72
+#: src/Tools/Requesters_Exporter.php:56 src/Util/Privacy.php:185
+#: templates/admin/request-detail.php:202 templates/admin/requests.php:207
 msgid "Email"
 msgstr "E-Mail"
 
-#: src/Admin/RequesterListTable.php:79 templates/admin/request-detail.php:174
+#: src/Admin/Requester_List_Table.php:90 templates/admin/request-detail.php:207
 msgid "WP User"
 msgstr "WP-Benutzer"
 
-#: src/Admin/RequesterListTable.php:80
+#: src/Admin/Requester_List_Table.php:91 src/Admin/Requester_View.php:451
 msgid "Registered"
 msgstr "Eingetragen"
 
-#: src/Block/PrayerFormBlock.php:57
-msgid "Submit Prayer Request"
-msgstr "Gebetsanfrage einreichen"
+#: src/Admin/Requester_List_Table.php:245 src/Admin/Requester_View.php:406
+msgid "(deleted)"
+msgstr "(gelöscht)"
 
-#: src/Block/PrayerFormBlock.php:64
-msgid "Please log in to submit a prayer request."
-msgstr "Bitte melden Sie sich an, um ein Gebetsanliegen einzureichen."
+#: src/Admin/Requester_View.php:209 src/Reports/Reports_Page.php:96
+msgid "Overview"
+msgstr "Übersicht"
 
-#: src/Block/PrayerHistoryBlock.php:60
-msgid "No prayer request specified."
-msgstr "Es wurde kein Gebetsanliegen angegeben."
+#: src/Admin/Requester_View.php:217
+msgid "History"
+msgstr "Verlauf"
 
-#: src/Block/PrayerHistoryBlock.php:70 src/Http/RestApi.php:432
-#: src/Http/RestApi.php:473 src/Public/PublicLoader.php:231
-#: templates/admin/request-detail.php:33
-msgid "Prayer request not found."
-msgstr "Gebetsanfrage nicht gefunden."
+#: src/Admin/Requester_View.php:221
+msgid "Notes"
+msgstr "Notizen"
 
-#: src/Database/Row/Requester.php:124 src/Tools/PrayerRequestsExporter.php:60
-#: templates/admin/request-detail.php:138 templates/blocks/prayer-wall.php:81
+#: src/Admin/Requester_View.php:326
+msgid "Confirmation email resent."
+msgstr "Bestätigungs-E-Mail erneut gesendet."
+
+#: src/Admin/Requester_View.php:331
+msgid ""
+"Account confirmed manually. The user has been emailed a link to set their "
+"password."
+msgstr ""
+"Konto manuell bestätigt. Der Nutzer hat per E-Mail einen Link zum Festlegen "
+"seines Passworts erhalten."
+
+#: src/Admin/Requester_View.php:336
+msgid "This account has already been confirmed."
+msgstr "Dieses Konto wurde bereits bestätigt."
+
+#: src/Admin/Requester_View.php:340 src/Admin/Requester_View.php:819
+#: src/Block/Manage_Request_Block.php:86 src/Block/Prayer_History_Block.php:72
+#: templates/admin/request-detail.php:122 templates/admin/requesters.php:55
+#: templates/admin/requests.php:43
+msgid "An error occurred. Please try again."
+msgstr "Es ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut."
+
+#: src/Admin/Requester_View.php:350
+msgid "Profile"
+msgstr "Profil"
+
+#: src/Admin/Requester_View.php:374
+msgid "Requester ID"
+msgstr "ID des Anfragenden"
+
+#: src/Admin/Requester_View.php:378 src/Tools/Requesters_Exporter.php:53
+#: templates/admin/requests.php:194 templates/blocks/prayer-form.php:75
+msgid "First Name"
+msgstr "Vorname"
+
+#: src/Admin/Requester_View.php:382 src/Tools/Requesters_Exporter.php:54
+#: templates/admin/requests.php:200 templates/blocks/prayer-form.php:86
+msgid "Last Name"
+msgstr "Nachname"
+
+#: src/Admin/Requester_View.php:394
+msgid "WordPress User"
+msgstr "WordPress-Benutzer"
+
+#: src/Admin/Requester_View.php:402
+msgid "Awaiting confirmation"
+msgstr "Wartet auf Bestätigung"
+
+#: src/Admin/Requester_View.php:408
+msgid "Guest"
+msgstr "Gast"
+
+#: src/Admin/Requester_View.php:415
+msgid "Registration"
+msgstr "Registrierung"
+
+#: src/Admin/Requester_View.php:419
+msgid "Email not confirmed"
+msgstr "E-Mail nicht bestätigt"
+
+#: src/Admin/Requester_View.php:428
+msgid "Resend Email"
+msgstr "E-Mail erneut senden"
+
+#: src/Admin/Requester_View.php:432
+msgid "Mark this account as confirmed without email verification?"
+msgstr "Dieses Konto ohne E-Mail-Bestätigung als bestätigt markieren?"
+
+#: src/Admin/Requester_View.php:438
+msgid "Mark Confirmed"
+msgstr "Als bestätigt markieren"
+
+#: src/Admin/Requester_View.php:444
+msgid "Confirmed"
+msgstr "Bestätigt"
+
+#: src/Admin/Requester_View.php:455 templates/admin/request-detail.php:178
+msgid "Last Updated"
+msgstr "Letzte Aktualisierung"
+
+#: src/Admin/Requester_View.php:465
+msgid "Prayer Stats"
+msgstr "Gebetsstatistik"
+
+#: src/Admin/Requester_View.php:472 src/Tools/Requesters_Exporter.php:60
+msgid "Total Requests"
+msgstr "Gesamtzahl der Anfragen"
+
+#: src/Admin/Requester_View.php:488
+msgid "View All Prayer Requests"
+msgstr "Alle Gebetsanliegen anzeigen"
+
+#: src/Admin/Requester_View.php:498
+msgid "Consent Records"
+msgstr "Einwilligungsnachweise"
+
+#: src/Admin/Requester_View.php:503
+msgid ""
+"No consent records. Requests submitted before version 1.2.0, or entered by "
+"staff, have none."
+msgstr ""
+"Keine Einwilligungsnachweise. Anliegen, die vor Version 1.2.0 eingereicht "
+"oder von Mitarbeitern eingetragen wurden, haben keine."
+
+#: src/Admin/Requester_View.php:509 src/Reports/Views/By_Date_View.php:70
+msgid "Date"
+msgstr "Datum"
+
+#: src/Admin/Requester_View.php:510 src/Util/Privacy.php:204
+msgid "Type"
+msgstr "Art"
+
+#: src/Admin/Requester_View.php:511
+msgid "Wording Shown"
+msgstr "Angezeigter Wortlaut"
+
+#: src/Admin/Requester_View.php:512 src/Util/Privacy.php:254
+msgid "Request"
+msgstr "Anliegen"
+
+#: src/Admin/Requester_View.php:513
+msgid "Via"
+msgstr "Über"
+
+#. translators: %d: total number of prayer requests
+#: src/Admin/Requester_View.php:581
+#, php-format
+msgid "Prayer Request (%d)"
+msgid_plural "Prayer Requests (%d)"
+msgstr[0] "Gebetsanliegen (%d)"
+msgstr[1] "Gebetsanliegen (%d)"
+
+#: src/Admin/Requester_View.php:589
+msgid "This requester has not submitted any prayer requests yet."
+msgstr "Dieser Anfragende hat noch keine Gebetsanliegen eingereicht."
+
+#: src/Admin/Requester_View.php:595 src/Tools/Prayed_Counts_Exporter.php:68
+#: src/Tools/Prayer_Requests_Exporter.php:60
+#: src/Tools/Requesters_Exporter.php:52 templates/admin/request-detail.php:146
+msgid "ID"
+msgstr "AUSWEIS"
+
+#: src/Admin/Requester_View.php:598
+msgid "Prayed For"
+msgstr "Gebetet"
+
+#: src/Admin/Requester_View.php:618 src/Database/Row/Requester.php:166
+#: src/Reports/Views/Activity_View.php:223
+#: src/Tools/Prayer_Requests_Exporter.php:65
+#: templates/admin/request-detail.php:166 templates/admin/requests.php:247
+#: templates/blocks/prayer-wall.php:89
 msgid "Anonymous"
 msgstr "Anonym"
 
-#: src/Http/RestApi.php:296 src/Http/RestApi.php:398
-msgid "Not found."
-msgstr "Nicht gefunden."
+#: src/Admin/Requester_View.php:690
+msgid "Status Change History"
+msgstr "Verlauf der Statusänderungen"
 
-#: src/Http/RestApi.php:300 src/Http/RestApi.php:305 src/Http/RestApi.php:402
-msgid "Forbidden."
-msgstr "Verboten."
+#: src/Admin/Requester_View.php:695
+msgid "No prayer requests found for this requester."
+msgstr "Für diesen Anfragenden wurden keine Gebetsanliegen gefunden."
 
-#: src/Http/RestApi.php:326
-msgid "Could not create requester."
-msgstr "Anforderer konnte nicht erstellt werden."
-
-#: src/Http/RestApi.php:342
-msgid "Could not save request."
-msgstr "Anfrage konnte nicht gespeichert werden."
-
-#: src/Http/RestApi.php:366
-msgid "Update failed."
-msgstr "Aktualisierung fehlgeschlagen."
-
-#: src/Http/RestApi.php:480
-msgid "Could not save note."
-msgstr "Notiz konnte nicht gespeichert werden."
-
-#: src/Http/RestApi.php:509
-msgid "Note not found."
-msgstr "Notiz nicht gefunden."
-
-#: src/Http/RestApi.php:514
-msgid "Note does not belong to this request."
-msgstr "Diese Notiz gehört nicht zu dieser Anfrage."
-
-#: src/Http/RestApi.php:520
-msgid "Could not delete note."
-msgstr "Notiz konnte nicht gelöscht werden."
-
-#: src/Http/RestApi.php:597 templates/admin/request-detail.php:259
-#: templates/blocks/prayer-history.php:35
+#: src/Admin/Requester_View.php:725 src/Admin/Requester_View.php:841
+#: src/Admin/Requester_View.php:957 src/Http/Rest_Api.php:866
+#: src/Http/Rest_Api.php:877 src/Http/Rest_Api.php:900
+#: templates/admin/request-detail.php:459
 msgid "Unknown"
 msgstr "Unbekannt"
 
-#: src/Public/PublicLoader.php:102
+#: src/Admin/Requester_View.php:736
+msgid "changed to"
+msgstr "geändert zu"
+
+#. translators: %s: moderator name
+#: src/Admin/Requester_View.php:752
+#, php-format
+msgid "by %s"
+msgstr "von %s"
+
+#: src/Admin/Requester_View.php:772
+msgid "No status changes have been recorded for this requester's prayers yet."
+msgstr ""
+"Für die Anliegen dieses Anfragenden wurden noch keine Statusänderungen "
+"erfasst."
+
+#: src/Admin/Requester_View.php:809 templates/admin/request-detail.php:110
+msgid "Note added."
+msgstr "Anmerkung hinzugefügt."
+
+#: src/Admin/Requester_View.php:814 templates/admin/request-detail.php:116
+msgid "Note deleted."
+msgstr "Notiz gelöscht."
+
+#: src/Admin/Requester_View.php:829
+msgid "Requester Notes"
+msgstr "Notizen zum Anfragenden"
+
+#: src/Admin/Requester_View.php:835 templates/admin/request-detail.php:453
+msgid "No notes yet. Add the first one below."
+msgstr "Noch keine Notizen. Füge unten die erste hinzu."
+
+#: src/Admin/Requester_View.php:861 templates/admin/request-detail.php:485
+msgid "Delete this note? This cannot be undone."
+msgstr "Diese Notiz löschen? Das kann nicht rückgängig gemacht werden."
+
+#: src/Admin/Requester_View.php:879 src/Admin/Requester_View.php:904
+#: templates/admin/request-detail.php:503
+#: templates/admin/request-detail.php:526
+msgid "Add Note"
+msgstr "Notiz hinzufügen"
+
+#: src/Admin/Requester_View.php:887 templates/admin/request-detail.php:512
+msgid "Note content"
+msgstr "Inhalt der Notiz"
+
+#: src/Admin/Requester_View.php:893
+msgid "Write an internal note about this requester…"
+msgstr "Interne Notiz zu diesem Anfragenden schreiben …"
+
+#: src/Admin/Requester_View.php:901 templates/admin/request-detail.php:522
+msgid "Private (admin only)"
+msgstr "Privat (nur für Administratoren)"
+
+#: src/Admin/Requester_View.php:930
+msgid "Prayer Request Notes"
+msgstr "Notizen zu Gebetsanliegen"
+
+#: src/Admin/Requester_View.php:932
+msgid "Total notes across all prayer requests"
+msgstr "Notizen zu allen Gebetsanliegen insgesamt"
+
+#: src/Admin/Requester_View.php:937
+msgid ""
+"Read-only view. To manage these notes open the individual prayer request."
+msgstr ""
+"Nur Lesezugriff. Um diese Notizen zu verwalten, öffnen Sie das jeweilige "
+"Gebetsanliegen."
+
+#: src/Admin/Requester_View.php:966 templates/admin/request-detail.php:474
+msgid "Shared"
+msgstr "Gemeinsam"
+
+#: src/Admin/Requester_View.php:1001 src/Admin/Requester_View.php:1051
+msgid "Delete Requester"
+msgstr "Anfragenden löschen"
+
+#: src/Admin/Requester_View.php:1007
+msgid "Warning:"
+msgstr "Warnung:"
+
+#. translators: 1: requester name 2: number of prayer requests
+#: src/Admin/Requester_View.php:1011
+#, php-format
+msgid "This will permanently delete %1$s and their %2$d prayer request."
+msgid_plural ""
+"This will permanently delete %1$s and their %2$d prayer requests."
+msgstr[0] "Damit werden %1$s und sein %2$d Gebetsanliegen endgültig gelöscht."
+msgstr[1] "Damit werden %1$s und seine %2$d Gebetsanliegen endgültig gelöscht."
+
+#: src/Admin/Requester_View.php:1021
+msgid "This action cannot be undone."
+msgstr "Das kann nicht rückgängig gemacht werden."
+
+#. translators: %s: requester name
+#: src/Admin/Requester_View.php:1035
+#, php-format
+msgid "Yes, I want to permanently delete %s."
+msgstr "Ja, ich möchte %s endgültig löschen."
+
+#: src/Admin/Requester_View.php:1044
+msgid "Also delete all associated prayer requests, notes, and history."
+msgstr "Auch alle zugehörigen Gebetsanliegen, Notizen und den Verlauf löschen."
+
+#: src/Admin/Requester_View.php:1050
+msgid "This cannot be undone. Are you sure?"
+msgstr "Das kann nicht rückgängig gemacht werden. Sind Sie sicher?"
+
+#: src/Admin/Requester_View.php:1055 src/Block/Manage_Request_Block.php:79
+#: src/Block/Prayer_History_Block.php:69 templates/admin/requests.php:262
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: src/Admin/Settings/Renderer.php:160
+msgid "Settings saved."
+msgstr "Einstellungen gespeichert."
+
+#. translators: %d: number of times prayed for
+#: src/Block/Manage_Request_Block.php:76
+#, php-format
+msgid "%d times"
+msgstr "%d-mal"
+
+#: src/Block/Manage_Request_Block.php:77 src/Block/Prayer_History_Block.php:68
+#: templates/blocks/user-prayer-history.php:219
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#: src/Block/Manage_Request_Block.php:78
+msgid "Save changes"
+msgstr "Änderungen speichern"
+
+#: src/Block/Manage_Request_Block.php:80
+msgid "Withdraw request"
+msgstr "Anliegen zurückziehen"
+
+#: src/Block/Manage_Request_Block.php:82 src/Util/Privacy.php:206
+#: src/Util/Privacy.php:329
+msgid "Prayer request"
+msgstr "Gebetsanliegen"
+
+#: src/Block/Manage_Request_Block.php:83
+msgid "After you save, your request is reviewed again before it is shown."
+msgstr ""
+"Nach dem Speichern wird Ihr Anliegen erneut geprüft, bevor es angezeigt wird."
+
+#: src/Block/Manage_Request_Block.php:84
+msgid ""
+"Withdraw this prayer request? It will be permanently deleted, with its "
+"prayer count. This cannot be undone."
+msgstr ""
+"Dieses Gebetsanliegen zurückziehen? Es wird mit seiner Gebetszählung "
+"endgültig gelöscht. Das kann nicht rückgängig gemacht werden."
+
+#: src/Block/Manage_Request_Block.php:85
+msgid "Use a different code"
+msgstr "Anderen Code verwenden"
+
+#: src/Block/Manage_Request_Block.php:87 src/Block/Prayer_Form_Block.php:98
+#: src/Block/Prayer_History_Block.php:73
+msgid "Network error. Please try again."
+msgstr "Netzwerkfehler. Bitte versuchen Sie es erneut."
+
+#: src/Block/Manage_Request_Block.php:90 src/Block/Prayer_History_Block.php:76
+#: templates/blocks/user-prayer-history.php:230
+msgid "Mark as answered"
+msgstr "Als erhört markieren"
+
+#: src/Block/Manage_Request_Block.php:91 src/Block/Prayer_History_Block.php:77
+#: src/Util/Privacy.php:267 templates/blocks/prayer-wall.php:112
+#: templates/blocks/user-prayer-history.php:229
+msgid "Praise report"
+msgstr "Zeugnis"
+
+#: src/Block/Manage_Request_Block.php:92
+#: templates/blocks/user-prayer-history.php:138
+msgid "Praise report (optional)"
+msgstr "Zeugnis (optional)"
+
+#: src/Block/Manage_Request_Block.php:93
+#: templates/blocks/user-prayer-history.php:150
+msgid ""
+"Tell others how God answered your prayer. Your praise report is shown with "
+"your request once it has been reviewed."
+msgstr ""
+"Erzählen Sie anderen, wie Gott Ihr Gebet erhört hat. Ihr Zeugnis wird nach "
+"der Prüfung zusammen mit Ihrem Anliegen angezeigt."
+
+#: src/Block/Manage_Request_Block.php:94
+#: templates/blocks/user-prayer-history.php:160
+msgid "Not answered yet"
+msgstr "Noch nicht erhört"
+
+#: src/Block/Prayer_Form_Block.php:61
+msgid "Submit Prayer Request"
+msgstr "Gebetsanliegen einreichen"
+
+#: src/Block/Prayer_Form_Block.php:69
+msgid "Please log in to submit a prayer request."
+msgstr "Bitte melden Sie sich an, um ein Gebetsanliegen einzureichen."
+
+#: src/Block/Prayer_Form_Block.php:97
+msgid "An error occurred."
+msgstr "Es ist ein Fehler aufgetreten."
+
+#: src/Block/Prayer_Form_Block.php:99
+msgid "Your receipt code"
+msgstr "Ihr Belegcode"
+
+#: src/Block/Prayer_Form_Block.php:100
+msgid ""
+"Save this code to view, change or withdraw your request. It will not be "
+"shown here again."
+msgstr ""
+"Speichern Sie diesen Code, um Ihr Anliegen anzusehen, zu ändern oder "
+"zurückzuziehen. Er wird hier nicht noch einmal angezeigt."
+
+#: src/Block/Prayer_Form_Block.php:101
+msgid "Copy"
+msgstr "Kopieren"
+
+#: src/Block/Prayer_Form_Block.php:102
+msgid "Copied"
+msgstr "Kopiert"
+
+#: src/Block/Prayer_Form_Block.php:103
+msgid "Manage your request"
+msgstr "Anliegen verwalten"
+
+#: src/Block/Prayer_History_Block.php:71 src/Util/Request_Self_Service.php:143
+msgid "Saved — your request will be reviewed shortly."
+msgstr "Gespeichert — Ihr Anliegen wird in Kürze geprüft."
+
+#: src/Block/Prayer_History_Block.php:74
+msgid ""
+"Are you sure you want to delete this prayer request? This cannot be undone."
+msgstr ""
+"Möchten Sie dieses Gebetsanliegen wirklich löschen? Das kann nicht "
+"rückgängig gemacht werden."
+
+#: src/Block/Prayer_History_Block.php:75 src/Http/Rest_Api.php:352
+#: src/Public/Public_Loader.php:416
+msgid "Could not delete the prayer request."
+msgstr "Das Gebetsanliegen konnte nicht gelöscht werden."
+
+#: src/Block/Prayer_History_Block.php:93
+#: templates/blocks/user-prayer-history.php:49
+msgid "You haven't submitted any prayer requests yet."
+msgstr "Sie haben noch keine Gebetsanliegen eingereicht."
+
+#: src/Block/Prayer_History_Block.php:124
+msgid "Username or Email Address"
+msgstr "Benutzername oder E-Mail-Adresse"
+
+#: src/Block/Prayer_History_Block.php:125
+msgid "Password"
+msgstr "Passwort"
+
+#: src/Block/Prayer_History_Block.php:126
+msgid "Remember Me"
+msgstr "Angemeldet bleiben"
+
+#: src/Block/Prayer_History_Block.php:127
+msgid "Log In"
+msgstr "Anmelden"
+
+#: src/Block/Prayer_History_Block.php:144
+msgid "Your Prayer History"
+msgstr "Ihre Gebetsgeschichte"
+
+#: src/Block/Prayer_History_Block.php:147
+msgid "Log in to view, edit, or manage your prayer requests."
+msgstr ""
+"Melden Sie sich an, um Ihre Gebetsanliegen anzusehen, zu bearbeiten oder zu "
+"verwalten."
+
+#. translators: %s: link to registration page
+#: src/Block/Prayer_History_Block.php:162
+#, php-format
+msgid "Don't have an account? <a href=\"%s\">Register here</a>."
+msgstr "Noch kein Konto? <a href=\"%s\">Hier registrieren</a>."
+
+#: src/Http/Rest_Api.php:303
+msgid ""
+"That receipt code was not recognised, or the request has been withdrawn. "
+"Check the code and try again later."
+msgstr ""
+"Dieser Belegcode wurde nicht erkannt, oder das Anliegen wurde zurückgezogen. "
+"Prüfen Sie den Code und versuchen Sie es später erneut."
+
+#: src/Http/Rest_Api.php:355
+msgid "Your prayer request has been withdrawn and deleted."
+msgstr "Ihr Gebetsanliegen wurde zurückgezogen und gelöscht."
+
+#: src/Http/Rest_Api.php:427 src/Http/Rest_Api.php:431
+#: src/Http/Rest_Api.php:562 src/Http/Rest_Api.php:618
+#: src/Http/Rest_Api.php:622
+msgid "Not found."
+msgstr "Nicht gefunden."
+
+#: src/Http/Rest_Api.php:469 src/Public/Public_Loader.php:195
 msgid "reCAPTCHA verification failed. Please try again."
 msgstr ""
 "Die reCAPTCHA-Verifizierung ist fehlgeschlagen. Bitte versuchen Sie es "
 "erneut."
 
-#: src/Public/PublicLoader.php:116
-msgid "Name is required."
-msgstr "Die Angabe des Namens ist erforderlich."
+#: src/Http/Rest_Api.php:573
+msgid "Update failed."
+msgstr "Aktualisierung fehlgeschlagen."
 
-#: src/Public/PublicLoader.php:119
+#: src/Http/Rest_Api.php:714
+msgid "Could not save note."
+msgstr "Notiz konnte nicht gespeichert werden."
+
+#: src/Http/Rest_Api.php:743
+msgid "Note not found."
+msgstr "Notiz nicht gefunden."
+
+#: src/Http/Rest_Api.php:748
+msgid "Note does not belong to this request."
+msgstr "Diese Notiz gehört nicht zu dieser Anfrage."
+
+#: src/Http/Rest_Api.php:754
+msgid "Could not delete note."
+msgstr "Notiz konnte nicht gelöscht werden."
+
+#. translators: %s: absolute path to the missing file
+#: src/includes/berlindb/load.php:52
+#, php-format
+msgid "Intercessor: Required BerlinDB file missing: %s"
+msgstr "Intercessor: Erforderliche BerlinDB-Datei fehlt: %s"
+
+#: src/Public/Public_Loader.php:188
+msgid "You must be logged in to submit a prayer request."
+msgstr "Sie müssen angemeldet sein, um ein Gebetsanliegen einzureichen."
+
+#: src/Public/Public_Loader.php:207
+msgid "First name is required."
+msgstr "Der Vorname ist erforderlich."
+
+#: src/Public/Public_Loader.php:208
 msgid "A valid email address is required."
 msgstr "Eine gültige E-Mail-Adresse ist erforderlich."
 
-#: src/Public/PublicLoader.php:122
+#: src/Public/Public_Loader.php:209
 msgid "Subject is required."
 msgstr "Betreff erforderlich."
 
-#: src/Public/PublicLoader.php:125
+#: src/Public/Public_Loader.php:210
 msgid "Prayer request content is required."
 msgstr "Der Inhalt des Gebetsanliegens ist erforderlich."
 
-#: src/Public/PublicLoader.php:139
+#: src/Public/Public_Loader.php:244
+msgid "Thank you. Your prayer request has been received."
+msgstr "Vielen Dank. Ihr Gebetsanliegen ist eingegangen."
+
+#: src/Public/Public_Loader.php:247
+msgid ""
+"We have emailed you a link to confirm your address and choose your password."
+msgstr ""
+"Wir haben Ihnen einen Link gesendet, mit dem Sie Ihre Adresse bestätigen und "
+"Ihr Passwort wählen können."
+
+#: src/Public/Public_Loader.php:309
+msgid "Your prayer has been recorded. Thank you!"
+msgstr "Ihr Gebet wurde aufgezeichnet. Vielen Dank!"
+
+#: src/Public/Public_Loader.php:332 src/Public/Public_Loader.php:386
+#: src/Public/Public_Loader.php:432
+msgid "You must be logged in."
+msgstr "Sie müssen angemeldet sein."
+
+#: src/Public/Public_Loader.php:358 src/Public/Public_Loader.php:450
+msgid "You do not have permission to edit this request."
+msgstr "Sie haben keine Berechtigung, dieses Anliegen zu bearbeiten."
+
+#: src/Public/Public_Loader.php:412
+msgid "You do not have permission to delete this request."
+msgstr "Sie haben keine Berechtigung, dieses Anliegen zu löschen."
+
+#: src/Public/Public_Loader.php:420
+msgid "Prayer request deleted."
+msgstr "Gebetsanliegen gelöscht."
+
+#. translators: 1: year number, 2: week number
+#: src/Reports/Prayer_Request_Stats.php:373
+#, php-format
+msgid "Week %2$d, %1$d"
+msgstr "KW %2$d, %1$d"
+
+#: src/Reports/Prayer_Request_Stats.php:459
+#: src/Reports/Views/Activity_View.php:227
+msgid "(unnamed)"
+msgstr "(unbenannt)"
+
+#: src/Reports/Reports_Page.php:73 templates/admin/reports.php:36
+msgid "Prayer Reports"
+msgstr "Gebetsberichte"
+
+#: src/Reports/Reports_Page.php:74
+msgid "Reports"
+msgstr "Berichte"
+
+#: src/Reports/Reports_Page.php:100
+msgid "By Status"
+msgstr "Nach Status"
+
+#: src/Reports/Reports_Page.php:104
+msgid "By Date"
+msgstr "Nach Datum"
+
+#: src/Reports/Reports_Page.php:108
+msgid "Activity"
+msgstr "Aktivität"
+
+#: src/Reports/Views/Activity_View.php:152
+msgid "All statuses"
+msgstr "Alle Status"
+
+#. translators: %d: total count
+#: src/Reports/Views/Activity_View.php:167
+#, php-format
+msgid "%d Prayer Request"
+msgid_plural "%d Prayer Requests"
+msgstr[0] "%d Gebetsanliegen"
+msgstr[1] "%d Gebetsanliegen"
+
+#: src/Reports/Views/Activity_View.php:179
+msgid "Filter by status"
+msgstr "Nach Status filtern"
+
+#: src/Reports/Views/Activity_View.php:193
+msgid "No prayer requests found for this period."
+msgstr "Für diesen Zeitraum wurden keine Gebetsanliegen gefunden."
+
+#: src/Reports/Views/By_Date_View.php:49
+msgid "Submissions by Week"
+msgstr "Einsendungen pro Woche"
+
+#: src/Reports/Views/By_Date_View.php:50
+msgid "Submissions by Day"
+msgstr "Einsendungen pro Tag"
+
+#: src/Reports/Views/By_Date_View.php:54
+msgid "No submissions in this period."
+msgstr "Keine Einsendungen in diesem Zeitraum."
+
+#: src/Reports/Views/By_Date_View.php:62
+msgid "Submission Counts"
+msgstr "Anzahl der Einsendungen"
+
+#: src/Reports/Views/By_Date_View.php:65 src/Reports/Views/Overview_View.php:66
+msgid "No data for this period."
+msgstr "Keine Daten für diesen Zeitraum."
+
+#: src/Reports/Views/By_Date_View.php:70
+msgid "Week"
+msgstr "Woche"
+
+#: src/Reports/Views/By_Date_View.php:71
+msgid "Submissions"
+msgstr "Einsendungen"
+
+#. translators: %d: number of days with zero submissions hidden
+#: src/Reports/Views/By_Date_View.php:101
+#, php-format
+msgid "%d day(s) with zero submissions are hidden."
+msgstr "%d Tag(e) ohne Einsendungen sind ausgeblendet."
+
+#: src/Reports/Views/By_Date_View.php:135
+msgid "Submissions bar chart"
+msgstr "Balkendiagramm der Einsendungen"
+
+#: src/Reports/Views/By_Status_View.php:49
+msgid "Status Distribution"
+msgstr "Verteilung nach Status"
+
+#: src/Reports/Views/By_Status_View.php:51
+msgid "Prayer status distribution bar chart"
+msgstr "Balkendiagramm der Verteilung nach Status"
+
+#: src/Reports/Views/By_Status_View.php:82
+msgid "Status Breakdown"
+msgstr "Aufschlüsselung nach Status"
+
+#: src/Reports/Views/By_Status_View.php:87
+msgid "Count"
+msgstr "Anzahl"
+
+#: src/Reports/Views/By_Status_View.php:88
+msgid "% of Total"
+msgstr "% der Gesamtzahl"
+
+#: src/Reports/Views/By_Status_View.php:89
+msgid "Quick Filter"
+msgstr "Schnellfilter"
+
+#: src/Reports/Views/By_Status_View.php:122
+#: src/Reports/Views/Overview_View.php:39
+msgid "Total"
+msgstr "Gesamt"
+
+#: src/Reports/Views/Overview_View.php:62
+msgid "Top Requesters"
+msgstr "Häufigste Anfragende"
+
+#: src/Reports/Views/Overview_View.php:73
+msgid "Requests"
+msgstr "Anliegen"
+
+#. translators: 1: required PHP version 2: current PHP version
+#: src/Requirements.php:72
+#, php-format
+msgid "PHP %1$s or higher is required. You are running PHP %2$s."
+msgstr "PHP %1$s oder höher ist erforderlich. Sie verwenden PHP %2$s."
+
+#. translators: 1: required WP version 2: current WP version
+#: src/Requirements.php:92
+#, php-format
+msgid "WordPress %1$s or higher is required. You are running WordPress %2$s."
+msgstr ""
+"WordPress %1$s oder höher ist erforderlich. Sie verwenden WordPress %2$s."
+
+#: src/Requirements.php:110
+msgid ""
+"Intercessor: Bundled BerlinDB library could not be loaded. Please re-install "
+"the plugin."
+msgstr ""
+"Fehler: Die mitgelieferte BerlinDB-Bibliothek konnte nicht geladen werden. "
+"Bitte installieren Sie das Plugin neu."
+
+#: src/Requirements.php:136
+msgid "Intercessor cannot be activated:"
+msgstr "Der Fürsprecher kann nicht aktiviert werden:"
+
+#: src/Roles.php:122
+msgid "Prayer Manager"
+msgstr "Gebetsverantwortlicher"
+
+#: src/Roles.php:173
+msgid "Prayer Warrior"
+msgstr "Gebetskämpfer"
+
+#: src/Tools/Abstract_Exporter.php:166
+msgid "You do not have permission to export data."
+msgstr "Sie haben keine Berechtigung zum Exportieren von Daten."
+
+#: src/Tools/Abstract_Exporter.php:204
+msgid "Cannot export CSV: headers already sent."
+msgstr "CSV-Export nicht möglich: Header wurden bereits gesendet."
+
+#: src/Tools/Abstract_Exporter.php:223
+msgid "Could not open output stream for CSV export."
+msgstr "Ausgabestream für CSV-Export konnte nicht geöffnet werden."
+
+#: src/Tools/Abstract_Importer.php:189
+msgid "You do not have permission to import data."
+msgstr "Sie haben keine Berechtigung, Daten zu importieren."
+
+#: src/Tools/Abstract_Importer.php:223
+msgid "No file was uploaded."
+msgstr "Es wurde keine Datei hochgeladen."
+
+#. translators: %d: PHP upload error code
+#: src/Tools/Abstract_Importer.php:233
+#, php-format
+msgid "Upload failed with error code %d."
+msgstr "Upload mit Fehlercode %d fehlgeschlagen."
+
+#: src/Tools/Abstract_Importer.php:240
+msgid "The uploaded file exceeds the 5 MB size limit."
+msgstr "Die hochgeladene Datei überschreitet die Größenbeschränkung von 5 MB."
+
+#: src/Tools/Abstract_Importer.php:245
+msgid "Only .csv files are accepted."
+msgstr "Es werden nur .csv-Dateien akzeptiert."
+
+#. translators: %s: detected MIME type
+#: src/Tools/Abstract_Importer.php:258
+#, php-format
+msgid "Invalid file type: %s. Only CSV files are accepted."
+msgstr "Ungültiger Dateityp: %s. Es werden nur CSV-Dateien akzeptiert."
+
+#: src/Tools/Abstract_Importer.php:285
+msgid "Could not open the uploaded file for reading."
+msgstr "Die hochgeladene Datei konnte nicht zum Lesen geöffnet werden."
+
+#: src/Tools/Abstract_Importer.php:298
+msgid "The CSV file is empty or unreadable."
+msgstr "Die CSV-Datei ist leer oder nicht lesbar."
+
+#. translators: %s: comma-separated list of missing column names
+#: src/Tools/Abstract_Importer.php:313
+#, php-format
+msgid "The CSV is missing required columns: %s."
+msgstr "In der CSV-Datei fehlen erforderliche Spalten: %s."
+
+#: src/Tools/Prayed_Counts_Exporter.php:60
+#: src/Tools/Prayed_Counts_Exporter.php:69
+msgid "Prayer Request ID"
+msgstr "Gebetsanliegen-ID"
+
+#: src/Tools/Prayed_Counts_Exporter.php:63
+msgid "Total Prayers"
+msgstr "Gesamtzahl der Gebete"
+
+#: src/Tools/Prayed_Counts_Exporter.php:70
+msgid "Prayer Request Subject"
+msgstr "Gebetsanliegen"
+
+#: src/Tools/Prayed_Counts_Exporter.php:71
+msgid "User ID"
+msgstr "Benutzer-ID"
+
+#: src/Tools/Prayed_Counts_Exporter.php:72 templates/blocks/prayer-form.php:197
+msgid "Username"
+msgstr "Benutzername"
+
+#: src/Tools/Prayed_Counts_Exporter.php:73
+msgid "Anonymous Key"
+msgstr "Anonymer Schlüssel"
+
+#: src/Tools/Prayed_Counts_Exporter.php:74
+msgid "Prayer Count"
+msgstr "Gebetszählung"
+
+#: src/Tools/Prayed_Counts_Exporter.php:75
+msgid "First Prayed"
+msgstr "Zuerst betete"
+
+#: src/Tools/Prayed_Counts_Exporter.php:76
+msgid "Last Prayed"
+msgstr "Letztes Gebet"
+
+#: src/Tools/Prayed_Counts_Exporter.php:180
+#: src/Tools/Requesters_Exporter.php:95 templates/admin/request-detail.php:211
+msgid "[deleted]"
+msgstr "[gelöscht]"
+
+#: src/Tools/Prayed_Counts_Exporter.php:215
+msgid "[Private]"
+msgstr "[Privat]"
+
+#: src/Tools/Prayer_Requests_Exporter.php:63
+msgid "Requester Name"
+msgstr "Name des Antragstellers"
+
+#: src/Tools/Prayer_Requests_Exporter.php:64
+msgid "Requester Email"
+msgstr "E-Mail des Anforderers"
+
+#: src/Tools/Prayer_Requests_Exporter.php:66
+#: templates/admin/request-detail.php:170
+msgid "Public"
+msgstr "Öffentlich"
+
+#: src/Tools/Prayer_Requests_Exporter.php:67
+#: templates/admin/request-detail.php:271
+#: templates/admin/request-detail.php:424
+msgid "Moderator Note"
+msgstr "Moderatorhinweis"
+
+#: src/Tools/Prayer_Requests_Exporter.php:68
+msgid "Date Submitted"
+msgstr "Datum der Einreichung"
+
+#: src/Tools/Prayer_Requests_Exporter.php:69
+#: src/Tools/Requesters_Exporter.php:62
+msgid "Date Modified"
+msgstr "Änderungsdatum"
+
+#: src/Tools/Prayer_Requests_Exporter.php:71
+#: templates/admin/request-detail.php:380
+#: templates/admin/request-detail.php:390
+msgid "Praise Report"
+msgstr "Zeugnis"
+
+#: src/Tools/Prayer_Requests_Exporter.php:72
+msgid "Praise Report Status"
+msgstr "Status des Zeugnisses"
+
+#: src/Tools/Prayer_Requests_Exporter.php:76
+#: templates/admin/request-detail.php:265
+msgid "Prayer Content"
+msgstr "Gebetsinhalte"
+
+#: src/Tools/Prayer_Requests_Exporter.php:140
+#: src/Tools/Prayer_Requests_Exporter.php:141
+#: src/Tools/Settings_Exporter.php:131 src/Tools/Settings_Exporter.php:133
+#: templates/admin/request-detail.php:167
+#: templates/admin/request-detail.php:171
+msgid "Yes"
+msgstr "Ja"
+
+#: src/Tools/Prayer_Requests_Exporter.php:140
+#: src/Tools/Prayer_Requests_Exporter.php:141
+#: src/Tools/Settings_Exporter.php:131 src/Tools/Settings_Exporter.php:135
+#: templates/admin/request-detail.php:167
+#: templates/admin/request-detail.php:171
+msgid "No"
+msgstr "NEIN"
+
+#. translators: %d: line number in the CSV
+#: src/Tools/Prayer_Requests_Importer.php:93
+#, php-format
+msgid "Line %1$d: Subject is empty — row skipped."
+msgstr "Zeile %1$d: Thema ist leer — Zeile übersprungen."
+
+#. translators: 1: line number, 2: email value
+#: src/Tools/Prayer_Requests_Importer.php:104
+#, php-format
+msgid "Line %1$d: Invalid or missing Requester Email (\"%2$s\") — row skipped."
+msgstr ""
+"Zeile %1$d: Ungültige oder fehlende E-Mail des Anfragenden („%2$s“) — Zeile "
+"übersprungen."
+
+#. translators: 1: line number, 2: email
+#: src/Tools/Prayer_Requests_Importer.php:133
+#, php-format
+msgid "Line %1$d: Could not find or create requester for \"%2$s\"."
+msgstr ""
+"Zeile %1$d: Anfragender für „%2$s“ konnte nicht gefunden oder angelegt "
+"werden."
+
+#. translators: 1: line number, 2: subject
+#: src/Tools/Prayer_Requests_Importer.php:161
+#, php-format
+msgid "Line %1$d: Database insert failed for \"%2$s\"."
+msgstr "Zeile %1$d: Einfügen in die Datenbank fehlgeschlagen für „%2$s“."
+
+#: src/Tools/Requesters_Exporter.php:55
+msgid "Display Name"
+msgstr "Anzeigename"
+
+#: src/Tools/Requesters_Exporter.php:58
+msgid "WP User ID"
+msgstr "WP-Benutzer-ID"
+
+#: src/Tools/Requesters_Exporter.php:59
+msgid "WP Username"
+msgstr "WP-Benutzername"
+
+#: src/Tools/Requesters_Exporter.php:61
+msgid "Date Registered"
+msgstr "Datum der Registrierung"
+
+#: src/Tools/Settings_Exporter.php:54
+msgid "Setting Key"
+msgstr "Einstellschlüssel"
+
+#: src/Tools/Settings_Exporter.php:55
+msgid "Value"
+msgstr "Wert"
+
+#: src/Tools/Settings_Exporter.php:56
+msgid "Section"
+msgstr "Abschnitt"
+
+#: src/Tools/Settings_Exporter.php:85 src/Tools/Settings_Exporter.php:86
+#: src/Tools/Settings_Exporter.php:87 src/Tools/Settings_Exporter.php:88
+msgid "General / Approval Rules"
+msgstr "Allgemeine / Genehmigungsregeln"
+
+#: src/Tools/Settings_Exporter.php:90 src/Tools/Settings_Exporter.php:91
+#: src/Tools/Settings_Exporter.php:92
+msgid "Moderation"
+msgstr "Mäßigung"
+
+#: src/Tools/Settings_Exporter.php:94 src/Tools/Settings_Exporter.php:95
+#: src/Tools/Settings_Exporter.php:96 src/Tools/Settings_Exporter.php:97
+#: src/Tools/Settings_Exporter.php:98 src/Tools/Settings_Exporter.php:99
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+#: src/Tools/Settings_Exporter.php:101 src/Tools/Settings_Exporter.php:102
+#: src/Tools/Settings_Exporter.php:103 src/Tools/Settings_Exporter.php:104
+msgid "Display"
+msgstr "Anzeige"
+
+#: src/Tools/Settings_Exporter.php:106 src/Tools/Settings_Exporter.php:107
+msgid "reCAPTCHA / API Keys"
+msgstr "reCAPTCHA / API-Schlüssel"
+
+#: src/Tools/Settings_Exporter.php:108 src/Tools/Settings_Exporter.php:109
+msgid "reCAPTCHA / Configuration"
+msgstr "reCAPTCHA / Konfiguration"
+
+#: src/Tools/Settings_Exporter.php:110 src/Tools/Settings_Exporter.php:111
+msgid "reCAPTCHA / Enable on Pages"
+msgstr "reCAPTCHA / Auf Seiten aktivieren"
+
+#: src/Tools/Settings_Exporter.php:113 src/Tools/Settings_Exporter.php:114
+#: src/Tools/Settings_Exporter.php:115 templates/admin/tools/exports.php:36
+msgid "Export"
+msgstr "Export"
+
+#: src/Tools/Settings_Exporter.php:117
+msgid "Advanced"
+msgstr "Fortschrittlich"
+
+#: src/Tools/Settings_Exporter.php:144
+msgid "Other"
+msgstr "Andere"
+
+#. translators: 1: line number, 2: setting key
+#: src/Tools/Settings_Importer.php:101
+#, php-format
+msgid "Line %1$d: Unknown setting key \"%2$s\" — skipped."
+msgstr "Zeile %1$d: Unbekannter Einstellungsschlüssel „%2$s“ — übersprungen."
+
+#: src/Tools/Tools_Admin_Page.php:121
+msgid ""
+"Import prayer requests from a CSV file. Each row creates one request and "
+"finds or creates the requester by email."
+msgstr ""
+"Gebetsanliegen aus einer CSV-Datei importieren. Jede Zeile erstellt ein "
+"Anliegen und findet oder erstellt den Anfragenden anhand der E-Mail-Adresse."
+
+#: src/Tools/Tools_Admin_Page.php:127 src/Tools/Tools_Admin_Page.php:154
+msgid "Plugin Settings"
+msgstr "Plugin-Einstellungen"
+
+#: src/Tools/Tools_Admin_Page.php:128
+msgid ""
+"Restore Intercessor settings from a previously exported CSV. Only known "
+"setting keys are applied; unknown keys are skipped."
+msgstr ""
+"Intercessor-Einstellungen aus einer zuvor exportierten CSV-Datei "
+"wiederherstellen. Nur bekannte Einstellungsschlüssel werden übernommen; "
+"unbekannte werden übersprungen."
+
+#: src/Tools/Tools_Admin_Page.php:155
+msgid "Export all Intercessor settings as a CSV audit snapshot."
+msgstr "Exportieren Sie alle Intercessor-Einstellungen als CSV-Audit-Snapshot."
+
+#: src/Tools/Tools_Admin_Page.php:161
+msgid ""
+"Export all prayer requests, including status, requester info, and moderator "
+"notes."
+msgstr ""
+"Exportiere alle Gebetsanliegen inklusive Status, Informationen zum "
+"Anfragenden und Moderatorennotizen."
+
+#: src/Tools/Tools_Admin_Page.php:167
+msgid ""
+"Export the full requester database with linked WordPress account details."
+msgstr ""
+"Exportieren Sie die vollständige Anfragedatenbank mit den verknüpften "
+"WordPress-Kontodaten."
+
+#: src/Tools/Tools_Admin_Page.php:172
+msgid "Prayed Counts"
+msgstr "Gebete zählen"
+
+#: src/Tools/Tools_Admin_Page.php:173
+msgid "Export aggregated or detailed \"prayed for\" interaction data."
+msgstr ""
+"Zusammengefasste oder detaillierte Daten zu „Ich habe dafür gebetet“ "
+"exportieren."
+
+#: src/Util/Answered_Prayer.php:66
+msgid "Marked as answered by a moderator."
+msgstr "Von einem Moderator als erhört markiert."
+
+#: src/Util/Answered_Prayer.php:67
+msgid "Marked as answered by the requester."
+msgstr "Vom Anfragenden als erhört markiert."
+
+#: src/Util/Answered_Prayer.php:71
+msgid "Marked as not answered by a moderator."
+msgstr "Von einem Moderator als nicht erhört markiert."
+
+#: src/Util/Answered_Prayer.php:72
+msgid "Marked as not answered by the requester."
+msgstr "Vom Anfragenden als nicht erhört markiert."
+
+#. translators: %d: maximum number of characters
+#: src/Util/Answered_Prayer.php:85
+#, php-format
+msgid "The praise report can be at most %d characters long."
+msgstr "Das Zeugnis darf höchstens %d Zeichen lang sein."
+
+#: src/Util/Answered_Prayer.php:95
+msgid "A praise report can only be added to an answered prayer request."
+msgstr ""
+"Ein Zeugnis kann nur zu einem erhörten Gebetsanliegen hinzugefügt werden."
+
+#: src/Util/Answered_Prayer.php:103
+msgid "Praise report removed."
+msgstr "Zeugnis entfernt."
+
+#: src/Util/Answered_Prayer.php:111
+msgid "Praise report added; awaiting review."
+msgstr "Zeugnis hinzugefügt; wartet auf Prüfung."
+
+#: src/Util/Answered_Prayer.php:112
+msgid "Praise report added."
+msgstr "Zeugnis hinzugefügt."
+
+#: src/Util/Answered_Prayer.php:117
+msgid "Nothing to change."
+msgstr "Nichts zu ändern."
+
+#: src/Util/Answered_Prayer.php:125 src/Util/Request_Self_Service.php:125
+msgid "Could not update the prayer request."
+msgstr "Das Gebetsanliegen konnte nicht aktualisiert werden."
+
+#: src/Util/Answered_Prayer.php:159
+msgid ""
+"Thank you for sharing! Your praise report will be reviewed before it is "
+"shown."
+msgstr ""
+"Danke, dass Sie es teilen! Ihr Zeugnis wird geprüft, bevor es angezeigt wird."
+
+#: src/Util/Answered_Prayer.php:161
+msgid "Praise God! Your prayer request is marked as answered."
+msgstr "Gott sei Dank! Ihr Gebetsanliegen ist als erhört markiert."
+
+#: src/Util/Answered_Prayer.php:163
+msgid "Your prayer request is no longer marked as answered."
+msgstr "Ihr Gebetsanliegen ist nicht mehr als erhört markiert."
+
+#: src/Util/Answered_Prayer.php:167
+msgid "Answered prayer updated."
+msgstr "Erhörtes Gebet aktualisiert."
+
+#: src/Util/Answered_Prayer.php:198
+msgid "Praise report approved."
+msgstr "Zeugnis genehmigt."
+
+#: src/Util/Answered_Prayer.php:198 templates/admin/request-detail.php:328
+msgid "Praise report rejected and removed."
+msgstr "Zeugnis abgelehnt und entfernt."
+
+#: src/Util/Answered_Prayer.php:234
+msgid "Shared with the prayer team only"
+msgstr "Nur mit dem Gebetsteam geteilt"
+
+#: src/Util/Answered_Prayer.php:238 src/Util/Request_Self_Service.php:178
+msgid "Awaiting review"
+msgstr "Wartet auf Prüfung"
+
+#: src/Util/Answered_Prayer.php:241
+msgid "Shown with your request"
+msgstr "Wird mit Ihrem Anliegen angezeigt"
+
+#: src/Util/Answered_Prayer.php:241
+msgid "Hidden while not marked answered"
+msgstr "Ausgeblendet, solange nicht als erhört markiert"
+
+#: src/Util/Answered_Prayer.php:260
+msgid "This prayer request has been answered! Thanks for praying."
+msgstr "Dieses Gebetsanliegen wurde erhört! Danke für Ihre Gebete."
+
+#: src/Util/Consent.php:68
+msgid "Share on the Prayer Wall with my name"
+msgstr "Mit meinem Namen in der Gebetsliste teilen"
+
+#: src/Util/Consent.php:69
+msgid "Share on the Prayer Wall"
+msgstr "In der Gebetsliste teilen"
+
+#: src/Util/Consent.php:73
+msgid "Share on the Prayer Wall without my name"
+msgstr "Ohne meinen Namen in der Gebetsliste teilen"
+
+#: src/Util/Consent.php:77
+msgid "Prayer team only: do not publish my request"
+msgstr "Nur Gebetsteam: mein Anliegen nicht veröffentlichen"
+
+#: src/Util/Consent.php:162
+msgid "I agree to the Terms of Service."
+msgstr "Ich stimme den Nutzungsbedingungen zu."
+
+#: src/Util/Consent.php:177
+msgid "I have read and accept the Privacy Policy."
+msgstr "Ich habe die Datenschutzerklärung gelesen und akzeptiere sie."
+
+#: src/Util/Consent.php:199
+msgid "Please choose how your prayer request may be shared."
+msgstr "Bitte wählen Sie, wie Ihr Gebetsanliegen geteilt werden darf."
+
+#: src/Util/Consent.php:222
+msgid "Please accept the Terms of Service."
+msgstr "Bitte akzeptieren Sie die Nutzungsbedingungen."
+
+#: src/Util/Consent.php:223
+msgid "Please accept the Privacy Policy."
+msgstr "Bitte akzeptieren Sie die Datenschutzerklärung."
+
+#: src/Util/Consent.php:302
+msgid "Public, with name"
+msgstr "Öffentlich, mit Namen"
+
+#: src/Util/Consent.php:303
+msgid "Public, without name"
+msgstr "Öffentlich, ohne Namen"
+
+#: src/Util/Consent.php:304
+msgid "Prayer team only"
+msgstr "Nur Gebetsteam"
+
+#: src/Util/Consent.php:319
+msgid "Sharing choice"
+msgstr "Freigabeoption"
+
+#: src/Util/Consent.php:320
+msgid "Terms of Service"
+msgstr "Nutzungsbedingungen"
+
+#: src/Util/Consent.php:321
+msgid "Privacy Policy"
+msgstr "Datenschutzerklärung"
+
+#: src/Util/Cron_Handler.php:129
+msgid "Once Weekly"
+msgstr "Einmal wöchentlich"
+
+#: src/Util/Cron_Handler.php:136
+msgid "Once Monthly (every 30 days)"
+msgstr "Einmal monatlich (alle 30 Tage)"
+
+#. translators: 1: site name 2: prayer request ID
+#: src/Util/Cron_Handler.php:391
+#, php-format
+msgid "[%1$s] Your private prayer request #%2$d has been prayed for"
+msgstr "[%1$s] Für Ihr privates Gebetsanliegen #%2$d wurde gebetet"
+
+#. translators: 1: site name 2: prayer request subject line
+#: src/Util/Cron_Handler.php:399
+#, php-format
+msgid "[%1$s] Your prayer request has been prayed for: %2$s"
+msgstr "[%1$s] Für Ihr Gebetsanliegen wurde gebetet: %2$s"
+
+#. translators: %s: requester display name
+#: src/Util/Cron_Handler.php:428
+#, php-format
+msgid "Dear %s,"
+msgstr "Liebe(r) %s,"
+
+#. translators: %d: prayer request ID
+#: src/Util/Cron_Handler.php:435
+#, php-format
+msgid ""
+"We have good news — your private prayer request (#%d) has been prayed for."
+msgstr ""
+"Wir haben gute Nachrichten — für Ihr privates Gebetsanliegen (#%d) wurde "
+"gebetet."
+
+#. translators: %s: prayer request subject line
+#: src/Util/Cron_Handler.php:440
+#, php-format
+msgid "We have good news — your prayer request \"%s\" has been prayed for."
+msgstr ""
+"Wir haben gute Nachrichten — für Ihr Gebetsanliegen „%s“ wurde gebetet."
+
+#. translators: %d: number of times the request has been prayed for
+#: src/Util/Cron_Handler.php:447
+#, php-format
+msgid "It has been prayed for %d time."
+msgid_plural "It has been prayed for %d times."
+msgstr[0] "Es wurde %d-mal dafür gebetet."
+msgstr[1] "Es wurde %d-mal dafür gebetet."
+
+#: src/Util/Cron_Handler.php:456
+msgid ""
+"Thank you for sharing your prayer request with us. We will continue to pray "
+"for you."
+msgstr ""
+"Danke, dass Sie Ihr Gebetsanliegen mit uns geteilt haben. Wir beten weiter "
+"für Sie."
+
+#. translators: %s: site name
+#: src/Util/Cron_Handler.php:461
+#, php-format
+msgid ""
+"Blessings,\n"
+"%s"
+msgstr ""
+"Gottes Segen,\n"
+"%s"
+
+#. translators: %d: prayer request ID
+#: src/Util/Notifier.php:60
+#, php-format
+msgid "New private prayer request #%d"
+msgstr "Neues privates Gebetsanliegen #%d"
+
+#. translators: %d: prayer request ID
+#: src/Util/Notifier.php:65
+#, php-format
+msgid ""
+"A new private prayer request (#%d) has been submitted.\n"
+"\n"
+"Its content is not included in this email. Please log in to review it."
+msgstr ""
+"Ein neues privates Gebetsanliegen (#%d) wurde eingereicht.\n"
+"\n"
+"Sein Inhalt ist in dieser E-Mail nicht enthalten. Bitte melden Sie sich an, "
+"um es zu prüfen."
+
+#. translators: %s: prayer request subject line
+#: src/Util/Notifier.php:71
+#, php-format
+msgid "New Prayer Request: %s"
+msgstr "Neues Gebetsanliegen: %s"
+
+#. translators: %s: prayer request subject line
+#: src/Util/Notifier.php:76
+#, php-format
+msgid ""
+"A new prayer request has been submitted.\n"
+"\n"
+"Subject: %s\n"
+"\n"
+"Please log in to review it."
+msgstr ""
+"Ein neues Gebetsanliegen wurde eingereicht.\n"
+"\n"
+"Thema: %s\n"
+"\n"
+"Bitte melden Sie sich an, um es zu prüfen."
+
+#. translators: %d: prayer request ID
+#: src/Util/Notifier.php:111
+#, php-format
+msgid "Praise report to review on private prayer request #%d"
+msgstr "Zeugnis zu prüfen beim privaten Gebetsanliegen #%d"
+
+#. translators: %s: prayer request subject line
+#: src/Util/Notifier.php:116
+#, php-format
+msgid "Praise report to review: %s"
+msgstr "Zeugnis zu prüfen: %s"
+
+#. translators: 1: prayer request ID 2: link to the request in the admin
+#: src/Util/Notifier.php:122
+#, php-format
+msgid ""
+"A requester marked prayer request #%1$d as answered and wrote a praise "
+"report.\n"
+"\n"
+"Please log in to review it before it is shown:\n"
+"%2$s"
+msgstr ""
+"Ein Anfragender hat das Gebetsanliegen #%1$d als erhört markiert und ein "
+"Zeugnis geschrieben.\n"
+"\n"
+"Bitte melden Sie sich an und prüfen Sie es, bevor es angezeigt wird:\n"
+"%2$s"
+
+#: src/Util/Notifier.php:153
+msgid "We received your prayer request"
+msgstr "Wir haben Ihr Gebetsanliegen erhalten"
+
+#. translators: 1: requester display name 2: prayer request ID
+#: src/Util/Notifier.php:158
+#, php-format
+msgid ""
+"Dear %1$s,\n"
+"\n"
+"Thank you for submitting your private prayer request (#%2$d). It will only "
+"be seen by our prayer team.\n"
+"\n"
+"We will review it shortly."
+msgstr ""
+"Liebe(r) %1$s,\n"
+"\n"
+"vielen Dank für Ihr privates Gebetsanliegen (#%2$d). Es wird nur von unserem "
+"Gebetsteam gesehen.\n"
+"\n"
+"Wir werden es in Kürze prüfen."
+
+#. translators: 1: requester display name 2: prayer request subject line
+#: src/Util/Notifier.php:165
+#, php-format
+msgid ""
+"Dear %1$s,\n"
+"\n"
+"Thank you for submitting your prayer request: \"%2$s\".\n"
+"\n"
+"We will review it shortly."
+msgstr ""
+"Liebe(r) %1$s,\n"
+"\n"
+"vielen Dank für Ihr Gebetsanliegen: „%2$s“.\n"
+"\n"
+"Wir werden es in Kürze prüfen."
+
+#. translators: %d: prayer request ID
+#: src/Util/Notifier.php:198
+#, php-format
+msgid "A new receipt code for your prayer request #%d"
+msgstr "Ein neuer Belegcode für Ihr Gebetsanliegen #%d"
+
+#. translators: 1: requester display name 2: prayer request ID
+#: src/Util/Notifier.php:204
+#, php-format
+msgid ""
+"Dear %1$s,\n"
+"\n"
+"We have issued a new receipt code for your prayer request #%2$d. Your "
+"previous code no longer works."
+msgstr ""
+"Liebe(r) %1$s,\n"
+"\n"
+"wir haben einen neuen Belegcode für Ihr Gebetsanliegen #%2$d ausgestellt. "
+"Ihr bisheriger Code funktioniert nicht mehr."
+
+#. translators: %s: receipt code
+#: src/Util/Notifier.php:226
+#, php-format
+msgid ""
+"Your receipt code is: %s\n"
+"Keep it to view, change or withdraw your request, or to tell us when it has "
+"been answered. Anyone with this code can do the same, so do not share it."
+msgstr ""
+"Ihr Belegcode lautet: %s\n"
+"Bewahren Sie ihn auf, um Ihr Anliegen anzusehen, zu ändern oder "
+"zurückzuziehen oder uns mitzuteilen, wenn es erhört wurde. Jeder mit diesem "
+"Code kann dasselbe tun, geben Sie ihn also nicht weiter."
+
+#. translators: %s: link to the Manage My Request page
+#: src/Util/Notifier.php:235
+#, php-format
+msgid ""
+"Manage your request here:\n"
+"%s"
+msgstr ""
+"Verwalten Sie Ihr Anliegen hier:\n"
+"%s"
+
+#. translators: %d: prayer request ID
+#: src/Util/Notifier.php:269
+#, php-format
+msgid "Update on your private prayer request #%d"
+msgstr "Neuigkeiten zu Ihrem privaten Gebetsanliegen #%d"
+
+#. translators: %s: prayer request subject line
+#: src/Util/Notifier.php:274
+#, php-format
+msgid "Update on your prayer request: %s"
+msgstr "Neuigkeiten zu Ihrem Gebetsanliegen: %s"
+
+#. translators: 1: requester display name 2: new status label
+#: src/Util/Notifier.php:280
+#, php-format
+msgid ""
+"Dear %1$s,\n"
+"\n"
+"Your prayer request has been updated.\n"
+"\n"
+"New status: %2$s\n"
+"\n"
+"Thank you."
+msgstr ""
+"Liebe(r) %1$s,\n"
+"\n"
+"Ihr Gebetsanliegen wurde aktualisiert.\n"
+"\n"
+"Neuer Status: %2$s\n"
+"\n"
+"Vielen Dank."
+
+#: src/Util/Privacy.php:69
+msgid "Intercessor requester and consent records"
+msgstr "Intercessor: Anfragende und Einwilligungsnachweise"
+
+#: src/Util/Privacy.php:73
+msgid "Intercessor prayer requests"
+msgstr "Intercessor: Gebetsanliegen"
+
+#: src/Util/Privacy.php:77
+msgid "Intercessor prayers recorded"
+msgstr "Intercessor: erfasste Gebete"
+
+#: src/Util/Privacy.php:93
+msgid "Intercessor prayer requests and requester records"
+msgstr "Intercessor: Gebetsanliegen und Daten der Anfragenden"
+
+#: src/Util/Privacy.php:179
+msgid "Prayer requester"
+msgstr "Gebetsanfragender"
+
+#: src/Util/Privacy.php:183
+msgid "First name"
+msgstr "Vorname"
+
+#: src/Util/Privacy.php:184
+msgid "Last name"
+msgstr "Nachname"
+
+#: src/Util/Privacy.php:187
+msgid "Linked WordPress account"
+msgstr "Verknüpftes WordPress-Konto"
+
+#: src/Util/Privacy.php:187
+msgid "None"
+msgstr "Keines"
+
+#: src/Util/Privacy.php:188
+msgid "First request"
+msgstr "Erstes Anliegen"
+
+#: src/Util/Privacy.php:201
+msgid "Prayer request consents"
+msgstr "Einwilligungen zu Gebetsanliegen"
+
+#: src/Util/Privacy.php:205
+msgid "Wording shown"
+msgstr "Angezeigter Wortlaut"
+
+#: src/Util/Privacy.php:207
+msgid "Given via"
+msgstr "Erteilt über"
+
+#: src/Util/Privacy.php:208 src/Util/Privacy.php:220
+msgid "Date (UTC)"
+msgstr "Datum (UTC)"
+
+#: src/Util/Privacy.php:216
+msgid "Notes about the prayer requester"
+msgstr "Notizen zum Gebetsanfragenden"
+
+#: src/Util/Privacy.php:219
+msgid "Note"
+msgstr "Notiz"
+
+#: src/Util/Privacy.php:256
+msgid "Sharing"
+msgstr "Freigabe"
+
+#: src/Util/Privacy.php:257
+msgid "Times prayed for"
+msgstr "Anzahl der Gebete"
+
+#: src/Util/Privacy.php:258
+msgid "Submitted (UTC)"
+msgstr "Eingereicht (UTC)"
+
+#: src/Util/Privacy.php:259
+msgid "Last changed (UTC)"
+msgstr "Zuletzt geändert (UTC)"
+
+#: src/Util/Privacy.php:263
+msgid "Marked answered (UTC)"
+msgstr "Als erhört markiert (UTC)"
+
+#: src/Util/Privacy.php:271
+msgid "Moderator note"
+msgstr "Moderatorhinweis"
+
+#. translators: %d: note number
+#: src/Util/Privacy.php:277
+#, php-format
+msgid "Note %d"
+msgstr "Notiz %d"
+
+#: src/Util/Privacy.php:284
+msgid "Prayer requests"
+msgstr "Gebetsanliegen"
+
+#: src/Util/Privacy.php:326
+msgid "Prayers recorded"
+msgstr "Erfasste Gebete"
+
+#: src/Util/Privacy.php:330
+msgid "Times"
+msgstr "Anzahl"
+
+#: src/Util/Privacy.php:331
+msgid "First (UTC)"
+msgstr "Erstes (UTC)"
+
+#: src/Util/Privacy.php:332
+msgid "Last (UTC)"
+msgstr "Letztes (UTC)"
+
+#. translators: %d: number of prayer requests kept
+#: src/Util/Privacy.php:418
+#, php-format
+msgid "%d prayer request was kept by the site and not erased."
+msgid_plural "%d prayer requests were kept by the site and not erased."
+msgstr[0] ""
+"%d Gebetsanliegen wurde von der Website aufbewahrt und nicht gelöscht."
+msgstr[1] ""
+"%d Gebetsanliegen wurden von der Website aufbewahrt und nicht gelöscht."
+
+#: src/Util/Privacy.php:644
+msgid "Suggested text:"
+msgstr "Textvorschlag:"
+
+#: src/Util/Privacy.php:645
+msgid ""
+"When you submit a prayer request we collect your name, email address, the "
+"subject and text of your request, and how you chose to share it. A prayer "
+"request may reveal your religious beliefs or information about your health "
+"or that of others; we process it only with your explicit consent, which you "
+"give when you submit the form, and you can withdraw it at any time by asking "
+"us to delete your request."
+msgstr ""
+"Wenn Sie ein Gebetsanliegen einreichen, erfassen wir Ihren Namen, Ihre E-"
+"Mail-Adresse, Thema und Text Ihres Anliegens und wie Sie es teilen möchten. "
+"Ein Gebetsanliegen kann Ihre religiöse Überzeugung oder Angaben zu Ihrer "
+"Gesundheit oder der anderer offenbaren; wir verarbeiten es nur mit Ihrer "
+"ausdrücklichen Einwilligung, die Sie beim Absenden des Formulars erteilen "
+"und jederzeit widerrufen können, indem Sie uns bitten, Ihr Anliegen zu "
+"löschen."
+
+#: src/Util/Privacy.php:648
+msgid ""
+"Requests are published without being reviewed first, unless our word filter "
+"holds them for review."
+msgstr ""
+"Anliegen werden ohne vorherige Prüfung veröffentlicht, es sei denn, unser "
+"Wortfilter hält sie zur Prüfung zurück."
+
+#: src/Util/Privacy.php:649
+msgid "Every request is read by our moderators before anything is published."
+msgstr ""
+"Jedes Anliegen wird von unseren Moderatoren gelesen, bevor etwas "
+"veröffentlicht wird."
+
+#: src/Util/Privacy.php:651
+msgid ""
+"If you choose to share your request publicly, its subject and text are shown "
+"on this website with your name. If you share it without your name, your name "
+"is not shown publicly, but staff who review requests can still see who sent "
+"it. Requests for the prayer team only are never published; our prayer team "
+"can read them."
+msgstr ""
+"Wenn Sie Ihr Anliegen öffentlich teilen, werden Thema und Text auf dieser "
+"Website mit Ihrem Namen angezeigt. Wenn Sie es ohne Namen teilen, wird Ihr "
+"Name nicht öffentlich angezeigt, aber Mitarbeiter, die Anliegen prüfen, "
+"sehen weiterhin, wer es gesendet hat. Anliegen nur für das Gebetsteam werden "
+"nie veröffentlicht; unser Gebetsteam kann sie lesen."
+
+#: src/Util/Privacy.php:653
+msgid ""
+"You can mark your request as answered and write a praise report. A praise "
+"report is shown with your request, under the same sharing choice, once a "
+"moderator has approved it."
+msgstr ""
+"Sie können Ihr Anliegen als erhört markieren und ein Zeugnis schreiben. Ein "
+"Zeugnis wird mit derselben Freigabe wie Ihr Anliegen angezeigt, sobald ein "
+"Moderator es genehmigt hat."
+
+#: src/Util/Privacy.php:655
+msgid ""
+"We record when you accepted our terms and this policy, together with the "
+"wording you agreed to, so we can show that you gave consent."
+msgstr ""
+"Wir speichern, wann Sie unseren Bedingungen und dieser Erklärung zugestimmt "
+"haben, zusammen mit dem Wortlaut, dem Sie zugestimmt haben, damit wir Ihre "
+"Einwilligung nachweisen können."
+
+#: src/Util/Privacy.php:657
+msgid ""
+"We send you emails about your request: a confirmation with a code you can "
+"use to view, change or withdraw it, and messages when it is approved or "
+"updated. If you choose to create an account, we email you a link to confirm "
+"it."
+msgstr ""
+"Wir senden Ihnen E-Mails zu Ihrem Anliegen: eine Bestätigung mit einem Code, "
+"mit dem Sie es ansehen, ändern oder zurückziehen können, und Nachrichten, "
+"wenn es genehmigt oder aktualisiert wird. Wenn Sie ein Konto anlegen, senden "
+"wir Ihnen einen Link zur Bestätigung."
+
+#: src/Util/Privacy.php:659
+msgid ""
+"When visitors click \"I prayed\", we count it. For visitors who are not "
+"logged in we store only a key made from their IP address and browser with a "
+"secret that changes every day, so it cannot be traced back to them."
+msgstr ""
+"Wenn Besucher auf „Ich habe gebetet“ klicken, zählen wir das. Bei Besuchern, "
+"die nicht angemeldet sind, speichern wir nur einen Schlüssel aus ihrer IP-"
+"Adresse und ihrem Browser mit einem Geheimnis, das sich täglich ändert, "
+"sodass er nicht auf sie zurückgeführt werden kann."
+
+#: src/Util/Privacy.php:662
+msgid ""
+"Our prayer request form is protected by Google reCAPTCHA. Google receives "
+"information about your device and how you use the form; see the Google "
+"Privacy Policy and Terms of Service."
+msgstr ""
+"Unser Formular für Gebetsanliegen ist durch Google reCAPTCHA geschützt. "
+"Google erhält Informationen über Ihr Gerät und Ihre Nutzung des Formulars; "
+"siehe die Datenschutzerklärung und die Nutzungsbedingungen von Google."
+
+#. translators: %d: number of months
+#: src/Util/Privacy.php:672
+#, php-format
+msgid ""
+"Prayer requests are deleted automatically %d month after they were last "
+"changed."
+msgid_plural ""
+"Prayer requests are deleted automatically %d months after they were last "
+"changed."
+msgstr[0] ""
+"Gebetsanliegen werden %d Monat nach ihrer letzten Änderung automatisch "
+"gelöscht."
+msgstr[1] ""
+"Gebetsanliegen werden %d Monate nach ihrer letzten Änderung automatisch "
+"gelöscht."
+
+#. translators: %d: number of months
+#: src/Util/Privacy.php:677
+#, php-format
+msgid ""
+"Prayer requests that are no longer shown, such as rejected or archived "
+"requests, are deleted automatically %d month after they were last changed. "
+"Other requests are kept until you or we delete them."
+msgid_plural ""
+"Prayer requests that are no longer shown, such as rejected or archived "
+"requests, are deleted automatically %d months after they were last changed. "
+"Other requests are kept until you or we delete them."
+msgstr[0] ""
+"Gebetsanliegen, die nicht mehr angezeigt werden, etwa abgelehnte oder "
+"archivierte, werden %d Monat nach ihrer letzten Änderung automatisch "
+"gelöscht. Andere Anliegen bleiben erhalten, bis Sie oder wir sie löschen."
+msgstr[1] ""
+"Gebetsanliegen, die nicht mehr angezeigt werden, etwa abgelehnte oder "
+"archivierte, werden %d Monate nach ihrer letzten Änderung automatisch "
+"gelöscht. Andere Anliegen bleiben erhalten, bis Sie oder wir sie löschen."
+
+#: src/Util/Privacy.php:681
+msgid "We keep prayer requests until you or we delete them."
+msgstr "Wir bewahren Gebetsanliegen auf, bis Sie oder wir sie löschen."
+
+#: src/Util/Privacy.php:684
+msgid ""
+"You can ask us for a copy of the data we hold about you, or ask us to erase "
+"it. Erasing it deletes your prayer requests."
+msgstr ""
+"Sie können eine Kopie der Daten, die wir über Sie speichern, oder deren "
+"Löschung verlangen. Beim Löschen werden Ihre Gebetsanliegen gelöscht."
+
+#. translators: %s: comma-separated list of matched prohibited words
+#: src/Util/Profanity_Filter.php:123
+#, php-format
+msgid "[Profanity filter] Flagged for review. Matched terms: %s"
+msgstr "[Schimpfwortfilter] Zur Überprüfung markiert. Gefundene Begriffe: %s"
+
+#: src/Util/Receipt_Code.php:285
+msgid ""
+"No page is selected, so links use the first published page that contains the "
+"Manage My Request block. Select it here to make that permanent."
+msgstr ""
+"Es ist keine Seite ausgewählt, daher verwenden Links die erste "
+"veröffentlichte Seite mit dem Block „Manage My Request“. Wählen Sie sie hier "
+"aus, um das dauerhaft festzulegen."
+
+#: src/Util/Receipt_Code.php:286
+msgid "No page is selected, so emails give the receipt code without a link."
+msgstr ""
+"Es ist keine Seite ausgewählt, daher enthalten E-Mails den Belegcode ohne "
+"Link."
+
+#: src/Util/Receipt_Code.php:293
+msgid "The selected page no longer exists."
+msgstr "Die ausgewählte Seite existiert nicht mehr."
+
+#: src/Util/Receipt_Code.php:294
+msgid "The selected page is not published, so visitors cannot open it."
+msgstr ""
+"Die ausgewählte Seite ist nicht veröffentlicht, daher können Besucher sie "
+"nicht öffnen."
+
+#: src/Util/Receipt_Code.php:297
+msgid ""
+"Links use another published page with the Manage My Request block until this "
+"is fixed."
+msgstr ""
+"Bis das behoben ist, verwenden Links eine andere veröffentlichte Seite mit "
+"dem Block „Manage My Request“."
+
+#: src/Util/Receipt_Code.php:298
+msgid "Emails give the receipt code without a link until this is fixed."
+msgstr "Bis das behoben ist, enthalten E-Mails den Belegcode ohne Link."
+
+#: src/Util/Receipt_Code.php:302
+msgid ""
+"The selected page does not contain the Manage My Request block, so visitors "
+"who open the link cannot enter their code. Add the block to the page."
+msgstr ""
+"Die ausgewählte Seite enthält den Block „Manage My Request“ nicht, daher "
+"können Besucher, die den Link öffnen, ihren Code nicht eingeben. Fügen Sie "
+"den Block zur Seite hinzu."
+
+#: src/Util/Registration_Handler.php:109
+msgid ""
+"An account with that email already exists. Your prayer request was saved."
+msgstr ""
+"Es gibt bereits ein Konto mit dieser E-Mail-Adresse. Ihr Gebetsanliegen "
+"wurde gespeichert."
+
+#: src/Util/Registration_Handler.php:121
+msgid "A username is required to create an account."
+msgstr "Zum Erstellen eines Kontos ist ein Benutzername erforderlich."
+
+#: src/Util/Registration_Handler.php:125
+msgid "The username contains invalid characters."
+msgstr "Der Benutzername enthält ungültige Zeichen."
+
+#: src/Util/Registration_Handler.php:129
+msgid "That username is already taken. Please choose another."
+msgstr ""
+"Dieser Benutzername ist bereits vergeben. Bitte wählen Sie einen anderen."
+
+#. translators: %s: WP error message
+#: src/Util/Registration_Handler.php:155
+#, php-format
+msgid "Could not create account: %s"
+msgstr "Konto konnte nicht erstellt werden: %s"
+
+#: src/Util/Registration_Handler.php:344
+msgid ""
+"Please confirm your email address before logging in. Open the confirmation "
+"link we emailed you, or reset your password to confirm your address."
+msgstr ""
+"Bitte bestätigen Sie Ihre E-Mail-Adresse, bevor Sie sich anmelden. Öffnen "
+"Sie den Bestätigungslink aus unserer E-Mail, oder setzen Sie Ihr Passwort "
+"zurück, um Ihre Adresse zu bestätigen."
+
+#: src/Util/Registration_Handler.php:472
+msgid "there"
+msgstr "und herzlich willkommen"
+
+#. translators: %s: site name
+#: src/Util/Registration_Handler.php:480
+#, php-format
+msgid "Confirm your account at %s"
+msgstr "Bestätigen Sie Ihr Konto bei %s"
+
+#. translators: 1: first name, 2: site name, 3: confirmation URL, 4: expiry
+#. hours
+#: src/Util/Registration_Handler.php:486
+#, php-format
+msgid ""
+"Hi %1$s,\n"
+"\n"
+"Thank you for registering at %2$s. Please confirm your email address and "
+"choose your password by opening the link below:\n"
+"\n"
+"%3$s\n"
+"\n"
+"This link will expire in %4$d hours.\n"
+"\n"
+"If you did not create an account, you can safely ignore this email.\n"
+"\n"
+"Regards,\n"
+"%2$s"
+msgstr ""
+"Hallo %1$s,\n"
+"\n"
+"vielen Dank für Ihre Registrierung bei %2$s. Bitte bestätigen Sie Ihre E-"
+"Mail-Adresse und wählen Sie Ihr Passwort über den folgenden Link:\n"
+"\n"
+"%3$s\n"
+"\n"
+"Dieser Link ist %4$d Stunden gültig.\n"
+"\n"
+"Wenn Sie kein Konto erstellt haben, können Sie diese E-Mail ignorieren.\n"
+"\n"
+"Viele Grüße\n"
+"%2$s"
+
+#: src/Util/Request_Self_Service.php:68
+msgid ""
+"This prayer request was not published, so it cannot be marked as answered."
+msgstr ""
+"Dieses Gebetsanliegen wurde nicht veröffentlicht und kann daher nicht als "
+"erhört markiert werden."
+
+#: src/Util/Request_Self_Service.php:95
+msgid "Subject and prayer request are required."
+msgstr "Thema und Gebetsanliegen sind erforderlich."
+
+#: src/Util/Request_Self_Service.php:138
+msgid "Edited by the requester; returned to pending for review."
+msgstr ""
+"Vom Anfragenden bearbeitet; zur Prüfung auf „ausstehend“ zurückgesetzt."
+
+#: src/Util/Request_Self_Service.php:180
+msgid "Private (prayer team only)"
+msgstr "Privat (nur Gebetsteam)"
+
+#: src/Util/Request_Self_Service.php:181
+msgid "Not published"
+msgstr "Nicht veröffentlicht"
+
+#: src/Util/Retention_Cleaner.php:365
+msgid "The cleanup has not run yet."
+msgstr "Die Bereinigung ist noch nicht gelaufen."
+
+#. translators: 1: date and time of the last run, 2: number of prayer
+#. requests, 3: number of requesters
+#: src/Util/Retention_Cleaner.php:370
+#, php-format
+msgid "Last run %1$s: deleted %2$d prayer requests and %3$d requesters."
+msgstr "Letzter Lauf %1$s: %2$d Gebetsanliegen und %3$d Anfragende gelöscht."
+
+#: src/Util/Retention_Cleaner.php:377
+msgid "More expired data remains and will be deleted on the next run."
+msgstr ""
+"Weitere abgelaufene Daten sind übrig und werden beim nächsten Lauf gelöscht."
+
+#: src/Util/Submission_Pipeline.php:102
+msgid ""
+"Too many prayer requests have been sent from your network. Please try again "
+"later."
+msgstr ""
+"Aus Ihrem Netzwerk wurden zu viele Gebetsanliegen gesendet. Bitte versuchen "
+"Sie es später erneut."
+
+#. translators: %d: daily submission limit number
+#: src/Util/Submission_Pipeline.php:114
+#, php-format
 msgid ""
 "You may only submit %d prayer request per day. Please try again tomorrow."
 msgid_plural ""
@@ -634,447 +3233,430 @@ msgstr[1] ""
 "Sie können maximal %d Gebetsanliegen pro Tag einreichen. Bitte versuchen Sie "
 "es morgen erneut."
 
-#: src/Public/PublicLoader.php:178
+#: src/Util/Submission_Pipeline.php:132
+msgid ""
+"You have already submitted a prayer request with this subject. Please use a "
+"different subject or update your existing request."
+msgstr ""
+"Sie haben bereits ein Gebetsanliegen mit diesem Thema eingereicht. Bitte "
+"wählen Sie ein anderes Thema oder aktualisieren Sie Ihr bestehendes Anliegen."
+
+#: src/Util/Submission_Pipeline.php:164
 msgid "Could not save requester information."
 msgstr "Die Informationen des Anfragenden konnten nicht gespeichert werden."
 
-#: src/Public/PublicLoader.php:193
+#: src/Util/Submission_Pipeline.php:190
 msgid "Could not save your prayer request."
-msgstr "Ihre Gebetsanfrage konnte nicht gespeichert werden."
+msgstr "Ihr Gebetsanliegen konnte nicht gespeichert werden."
 
-#: src/Public/PublicLoader.php:200
-msgid "Thank you. Your prayer request has been received."
-msgstr "Vielen Dank. Ihr Gebetsanliegen ist eingegangen."
-
-#: src/Public/PublicLoader.php:224
-msgid "Invalid request."
-msgstr "Ungültige Anfrage."
-
-#: src/Public/PublicLoader.php:247
-msgid "Could not record your prayer."
-msgstr "Ihr Gebet konnte nicht aufgezeichnet werden."
-
-#: src/Public/PublicLoader.php:253
-msgid "Your prayer has been recorded. Thank you!"
-msgstr "Ihr Gebet wurde aufgezeichnet. Vielen Dank!"
-
-#: src/Public/PublicLoader.php:95
-msgid "You must be logged in to submit a prayer request."
-msgstr "Sie müssen angemeldet sein, um eine Gebetsanfrage einzureichen."
-
-#: src/Requirements.php:106
-msgid ""
-"Intercessor: Bundled BerlinDB library could not be loaded. Please re-install "
-"the plugin."
-msgstr ""
-"Fehler: Die mitgelieferte BerlinDB-Bibliothek konnte nicht geladen werden. "
-"Bitte installieren Sie das Plugin neu."
-
-#: src/Requirements.php:132
-msgid "Intercessor cannot be activated:"
-msgstr "Der Fürsprecher kann nicht aktiviert werden:"
-
-#. translators: 1: required PHP version 2: current PHP version
-#: src/Requirements.php:69
-msgid "PHP %1$s or higher is required. You are running PHP %2$s."
-msgstr "PHP %1$s oder höher ist erforderlich. Sie verwenden PHP %2$s."
-
-#. translators: 1: required WP version 2: current WP version
-#: src/Requirements.php:88
-msgid "WordPress %1$s or higher is required. You are running WordPress %2$s."
-msgstr ""
-"WordPress %1$s oder höher ist erforderlich. Sie verwenden WordPress %2$s."
-
-#: src/Tools/AbstractExporter.php:149
-msgid "You do not have permission to export data."
-msgstr "Sie haben keine Berechtigung zum Exportieren von Daten."
-
-#: src/Tools/AbstractExporter.php:207
-msgid "Could not open output stream for CSV export."
-msgstr "Ausgabestream für CSV-Export konnte nicht geöffnet werden."
-
-#: src/Tools/PrayedCountsExporter.php:178 src/Tools/RequestersExporter.php:91
-#: templates/admin/request-detail.php:178
-msgid "[deleted]"
-msgstr "[gelöscht]"
-
-#: src/Tools/PrayedCountsExporter.php:58 src/Tools/PrayedCountsExporter.php:67
-msgid "Prayer Request ID"
-msgstr "Gebetsanfrage-ID"
-
-#: src/Tools/PrayedCountsExporter.php:61
-msgid "Total Prayers"
-msgstr "Gesamtzahl der Gebete"
-
-#: src/Tools/PrayedCountsExporter.php:66
-#: src/Tools/PrayerRequestsExporter.php:55 src/Tools/RequestersExporter.php:50
-#: templates/admin/request-detail.php:122
-msgid "ID"
-msgstr "AUSWEIS"
-
-#: src/Tools/PrayedCountsExporter.php:68
-msgid "Prayer Request Subject"
-msgstr "Gebetsanliegen"
-
-#: src/Tools/PrayedCountsExporter.php:69
-msgid "User ID"
-msgstr "Benutzer-ID"
-
-#: src/Tools/PrayedCountsExporter.php:70
-msgid "Username"
-msgstr "Benutzername"
-
-#: src/Tools/PrayedCountsExporter.php:71
-msgid "Anonymous Key"
-msgstr "Anonymer Schlüssel"
-
-#: src/Tools/PrayedCountsExporter.php:72
-msgid "Prayer Count"
-msgstr "Gebetszählung"
-
-#: src/Tools/PrayedCountsExporter.php:73
-msgid "First Prayed"
-msgstr "Zuerst betete"
-
-#: src/Tools/PrayedCountsExporter.php:74
-msgid "Last Prayed"
-msgstr "Letztes Gebet"
-
-#: src/Tools/PrayerRequestsExporter.php:112
-#: templates/admin/request-detail.php:162
-msgid "[Anonymous]"
-msgstr "[Anonym]"
-
-#: src/Tools/PrayerRequestsExporter.php:127
-#: src/Tools/PrayerRequestsExporter.php:128 src/Tools/SettingsExporter.php:129
-#: src/Tools/SettingsExporter.php:131 templates/admin/request-detail.php:139
-#: templates/admin/request-detail.php:143
-msgid "Yes"
-msgstr "Ja"
-
-#: src/Tools/PrayerRequestsExporter.php:127
-#: src/Tools/PrayerRequestsExporter.php:128 src/Tools/SettingsExporter.php:129
-#: src/Tools/SettingsExporter.php:133 templates/admin/request-detail.php:139
-#: templates/admin/request-detail.php:143
-msgid "No"
-msgstr "NEIN"
-
-#: src/Tools/PrayerRequestsExporter.php:58
-msgid "Requester Name"
-msgstr "Name des Antragstellers"
-
-#: src/Tools/PrayerRequestsExporter.php:59
-msgid "Requester Email"
-msgstr "E-Mail des Anforderers"
-
-#: src/Tools/PrayerRequestsExporter.php:61
-#: templates/admin/request-detail.php:142
-msgid "Public"
-msgstr "Öffentlich"
-
-#: src/Tools/PrayerRequestsExporter.php:62
-#: templates/admin/request-detail.php:192
-#: templates/admin/request-detail.php:225
-msgid "Moderator Note"
-msgstr "Moderatorhinweis"
-
-#: src/Tools/PrayerRequestsExporter.php:63
-msgid "Date Submitted"
-msgstr "Datum der Einreichung"
-
-#: src/Tools/PrayerRequestsExporter.php:64 src/Tools/RequestersExporter.php:58
-msgid "Date Modified"
-msgstr "Änderungsdatum"
-
-#: src/Tools/PrayerRequestsExporter.php:68
-#: templates/admin/request-detail.php:186
-msgid "Prayer Content"
-msgstr "Gebetsinhalte"
-
-#: src/Tools/RequestersExporter.php:54
-msgid "WP User ID"
-msgstr "WP-Benutzer-ID"
-
-#: src/Tools/RequestersExporter.php:55
-msgid "WP Username"
-msgstr "WP-Benutzername"
-
-#: src/Tools/RequestersExporter.php:56
-msgid "Total Requests"
-msgstr "Gesamtzahl der Anfragen"
-
-#: src/Tools/RequestersExporter.php:57
-msgid "Date Registered"
-msgstr "Datum der Registrierung"
-
-#: src/Tools/SettingsExporter.php:104 src/Tools/SettingsExporter.php:105
-msgid "reCAPTCHA / API Keys"
-msgstr "reCAPTCHA / API-Schlüssel"
-
-#: src/Tools/SettingsExporter.php:106 src/Tools/SettingsExporter.php:107
-msgid "reCAPTCHA / Configuration"
-msgstr "reCAPTCHA / Konfiguration"
-
-#: src/Tools/SettingsExporter.php:108 src/Tools/SettingsExporter.php:109
-msgid "reCAPTCHA / Enable on Pages"
-msgstr "reCAPTCHA / Auf Seiten aktivieren"
-
-#: src/Tools/SettingsExporter.php:111 src/Tools/SettingsExporter.php:112
-#: src/Tools/SettingsExporter.php:113
-msgid "Export"
-msgstr "Export"
-
-#: src/Tools/SettingsExporter.php:115
-msgid "Advanced"
-msgstr "Fortschrittlich"
-
-#: src/Tools/SettingsExporter.php:142
-msgid "Other"
-msgstr "Andere"
-
-#: src/Tools/SettingsExporter.php:52
-msgid "Setting Key"
-msgstr "Einstellschlüssel"
-
-#: src/Tools/SettingsExporter.php:53
-msgid "Value"
-msgstr "Wert"
-
-#: src/Tools/SettingsExporter.php:54
-msgid "Section"
-msgstr "Abschnitt"
-
-#: src/Tools/SettingsExporter.php:83 src/Tools/SettingsExporter.php:84
-#: src/Tools/SettingsExporter.php:85 src/Tools/SettingsExporter.php:86
-msgid "General / Approval Rules"
-msgstr "Allgemeine / Genehmigungsregeln"
-
-#: src/Tools/SettingsExporter.php:88 src/Tools/SettingsExporter.php:89
-#: src/Tools/SettingsExporter.php:90
-msgid "Moderation"
-msgstr "Mäßigung"
-
-#: src/Tools/SettingsExporter.php:92 src/Tools/SettingsExporter.php:93
-#: src/Tools/SettingsExporter.php:94 src/Tools/SettingsExporter.php:95
-#: src/Tools/SettingsExporter.php:96 src/Tools/SettingsExporter.php:97
-msgid "Notifications"
-msgstr "Benachrichtigungen"
-
-#: src/Tools/SettingsExporter.php:99 src/Tools/SettingsExporter.php:100
-#: src/Tools/SettingsExporter.php:101 src/Tools/SettingsExporter.php:102
-msgid "Display"
-msgstr "Anzeige"
-
-#: src/Tools/ToolsAdminPage.php:105
-msgid ""
-"Export all prayer requests, including status, requester info, and moderator "
-"notes."
-msgstr ""
-"Exportiere alle Gebetsanliegen inklusive Status, Informationen zum "
-"Anfragenden und Moderatorennotizen."
-
-#: src/Tools/ToolsAdminPage.php:111
-msgid ""
-"Export the full requester database with linked WordPress account details."
-msgstr ""
-"Exportieren Sie die vollständige Anfragedatenbank mit den verknüpften "
-"WordPress-Kontodaten."
-
-#: src/Tools/ToolsAdminPage.php:116
-msgid "Prayed Counts"
-msgstr "Gebete zählen"
-
-#: src/Tools/ToolsAdminPage.php:117
-msgid "Export aggregated or detailed \"prayed for\" interaction data."
-msgstr ""
-"Exportieren Sie aggregierte oder detaillierte Interaktionsdaten zum Thema "
-"„Gebete“."
-
-#: src/Tools/ToolsAdminPage.php:98
-msgid "Plugin Settings"
-msgstr "Plugin-Einstellungen"
-
-#: src/Tools/ToolsAdminPage.php:99
-msgid "Export all Intercessor settings as a CSV audit snapshot."
-msgstr "Exportieren Sie alle Intercessor-Einstellungen als CSV-Audit-Snapshot."
-
-#. translators: %s: prayer request subject line
-#: src/Util/Notifier.php:126
-msgid "[Intercessor] Update on your prayer request: %s"
-msgstr "[Fürbitter] Update zu Ihrem Gebetsanliegen: %s"
-
-#. translators: %s: prayer request subject line
-#: src/Util/Notifier.php:56
-msgid "[Intercessor] New Prayer Request: %s"
-msgstr "[Fürbitter] Neues Gebetsanliegen: %s"
-
-#: src/Util/Notifier.php:90
-msgid "[Intercessor] We received your prayer request"
-msgstr "[Fürbitter] Wir haben Ihr Gebetsanliegen erhalten."
-
-#. translators: %s: comma-separated list of matched prohibited words
-#: src/Util/ProfanityFilter.php:120
-msgid "[Profanity filter] Flagged for review. Matched terms: %s"
-msgstr "[Schimpfwortfilter] Zur Überprüfung markiert. Gefundene Begriffe: %s"
-
-#: templates/admin/dashboard.php:17
+#: templates/admin/dashboard.php:25
 msgid "Intercessor Dashboard"
 msgstr "Intercessor Dashboard"
 
-#: templates/admin/dashboard.php:22
+#: templates/admin/dashboard.php:32
 msgid "Total Prayer Requests"
 msgstr "Gesamtzahl der Gebetsanliegen"
 
-#: templates/admin/dashboard.php:26
+#: templates/admin/dashboard.php:38
 msgid "Awaiting Moderation"
 msgstr "Wird zur Freigabe ausgeliefert"
 
-#: templates/admin/dashboard.php:36
+#: templates/admin/dashboard.php:57
 msgid "Manage Prayer Requests"
 msgstr "Gebetsanliegen verwalten"
 
-#: templates/admin/request-detail.php:101 templates/admin/requests.php:41
-msgid "An error occurred. Please try again."
-msgstr "Es ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut."
+#: templates/admin/prayer-warrior-requests.php:35
+msgid ""
+"Approved and private prayer requests. Requester contact details and the "
+"names of anonymous requesters are hidden. Use \"I prayed for this\" to "
+"record your prayer."
+msgstr ""
+"Genehmigte und private Gebetsanliegen. Kontaktdaten der Anfragenden und die "
+"Namen anonymer Anfragender sind ausgeblendet. Verwenden Sie „Ich habe dafür "
+"gebetet“, um Ihr Gebet zu erfassen."
 
-#: templates/admin/request-detail.php:107
+#: templates/admin/reports.php:23
+msgid "Yesterday"
+msgstr "Gestern"
+
+#: templates/admin/reports.php:24
+msgid "This Week"
+msgstr "Diese Woche"
+
+#: templates/admin/reports.php:25
+msgid "Last Week"
+msgstr "Letzte Woche"
+
+#: templates/admin/reports.php:26
+msgid "This Month"
+msgstr "Dieser Monat"
+
+#: templates/admin/reports.php:27
+msgid "Last Month"
+msgstr "Letzter Monat"
+
+#: templates/admin/reports.php:28
+msgid "This Year"
+msgstr "Dieses Jahr"
+
+#: templates/admin/reports.php:29
+msgid "Last Year"
+msgstr "Letztes Jahr"
+
+#: templates/admin/reports.php:30
+msgid "All Time"
+msgstr "Gesamter Zeitraum"
+
+#: templates/admin/reports.php:41
+msgid "Report views"
+msgstr "Berichtsansichten"
+
+#: templates/admin/reports.php:65
+msgid "Period:"
+msgstr "Zeitraum:"
+
+#: templates/admin/reports.php:79
+msgid "Apply"
+msgstr "Anwenden"
+
+#. translators: %s: period label
+#: templates/admin/reports.php:86
+#, php-format
+msgid "Showing: %s"
+msgstr "Angezeigt: %s"
+
+#: templates/admin/reports.php:96
+msgid "Export Data"
+msgstr "Daten exportieren"
+
+#: templates/admin/reports.php:111
+msgid "No report available."
+msgstr "Kein Bericht verfügbar."
+
+#: templates/admin/request-detail.php:37
+msgid "Back to Prayer Requests"
+msgstr "Zurück zu den Gebetsanliegen"
+
+#: templates/admin/request-detail.php:72
+msgid "Approved (stays private)"
+msgstr "Genehmigt (bleibt privat)"
+
+#: templates/admin/request-detail.php:74
+msgid "Approved (make public)"
+msgstr "Genehmigt (öffentlich machen)"
+
+#: templates/admin/request-detail.php:89
+msgid "&larr; All Requests"
+msgstr "← Alle Anfragen"
+
+#: templates/admin/request-detail.php:99
+msgid "Private Request"
+msgstr "Privates Anliegen"
+
+#: templates/admin/request-detail.php:102
+msgid ""
+"This prayer request is marked private. It is hidden from all public "
+"displays, blocks, and REST API responses."
+msgstr ""
+"Dieses Gebetsanliegen ist als privat gekennzeichnet. Es ist in allen "
+"öffentlichen Anzeigen, Blöcken und REST-API-Antworten ausgeblendet."
+
+#: templates/admin/request-detail.php:128
 msgid "Status updated."
 msgstr "Status aktualisiert."
 
-#: templates/admin/request-detail.php:118
+#: templates/admin/request-detail.php:141
 msgid "Request Details"
 msgstr "Details zur Anfrage anfordern"
 
-#: templates/admin/request-detail.php:150
-msgid "Last Updated"
-msgstr "Letzte Aktualisierung"
+#: templates/admin/request-detail.php:161
+msgid ""
+"The requester asked to keep this request private. Approving it makes it "
+"private: only the prayer team will see it."
+msgstr ""
+"Der Anfragende möchte dieses Anliegen privat halten. Mit der Genehmigung "
+"wird es privat: Nur das Gebetsteam sieht es."
 
-#: templates/admin/request-detail.php:201
+#: templates/admin/request-detail.php:197
+msgid "Anonymous to the public and prayer team"
+msgstr "Anonym für Öffentlichkeit und Gebetsteam"
+
+#: templates/admin/request-detail.php:220
+msgid "Receipt Code"
+msgstr "Belegcode"
+
+#: templates/admin/request-detail.php:225
+msgid "The receipt code was revoked. It no longer works."
+msgstr "Der Belegcode wurde widerrufen. Er funktioniert nicht mehr."
+
+#: templates/admin/request-detail.php:226
+msgid ""
+"A new receipt code was emailed to the requester. The previous code no longer "
+"works."
+msgstr ""
+"Ein neuer Belegcode wurde an den Anfragenden gesendet. Der bisherige Code "
+"funktioniert nicht mehr."
+
+#: templates/admin/request-detail.php:227
+#: templates/admin/request-detail.php:329
+msgid "That did not work. Please try again."
+msgstr "Das hat nicht funktioniert. Bitte versuchen Sie es erneut."
+
+#: templates/admin/request-detail.php:236
+msgid ""
+"This request has a receipt code. Whoever holds it can view, edit or withdraw "
+"the request. Codes are stored hashed and cannot be shown."
+msgstr ""
+"Dieses Anliegen hat einen Belegcode. Wer ihn besitzt, kann das Anliegen "
+"ansehen, bearbeiten oder zurückziehen. Codes werden verschlüsselt "
+"gespeichert und können nicht angezeigt werden."
+
+#: templates/admin/request-detail.php:238
+msgid "This request has no receipt code."
+msgstr "Dieses Anliegen hat keinen Belegcode."
+
+#: templates/admin/request-detail.php:246
+msgid ""
+"Revoke this receipt code? The requester will no longer be able to manage the "
+"request with it."
+msgstr ""
+"Diesen Belegcode widerrufen? Der Anfragende kann das Anliegen dann nicht "
+"mehr damit verwalten."
+
+#: templates/admin/request-detail.php:250
+msgid "Revoke code"
+msgstr "Code widerrufen"
+
+#: templates/admin/request-detail.php:258
+msgid "Send new code to requester"
+msgstr "Neuen Code an den Anfragenden senden"
+
+#: templates/admin/request-detail.php:262
+msgid ""
+"A new code replaces the old one and is emailed only to the requester; it is "
+"never shown here."
+msgstr ""
+"Ein neuer Code ersetzt den alten und wird nur an den Anfragenden gesendet; "
+"er wird hier nie angezeigt."
+
+#: templates/admin/request-detail.php:282
+msgid "Prayer Activity"
+msgstr "Gebetsaktivität"
+
+#. translators: %d: number of times this request has been prayed for
+#: templates/admin/request-detail.php:290
+#, php-format
+msgid "Prayed for %d time so far."
+msgid_plural "Prayed for %d times so far."
+msgstr[0] "Bisher wurde %d-mal dafür gebetet."
+msgstr[1] "Bisher wurde %d-mal dafür gebetet."
+
+#: templates/admin/request-detail.php:304
+msgid ""
+"This request is private and never appears on the public Prayer Wall, so it "
+"can only be prayed for here."
+msgstr ""
+"Dieses Anliegen ist privat und erscheint nie in der öffentlichen "
+"Gebetsliste; nur hier kann dafür gebetet werden."
+
+#: templates/admin/request-detail.php:319
+msgid "Answered Prayer"
+msgstr "Erhörtes Gebet"
+
+#: templates/admin/request-detail.php:326
+msgid "Answered prayer saved."
+msgstr "Erhörtes Gebet gespeichert."
+
+#: templates/admin/request-detail.php:327
+msgid "Praise report approved. It is now shown with the request."
+msgstr "Zeugnis genehmigt. Es wird jetzt mit dem Anliegen angezeigt."
+
+#. translators: %s: date the request was marked answered
+#: templates/admin/request-detail.php:341
+#, php-format
+msgid "Marked as answered on %s."
+msgstr "Als erhört markiert am %s."
+
+#: templates/admin/request-detail.php:345
+msgid ""
+"Not marked as answered. The requester can mark it from Prayer History or "
+"with their receipt code."
+msgstr ""
+"Nicht als erhört markiert. Der Anfragende kann es in der Gebetsgeschichte "
+"oder mit seinem Belegcode markieren."
+
+#: templates/admin/request-detail.php:352
+msgid "Praise report awaiting review"
+msgstr "Zeugnis wartet auf Prüfung"
+
+#: templates/admin/request-detail.php:359
+msgid "Approve praise report"
+msgstr "Zeugnis genehmigen"
+
+#: templates/admin/request-detail.php:361
+msgid "Reject this praise report? Its text will be removed."
+msgstr "Dieses Zeugnis ablehnen? Sein Text wird entfernt."
+
+#: templates/admin/request-detail.php:376
+msgid "This prayer request has been answered"
+msgstr "Dieses Gebetsanliegen wurde erhört"
+
+#: templates/admin/request-detail.php:384
+msgid ""
+"Shown on the Prayer Wall with the request once it is answered. A report you "
+"save here is approved at once; one written by the requester waits for "
+"review. Leave empty to remove it."
+msgstr ""
+"Wird in der Gebetsliste mit dem Anliegen angezeigt, sobald es erhört ist. "
+"Ein Zeugnis, das Sie hier speichern, ist sofort genehmigt; eines vom "
+"Anfragenden wartet auf Prüfung. Leer lassen, um es zu entfernen."
+
+#: templates/admin/request-detail.php:387
+#: templates/blocks/user-prayer-history.php:157
+msgid "Save"
+msgstr "Speichern"
+
+#: templates/admin/request-detail.php:399
 msgid "Change Status"
 msgstr "Status ändern"
 
-#: templates/admin/request-detail.php:211
+#: templates/admin/request-detail.php:410
 msgid "New Status"
 msgstr "Neuer Status"
 
-#: templates/admin/request-detail.php:229
+#: templates/admin/request-detail.php:428
 msgid "Internal note saved with this status change. Visible only to admins."
 msgstr ""
 "Interne Notiz wurde mit dieser Statusänderung gespeichert. Nur für "
 "Administratoren sichtbar."
 
-#: templates/admin/request-detail.php:234
+#: templates/admin/request-detail.php:433
 msgid "Update Status"
 msgstr "Aktualisierungsstatus"
 
-#: templates/admin/request-detail.php:246
+#: templates/admin/request-detail.php:446
 msgid "Internal Notes"
 msgstr "Interne Notizen"
 
-#: templates/admin/request-detail.php:253
-msgid "No notes yet. Add the first one below."
-msgstr "Noch keine Notizen. Füge unten die erste hinzu."
-
-#: templates/admin/request-detail.php:274
-msgid "Shared"
-msgstr "Gemeinsam"
-
-#: templates/admin/request-detail.php:285
-msgid "Delete this note? This cannot be undone."
-msgstr "Diese Notiz löschen? Das kann nicht rückgängig gemacht werden."
-
-#: templates/admin/request-detail.php:303
-#: templates/admin/request-detail.php:326
-msgid "Add Note"
-msgstr "Notiz hinzufügen"
-
-#: templates/admin/request-detail.php:312
-msgid "Note content"
-msgstr "Inhalt der Notiz"
-
-#: templates/admin/request-detail.php:315
+#: templates/admin/request-detail.php:515
 msgid "Write an internal note…"
 msgstr "Verfassen Sie eine interne Notiz…"
 
-#: templates/admin/request-detail.php:322
-msgid "Private (admin only)"
-msgstr "Privat (nur für Administratoren)"
+#. translators: %s: Requester display name
+#: templates/admin/requester-detail.php:33
+#, php-format
+msgid "Requester: %s"
+msgstr "Anfragender: %s"
 
-#: templates/admin/request-detail.php:35
-msgid "Back to Prayer Requests"
-msgstr "Zurück zu den Gebetsanliegen"
+#: templates/admin/requester-detail.php:34
+msgid "(No name)"
+msgstr "(Kein Name)"
 
-#: templates/admin/request-detail.php:64 templates/blocks/prayer-form.php:56
-msgid "Prayer Request"
-msgstr "Gebetsanliegen"
+#: templates/admin/requester-detail.php:41 templates/admin/requesters.php:35
+msgid "Back to Requesters"
+msgstr "Zurück zu den Anfragenden"
 
-#: templates/admin/request-detail.php:71
-msgid "&larr; All Requests"
-msgstr "← Alle Anfragen"
+#: templates/admin/requester-detail.php:47
+msgid "Requester detail tabs"
+msgstr "Reiter der Anfragenden-Details"
 
-#: templates/admin/request-detail.php:79
-msgid "&#128274; Private Request"
-msgstr "🔒 Private Anfrage"
+#: templates/admin/requesters.php:32
+msgid "Requester not found."
+msgstr "Anfragender nicht gefunden."
 
-#: templates/admin/request-detail.php:81
-msgid ""
-"This prayer request is marked private. It is hidden from all public displays,"
-" blocks, and REST API responses."
-msgstr ""
-"Diese Gebetsanfrage ist als privat gekennzeichnet. Sie ist in allen "
-"öffentlichen Anzeigen, Blöcken und REST-API-Antworten ausgeblendet."
+#: templates/admin/requesters.php:50
+msgid "Requester permanently deleted."
+msgstr "Anfragender endgültig gelöscht."
 
-#: templates/admin/request-detail.php:89
-msgid "Note added."
-msgstr "Anmerkung hinzugefügt."
+#: templates/admin/requests.php:29
+msgid "+ Add Prayer Request"
+msgstr "+ Gebetsanliegen hinzufügen"
 
-#: templates/admin/request-detail.php:95
-msgid "Note deleted."
-msgstr "Notiz gelöscht."
-
-#: templates/admin/requests.php:106
-msgid "Please select at least one request."
-msgstr "Bitte wählen Sie mindestens eine Anfrage aus."
-
-#: templates/admin/requests.php:107
-msgid "An error occurred with the bulk action."
-msgstr "Bei der Massenbearbeitung ist ein Fehler aufgetreten."
-
-#: templates/admin/requests.php:132
-msgid "Search"
-msgstr "Suchen"
-
-#: templates/admin/requests.php:35
+#: templates/admin/requests.php:37
 msgid "Request updated."
 msgstr "Anfrage aktualisiert."
 
-#: templates/admin/requests.php:51
+#: templates/admin/requests.php:53
 msgid "approved"
 msgstr "genehmigt"
 
-#: templates/admin/requests.php:51
+#: templates/admin/requests.php:53
 msgid "rejected"
 msgstr "abgelehnt"
 
 #. translators: 1: count of requests, 2: status label (approved/rejected)
-#: templates/admin/requests.php:59
+#: templates/admin/requests.php:61
+#, php-format
 msgid "%1$d request %2$s."
 msgid_plural "%1$d requests %2$s."
 msgstr[0] "%1$d Anfrage %2$s."
 msgstr[1] "%1$d Anfragen %2$s."
 
 #. translators: %d: number of deleted requests
-#: templates/admin/requests.php:86
+#: templates/admin/requests.php:88
+#, php-format
 msgid "%d request permanently deleted."
 msgid_plural "%d requests permanently deleted."
 msgstr[0] "%d-Anfrage endgültig gelöscht."
 msgstr[1] "%d Anfragen wurden endgültig gelöscht."
 
-#: templates/admin/tools/exports.php:13
+#: templates/admin/requests.php:108
+msgid "Please select at least one request."
+msgstr "Bitte wählen Sie mindestens eine Anfrage aus."
+
+#: templates/admin/requests.php:109
+msgid "An error occurred with the bulk action."
+msgstr "Bei der Massenbearbeitung ist ein Fehler aufgetreten."
+
+#: templates/admin/requests.php:134
+msgid "Search"
+msgstr "Suchen"
+
+#: templates/admin/requests.php:149
+msgid "Prayer request added successfully."
+msgstr "Gebetsanliegen erfolgreich hinzugefügt."
+
+#: templates/admin/requests.php:163
+msgid "Add Prayer Request"
+msgstr "Gebetsanliegen hinzufügen"
+
+#: templates/admin/requests.php:165
+msgid "Close"
+msgstr "Schließen"
+
+#: templates/admin/requests.php:176
+msgid "This request is for"
+msgstr "Dieses Anliegen ist für"
+
+#: templates/admin/requests.php:180
+msgid "Myself"
+msgstr "Mich selbst"
+
+#: templates/admin/requests.php:184
+msgid "Someone else"
+msgstr "Jemand anderen"
+
+#: templates/admin/requests.php:250
+msgid "Hide requester name on the Prayer Wall."
+msgstr "Namen des Anfragenden in der Gebetsliste ausblenden."
+
+#: templates/admin/requests.php:259
+msgid "Add Request"
+msgstr "Anliegen hinzufügen"
+
+#: templates/admin/tools/exports.php:27
 msgid "Intercessor — Tools"
 msgstr "Fürbitter – Werkzeuge"
 
-#: templates/admin/tools/exports.php:15
+#: templates/admin/tools/exports.php:30
+msgid "Tools tabs"
+msgstr "Reiter der Werkzeuge"
+
+#: templates/admin/tools/exports.php:43
+msgid "Import"
+msgstr "Importieren"
+
+#: templates/admin/tools/exports.php:53
 msgid ""
 "Download your Intercessor data as CSV files. Export options (status filter, "
 "content inclusion, etc.) are configured on the Settings → Export tab."
@@ -1083,12 +3665,25 @@ msgstr ""
 "(Statusfilter, Inhaltsbeschränkung usw.) werden auf der Registerkarte "
 "Einstellungen → Export konfiguriert."
 
-#. translators: %s: export type label (e.g. "Prayer Requests")
-#: templates/admin/tools/exports.php:57
+#: templates/admin/tools/exports.php:62
+msgid ""
+"Private prayer requests are left out of your exports, and their subjects are "
+"hidden in the prayed-counts export. Only users with the "
+"export_private_prayers capability (administrators by default) can export "
+"them."
+msgstr ""
+"Private Gebetsanliegen sind in Ihren Exporten nicht enthalten, und ihre "
+"Themen sind im Export der Gebetszählungen ausgeblendet. Nur Nutzer mit der "
+"Berechtigung export_private_prayers (standardmäßig Administratoren) können "
+"sie exportieren."
+
+#. translators: %s: export type label
+#: templates/admin/tools/exports.php:95
+#, php-format
 msgid "Download %s CSV"
 msgstr "%s CSV herunterladen"
 
-#: templates/admin/tools/exports.php:76
+#: templates/admin/tools/exports.php:110
 msgid ""
 "Exports run synchronously. Very large datasets may take a few seconds. All "
 "exports are formatted as UTF-8 CSV with a BOM so Excel opens them correctly."
@@ -1097,86 +3692,221 @@ msgstr ""
 "Sekunden dauern. Alle Exporte erfolgen im UTF-8-CSV-Format mit Byte Order "
 "Mark (BOM), sodass Excel sie korrekt öffnet."
 
-#: templates/admin/tools/exports.php:83
+#: templates/admin/tools/exports.php:117
 msgid "Configure export options →"
 msgstr "Exportoptionen konfigurieren →"
 
-#: templates/blocks/prayer-form.php:163
-msgid "An error occurred."
-msgstr "Es ist ein Fehler aufgetreten."
+#: templates/admin/tools/exports.php:143
+msgid "Import complete."
+msgstr "Import abgeschlossen."
 
-#: templates/blocks/prayer-form.php:168
-msgid "Network error. Please try again."
-msgstr "Netzwerkfehler. Bitte versuchen Sie es erneut."
+#. translators: 1: imported count, 2: skipped count, 3: failed count
+#: templates/admin/tools/exports.php:146
+#, php-format
+msgid "%1$d imported, %2$d skipped, %3$d failed."
+msgstr "%1$d importiert, %2$d übersprungen, %3$d fehlgeschlagen."
 
-#: templates/blocks/prayer-form.php:29
-msgid "Your Name"
-msgstr "Ihr Name"
+#: templates/admin/tools/exports.php:162
+msgid ""
+"Upload a CSV file to import data into Intercessor. The file must match the "
+"column format described on each card below. Download a CSV export first to "
+"see the expected format."
+msgstr ""
+"Laden Sie eine CSV-Datei hoch, um Daten in Intercessor zu importieren. Die "
+"Datei muss dem Spaltenformat entsprechen, das auf der jeweiligen Karte unten "
+"beschrieben ist. Laden Sie zuerst einen CSV-Export herunter, um das "
+"erwartete Format zu sehen."
 
-#: templates/blocks/prayer-form.php:38
+#: templates/admin/tools/exports.php:188
+msgid "Expected CSV columns"
+msgstr "Erwartete CSV-Spalten"
+
+#. translators: %s: import type label
+#: templates/admin/tools/exports.php:210
+#, php-format
+msgid "Select CSV file for %s import"
+msgstr "CSV-Datei für den Import „%s“ auswählen"
+
+#. translators: %s: import type label
+#: templates/admin/tools/exports.php:223
+#, php-format
+msgid "Import %s"
+msgstr "%s importieren"
+
+#: templates/admin/tools/exports.php:231
+msgid "Max 5 MB. UTF-8 CSV only."
+msgstr "Höchstens 5 MB. Nur CSV in UTF-8."
+
+#: templates/admin/tools/exports.php:233
+msgid ""
+"Rows are always inserted as new records — existing prayers are not updated."
+msgstr ""
+"Zeilen werden immer als neue Einträge eingefügt — vorhandene Gebetsanliegen "
+"werden nicht aktualisiert."
+
+#: templates/admin/tools/exports.php:235
+msgid ""
+"Only known setting keys are applied. Existing settings not in the file are "
+"preserved."
+msgstr ""
+"Nur bekannte Einstellungsschlüssel werden übernommen. Vorhandene "
+"Einstellungen, die nicht in der Datei stehen, bleiben erhalten."
+
+#: templates/admin/tools/exports.php:249
+msgid ""
+"To get the correct CSV format, use the Export tab to download existing data "
+"first, then use that file as a template."
+msgstr ""
+"Um das richtige CSV-Format zu erhalten, laden Sie zuerst über den Reiter "
+"„Export“ vorhandene Daten herunter und verwenden diese Datei als Vorlage."
+
+#: templates/blocks/manage-request.php:20
+msgid ""
+"Enter the receipt code you were given when you submitted your prayer "
+"request. You can then see its status, change it, mark it as answered and "
+"share a praise report, or withdraw it."
+msgstr ""
+"Geben Sie den Belegcode ein, den Sie beim Einreichen Ihres Gebetsanliegens "
+"erhalten haben. Danach können Sie seinen Status sehen, es ändern, als erhört "
+"markieren und ein Zeugnis teilen oder es zurückziehen."
+
+#: templates/blocks/manage-request.php:23
+msgid "Receipt code"
+msgstr "Belegcode"
+
+#: templates/blocks/manage-request.php:28
+msgid "Find my request"
+msgstr "Mein Anliegen finden"
+
+#: templates/blocks/manage-request.php:35
+msgid ""
+"Managing a request needs JavaScript. Please enable it and reload the page."
+msgstr ""
+"Zum Verwalten eines Anliegens wird JavaScript benötigt. Bitte aktivieren Sie "
+"es und laden Sie die Seite neu."
+
+#: templates/blocks/prayer-form.php:50
+msgid ""
+"Your email has been confirmed. To log in, set your password with the \"Lost "
+"your password?\" link on the login page."
+msgstr ""
+"Ihre E-Mail-Adresse wurde bestätigt. Um sich anzumelden, legen Sie Ihr "
+"Passwort über den Link „Passwort vergessen?“ auf der Anmeldeseite fest."
+
+#. translators: %s: lost-password URL
+#: templates/blocks/prayer-form.php:57
+#, php-format
+msgid ""
+"This confirmation link has expired. You can still activate your account: <a "
+"href=\"%s\">set a password</a> using your email address."
+msgstr ""
+"Dieser Bestätigungslink ist abgelaufen. Sie können Ihr Konto trotzdem "
+"aktivieren: <a href=\"%s\">Legen Sie ein Passwort fest</a> mit Ihrer E-Mail-"
+"Adresse."
+
+#: templates/blocks/prayer-form.php:64
+msgid ""
+"This confirmation link is invalid. Please check your email or try again."
+msgstr ""
+"Dieser Bestätigungslink ist ungültig. Bitte prüfen Sie Ihre E-Mails oder "
+"versuchen Sie es erneut."
+
+#: templates/blocks/prayer-form.php:97
 msgid "Email Address"
 msgstr "E-Mail-Adresse"
 
-#: templates/blocks/prayer-form.php:66
-msgid "Keep my name anonymous on the public list"
-msgstr "Bitte meinen Namen auf der öffentlichen Liste anonym halten"
+#: templates/blocks/prayer-form.php:139 templates/blocks/prayer-form.php:152
+msgid "How may we share your prayer request?"
+msgstr "Wie dürfen wir Ihr Gebetsanliegen teilen?"
 
-#: templates/blocks/prayer-history.php:26
-msgid "No history available for this request."
-msgstr "Für diese Anfrage sind keine Verlaufsdaten verfügbar."
+#: templates/blocks/prayer-form.php:143
+msgid "Please choose…"
+msgstr "Bitte auswählen …"
 
-#: templates/blocks/prayer-history.php:52
-msgid "changed to"
-msgstr "geändert zu"
+#: templates/blocks/prayer-form.php:185
+msgid "Create an account?"
+msgstr "Ein Konto erstellen?"
 
-#. translators: %s: moderator display name
-#: templates/blocks/prayer-history.php:74
-msgid "by %s"
-msgstr "von %s"
+#: templates/blocks/prayer-form.php:202
+msgid "Choose a username"
+msgstr "Benutzernamen wählen"
 
-#: templates/blocks/prayer-wall.php:103
+#: templates/blocks/prayer-form.php:208
+msgid ""
+"After submitting, we will email you a link to confirm your address and "
+"choose your password."
+msgstr ""
+"Nach dem Absenden senden wir Ihnen einen Link, um Ihre Adresse zu bestätigen "
+"und Ihr Passwort zu wählen."
+
+#: templates/blocks/prayer-form.php:229
+msgid "Read Terms"
+msgstr "Bedingungen lesen"
+
+#: templates/blocks/prayer-form.php:245
+msgid "Read Privacy Policy"
+msgstr "Datenschutzerklärung lesen"
+
+#: templates/blocks/prayer-wall.php:40
+msgid "Praying…"
+msgstr "Ich bete…"
+
+#: templates/blocks/prayer-wall.php:41
+msgid "I prayed for this!"
+msgstr "Ich habe dafür gebetet!"
+
+#. translators: %s: requester name
+#: templates/blocks/prayer-wall.php:85
+#, php-format
+msgid "By %s"
+msgstr "Von %s"
+
+#: templates/blocks/prayer-wall.php:125
 msgid "I prayed for this request"
 msgstr "Ich habe für diese Bitte gebetet."
 
-#: templates/blocks/prayer-wall.php:109
+#: templates/blocks/prayer-wall.php:131
 msgid "prayers"
 msgstr "Gebete"
 
-#: templates/blocks/prayer-wall.php:121
+#: templates/blocks/prayer-wall.php:143
 msgid "Prayer requests navigation"
 msgstr "Navigation für Gebetsanliegen"
 
-#: templates/blocks/prayer-wall.php:126
+#: templates/blocks/prayer-wall.php:148
 msgid "Previous"
 msgstr "Vorherige"
 
 #. translators: 1: current page 2: total pages
-#: templates/blocks/prayer-wall.php:133
+#: templates/blocks/prayer-wall.php:155
+#, php-format
 msgid "Page %1$d of %2$d"
 msgstr "Seite %1$d von %2$d"
 
-#: templates/blocks/prayer-wall.php:142
+#: templates/blocks/prayer-wall.php:164
 msgid "Next"
 msgstr "Nächste"
 
-#: templates/blocks/prayer-wall.php:39
-msgid "Praying…"
-msgstr "Ich bete…"
+#: templates/blocks/user-prayer-history.php:57
+msgid "Your Prayer Requests"
+msgstr "Ihre Gebetsanliegen"
 
-#: templates/blocks/prayer-wall.php:40
-msgid "I prayed for this!"
-msgstr "Ich habe dafür gebetet!"
+#. translators: %d: number of people who prayed
+#: templates/blocks/user-prayer-history.php:110
+#, php-format
+msgid "%d person prayed"
+msgid_plural "%d people prayed"
+msgstr[0] "%d Person hat gebetet"
+msgstr[1] "%d Personen haben gebetet"
 
-#: templates/blocks/prayer-wall.php:41 templates/blocks/prayer-wall.php:107
-msgid "I prayed for this"
-msgstr "Ich habe dafür gebetet"
+#: templates/blocks/user-prayer-history.php:124
+msgid "Your praise report"
+msgstr "Ihr Zeugnis"
 
-#: templates/blocks/prayer-wall.php:42
-msgid "Could not record your prayer. Please try again."
-msgstr ""
-"Ihr Gebet konnte nicht aufgezeichnet werden. Bitte versuchen Sie es erneut."
+#: templates/blocks/user-prayer-history.php:200
+msgid "Your request will be sent back for review after saving."
+msgstr "Ihr Anliegen wird nach dem Speichern erneut zur Prüfung gesendet."
 
-#. translators: %s: requester name
-#: templates/blocks/prayer-wall.php:77
-msgid "By %s"
-msgstr "Von %s"
+#: templates/blocks/user-prayer-history.php:207
+msgid "Save Changes"
+msgstr "Änderungen speichern"

@@ -64,6 +64,16 @@ $statusLabels = array(
 	'private'  => esc_html__( 'Private',  'intercessor' ),
 );
 
+// Labels for the status form. Approving a request to be kept private makes
+// it private; approving a private one publishes it (1.2.0).
+$keepPrivate         = ! $request->is_private_status() && ! $request->is_public();
+$statusOptionLabels  = $statusLabels;
+if ( $keepPrivate ) {
+	$statusOptionLabels['approved'] = esc_html__( 'Approved (stays private)', 'intercessor' );
+} elseif ( $request->is_private_status() ) {
+	$statusOptionLabels['approved'] = esc_html__( 'Approved (make public)', 'intercessor' );
+}
+
 $backUrl = admin_url( 'admin.php?page=intercessor-requests' );
 ?>
 <div class="wrap intercessor-detail">
@@ -146,6 +156,10 @@ $backUrl = admin_url( 'admin.php?page=intercessor-requests' );
 							<span class="intercessor-status <?php echo esc_attr( $request->status ); ?>">
 								<?php echo esc_html( $statusLabels[ $request->status ] ?? ucfirst( $request->status ) ); ?>
 							</span>
+							<?php if ( $keepPrivate ) : ?>
+								<span class="intercessor-status private"><?php esc_html_e( 'Keep private', 'intercessor' ); ?></span>
+								<p class="description"><?php esc_html_e( 'The requester asked to keep this request private. Approving it makes it private: only the prayer team will see it.', 'intercessor' ); ?></p>
+							<?php endif; ?>
 						</td>
 					</tr>
 					<tr>
@@ -158,11 +172,11 @@ $backUrl = admin_url( 'admin.php?page=intercessor-requests' );
 					</tr>
 					<tr>
 						<th><?php esc_html_e( 'Submitted', 'intercessor' ); ?></th>
-						<td><?php echo esc_html( mysql2date( $dateFormat, $request->date_created ) ); ?></td>
+						<td><?php echo esc_html( \Intercessor\Util\Local_Time::format( $dateFormat, $request->date_created ) ); ?></td>
 					</tr>
 					<tr>
 						<th><?php esc_html_e( 'Last Updated', 'intercessor' ); ?></th>
-						<td><?php echo esc_html( mysql2date( $dateFormat, $request->date_modified ) ); ?></td>
+						<td><?php echo esc_html( \Intercessor\Util\Local_Time::format( $dateFormat, $request->date_modified ) ); ?></td>
 					</tr>
 				</table>
 
@@ -172,16 +186,15 @@ $backUrl = admin_url( 'admin.php?page=intercessor-requests' );
 						<tr>
 							<th><?php esc_html_e( 'Name', 'intercessor' ); ?></th>
 							<td>
+								<?php echo esc_html( $requester->get_display_name() ); ?>
 								<?php if ( $request->is_anonymous() ) :
-									// Show display name if user can 'manage_prayer_settings'.
-									// Otherwise, show "[Anonymous]" for privacy.
-									if ( current_user_can( 'manage_prayer_settings' ) ) { ?>
-										<em><?php echo esc_html( $requester->get_display_name() ); ?></em>
-									<?php }	else {	?>
-									<em><?php esc_html_e( '[Anonymous]', 'intercessor' ); ?></em>
-								<?php } ?>
-								<?php else : ?>
-									<?php echo esc_html( $requester->get_display_name() ); ?>
+									// Anonymity hides the name from the public and the prayer
+									// team, not from moderators (only edit_prayers reaches this
+									// screen), who also see the email below. Shown to every
+									// moderator alike since 1.2.0; the list still says
+									// "[Anonymous]" for discretion on shared screens.
+									?>
+									<span class="intercessor-status archived"><?php esc_html_e( 'Anonymous to the public and prayer team', 'intercessor' ); ?></span>
 								<?php endif; ?>
 							</td>
 						</tr>
@@ -201,6 +214,52 @@ $backUrl = admin_url( 'admin.php?page=intercessor-requests' );
 							</tr>
 						<?php endif; ?>
 					</table>
+				<?php endif; ?>
+
+				<?php // ── Receipt code (1.2.0) ─────────────────────────────── ?>
+				<h3><?php esc_html_e( 'Receipt Code', 'intercessor' ); ?></h3>
+				<?php
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+				$receipt_result = isset( $_GET['receipt_result'] ) ? sanitize_key( wp_unslash( $_GET['receipt_result'] ) ) : '';
+				$receipt_notices = array(
+					'revoked' => array( 'success', __( 'The receipt code was revoked. It no longer works.', 'intercessor' ) ),
+					'sent'    => array( 'success', __( 'A new receipt code was emailed to the requester. The previous code no longer works.', 'intercessor' ) ),
+					'failed'  => array( 'error', __( 'That did not work. Please try again.', 'intercessor' ) ),
+				);
+				if ( isset( $receipt_notices[ $receipt_result ] ) ) :
+					?>
+					<div class="notice notice-<?php echo esc_attr( $receipt_notices[ $receipt_result ][0] ); ?> inline"><p><?php echo esc_html( $receipt_notices[ $receipt_result ][1] ); ?></p></div>
+				<?php endif; ?>
+				<p>
+					<?php
+					if ( \Intercessor\Util\Receipt_Code::has_code( $request ) ) {
+						esc_html_e( 'This request has a receipt code. Whoever holds it can view, edit or withdraw the request. Codes are stored hashed and cannot be shown.', 'intercessor' );
+					} else {
+						esc_html_e( 'This request has no receipt code.', 'intercessor' );
+					}
+					?>
+				</p>
+				<?php if ( current_user_can( 'edit_prayers' ) ) : ?>
+					<div class="intercessor-receipt-actions" style="display:flex;gap:8px;flex-wrap:wrap;">
+						<?php if ( \Intercessor\Util\Receipt_Code::has_code( $request ) ) : ?>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
+							      onsubmit="return confirm( '<?php echo esc_js( __( 'Revoke this receipt code? The requester will no longer be able to manage the request with it.', 'intercessor' ) ); ?>' );">
+								<input type="hidden" name="action" value="intercessor_revoke_receipt">
+								<input type="hidden" name="request_id" value="<?php echo absint( $requestId ); ?>">
+								<?php wp_nonce_field( 'intercessor_revoke_receipt' ); ?>
+								<button type="submit" class="button"><?php esc_html_e( 'Revoke code', 'intercessor' ); ?></button>
+							</form>
+						<?php endif; ?>
+						<?php if ( $requester && $requester->email !== '' ) : ?>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+								<input type="hidden" name="action" value="intercessor_send_new_receipt">
+								<input type="hidden" name="request_id" value="<?php echo absint( $requestId ); ?>">
+								<?php wp_nonce_field( 'intercessor_send_new_receipt' ); ?>
+								<button type="submit" class="button"><?php esc_html_e( 'Send new code to requester', 'intercessor' ); ?></button>
+							</form>
+						<?php endif; ?>
+					</div>
+					<p class="description"><?php esc_html_e( 'A new code replaces the old one and is emailed only to the requester; it is never shown here.', 'intercessor' ); ?></p>
 				<?php endif; ?>
 
 				<h3><?php esc_html_e( 'Prayer Content', 'intercessor' ); ?></h3>
@@ -253,6 +312,86 @@ $backUrl = admin_url( 'admin.php?page=intercessor-requests' );
 				</button>
 			</div>
 
+			<?php // ── Answered prayer box (1.2.0) ────────────────────── ?>
+			<div class="intercessor-box" id="intercessor-answered">
+				<h2 class="intercessor-box__title">
+					<span class="ipr-icon ipr-icon-checkmark ipr-icon-inline" aria-hidden="true"></span>
+					<?php esc_html_e( 'Answered Prayer', 'intercessor' ); ?>
+				</h2>
+
+				<?php
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+				$answered_result  = isset( $_GET['answered_result'] ) ? sanitize_key( wp_unslash( $_GET['answered_result'] ) ) : '';
+				$answered_notices = array(
+					'saved'    => array( 'success', __( 'Answered prayer saved.', 'intercessor' ) ),
+					'approved' => array( 'success', __( 'Praise report approved. It is now shown with the request.', 'intercessor' ) ),
+					'rejected' => array( 'success', __( 'Praise report rejected and removed.', 'intercessor' ) ),
+					'failed'   => array( 'error', __( 'That did not work. Please try again.', 'intercessor' ) ),
+				);
+				if ( isset( $answered_notices[ $answered_result ] ) ) :
+					?>
+					<div class="notice notice-<?php echo esc_attr( $answered_notices[ $answered_result ][0] ); ?> inline"><p><?php echo esc_html( $answered_notices[ $answered_result ][1] ); ?></p></div>
+				<?php endif; ?>
+
+				<p>
+					<?php
+					if ( $request->is_answered() ) {
+						printf(
+							/* translators: %s: date the request was marked answered */
+							esc_html__( 'Marked as answered on %s.', 'intercessor' ),
+							esc_html( wp_date( (string) get_option( 'date_format' ), $request->answered_at ) )
+						);
+					} else {
+						esc_html_e( 'Not marked as answered. The requester can mark it from Prayer History or with their receipt code.', 'intercessor' );
+					}
+					?>
+				</p>
+
+				<?php if ( $request->has_pending_praise() && current_user_can( 'edit_prayers' ) ) : ?>
+					<div class="intercessor-praise-review">
+						<h3><?php esc_html_e( 'Praise report awaiting review', 'intercessor' ); ?></h3>
+						<div class="intercessor-request-body"><?php echo wp_kses_post( wpautop( esc_html( $request->praise_report ) ) ); ?></div>
+						<?php if ( current_user_can( 'edit_prayers' ) ) : ?>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:flex;gap:8px;flex-wrap:wrap;">
+								<input type="hidden" name="action" value="intercessor_moderate_praise">
+								<input type="hidden" name="request_id" value="<?php echo absint( $requestId ); ?>">
+								<?php wp_nonce_field( 'intercessor_moderate_praise' ); ?>
+								<button type="submit" name="decision" value="approve" class="button button-primary"><?php esc_html_e( 'Approve praise report', 'intercessor' ); ?></button>
+								<button type="submit" name="decision" value="reject" class="button"
+								        onclick="return confirm( '<?php echo esc_js( __( 'Reject this praise report? Its text will be removed.', 'intercessor' ) ); ?>' );"><?php esc_html_e( 'Reject', 'intercessor' ); ?></button>
+							</form>
+						<?php endif; ?>
+					</div>
+				<?php endif; ?>
+
+				<?php if ( current_user_can( 'edit_prayers' ) ) : ?>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<input type="hidden" name="action" value="intercessor_answered_prayer">
+						<input type="hidden" name="request_id" value="<?php echo absint( $requestId ); ?>">
+						<?php wp_nonce_field( 'intercessor_answered_prayer' ); ?>
+
+						<p>
+							<label>
+								<input type="checkbox" name="answered" value="1" <?php checked( $request->is_answered() ); ?>>
+								<?php esc_html_e( 'This prayer request has been answered', 'intercessor' ); ?>
+							</label>
+						</p>
+						<p>
+							<label for="intercessor-praise-report"><strong><?php esc_html_e( 'Praise Report', 'intercessor' ); ?></strong></label>
+							<textarea name="praise_report" id="intercessor-praise-report" rows="4" class="large-text" maxlength="<?php echo absint( \Intercessor\Util\Answered_Prayer::MAX_LENGTH ); ?>"><?php echo esc_textarea( $request->praise_report ); ?></textarea>
+						</p>
+						<p class="description">
+							<?php esc_html_e( 'Shown on the Prayer Wall with the request once it is answered. A report you save here is approved at once; one written by the requester waits for review. Leave empty to remove it.', 'intercessor' ); ?>
+						</p>
+
+						<?php submit_button( __( 'Save', 'intercessor' ), 'secondary', 'submit', false ); ?>
+					</form>
+				<?php elseif ( $request->published_praise() !== '' ) : ?>
+					<h3><?php esc_html_e( 'Praise Report', 'intercessor' ); ?></h3>
+					<div class="intercessor-request-body"><?php echo wp_kses_post( wpautop( esc_html( $request->published_praise() ) ) ); ?></div>
+				<?php endif; ?>
+			</div>
+
 			<?php // ── Moderation actions box ─────────────────────────── ?>
 			<div class="intercessor-box">
 				<h2 class="intercessor-box__title">
@@ -272,7 +411,7 @@ $backUrl = admin_url( 'admin.php?page=intercessor-requests' );
 							</th>
 							<td>
 								<select name="new_status" id="new_status">
-									<?php foreach ( $statusLabels as $value => $label ) : ?>
+									<?php foreach ( $statusOptionLabels as $value => $label ) : ?>
 										<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $request->status, $value ); ?>>
 											<?php echo esc_html( $label ); ?>
 										</option>
@@ -324,7 +463,7 @@ $backUrl = admin_url( 'admin.php?page=intercessor-requests' );
 								<div class="intercessor-note__meta">
 									<span class="intercessor-note__author"><?php echo esc_html( $authorName ); ?></span>
 									<span class="intercessor-note__date">
-										<?php echo esc_html( mysql2date( $dateFormat, $note->date_created ) ); ?>
+										<?php echo esc_html( \Intercessor\Util\Local_Time::format( $dateFormat, $note->date_created ) ); ?>
 									</span>
 									<?php if ( $note->is_private() ) : ?>
 										<span class="intercessor-note__badge intercessor-note__badge--private">

@@ -108,6 +108,10 @@ final class Admin_Loader {
 
 		// Admin add request form.
 		add_action( 'admin_post_intercessor_admin_add_request',     array( Admin_Add_Request_Handler::class, 'handle' ) );
+
+		// Receipt codes: revoke, send a new one, create the management page (1.2.0).
+		Receipt_Admin_Handler::register();
+		Answered_Admin_Handler::register();
 		
 		// Export handlers.
 		( new Tools_Admin_Page() )->register();
@@ -573,6 +577,11 @@ final class Admin_Loader {
 
 		do_action( 'intercessor_email_confirmed', $user_id );
 
+		// Accounts created through the prayer form have a random password
+		// nobody knows (1.2.0). Send WordPress's standard "set your password"
+		// email so the person can log in; it goes to the account's own address.
+		wp_send_new_user_notifications( $user_id, 'user' );
+
 		wp_safe_redirect( add_query_arg( 'reg_confirmed', '1', $redirect ) );
 		exit;
 	}
@@ -644,6 +653,9 @@ final class Admin_Loader {
 
 		// Always delete requester notes regardless of the delete_prayers flag.
 		( new \Intercessor\Database\Query\Requester_Note_Query() )->delete_all_for_requester( $requester_id );
+
+		// Consent records go with the requester (1.2.0).
+		( new \Intercessor\Database\Query\Requester_Meta_Query() )->delete_all_for_requester( $requester_id );
 
 		// Clean up any pending registration meta on the linked WP user.
 		if ( $requester->wp_user_id > 0 ) {

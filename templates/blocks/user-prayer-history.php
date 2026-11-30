@@ -67,8 +67,10 @@ $status_label = static function ( string $status ): string {
 
 			<?php foreach ( $items as $item ) :
 				$prayed_total = $countQuery->get_total_for_request( $item->id );
+				$can_answer   = 'rejected' !== $item->status;
+				$praise_label = \Intercessor\Util\Answered_Prayer::praise_status_label( $item );
 				$item_date    = $item->date_created
-					? mysql2date( $dateFormat, $item->date_created )
+					? \Intercessor\Util\Local_Time::format( $dateFormat, $item->date_created )
 					: '';
 			?>
 
@@ -84,6 +86,9 @@ $status_label = static function ( string $status ): string {
 						</p>
 						<span class="ipr-status-badge intercessor-status-<?php echo esc_attr( $item->status ); ?>">
 							<?php echo esc_html( $status_label( $item->status ) ); ?>
+						</span>
+						<span class="ipr-answered-badge intercessor-answered-badge"<?php echo $item->is_answered() ? '' : ' hidden'; ?>>
+							<?php esc_html_e( 'Answered', 'intercessor' ); ?>
 						</span>
 					</div>
 
@@ -113,6 +118,51 @@ $status_label = static function ( string $status ): string {
 					<p class="ipr-row-content intercessor-user-history__excerpt">
 						<?php echo esc_html( wp_trim_words( $item->content, 25, '…' ) ); ?>
 					</p>
+
+					<?php // ── Praise report (1.2.0) ──────────────────────────── ?>
+					<div class="ipr-praise intercessor-user-history__praise"<?php echo ( $item->is_answered() && '' !== $item->praise_report ) ? '' : ' hidden'; ?>>
+						<p class="intercessor-user-history__praise-title"><?php esc_html_e( 'Your praise report', 'intercessor' ); ?></p>
+						<p class="ipr-praise-text intercessor-user-history__praise-text"><?php echo esc_html( $item->praise_report ); ?></p>
+						<p class="ipr-praise-status intercessor-user-history__praise-status"><?php echo esc_html( $praise_label ); ?></p>
+					</div>
+
+					<?php if ( $can_answer ) : ?>
+					<?php // ── Answered form (hidden until opened) ────────────── ?>
+					<div class="ipr-answer-panel intercessor-user-history__edit-form" hidden>
+						<form class="ipr-answer-form">
+							<input type="hidden" name="request_id" value="<?php echo absint( $item->id ); ?>" />
+							<input type="hidden" name="answered" value="1" />
+
+							<div class="intercessor-user-history__edit-field">
+								<label for="ipr-praise-<?php echo absint( $item->id ); ?>">
+									<?php esc_html_e( 'Praise report (optional)', 'intercessor' ); ?>
+								</label>
+								<textarea
+									id="ipr-praise-<?php echo absint( $item->id ); ?>"
+									name="praise_report"
+									class="intercessor-input"
+									rows="4"
+									maxlength="<?php echo absint( \Intercessor\Util\Answered_Prayer::MAX_LENGTH ); ?>"
+								><?php echo esc_textarea( $item->praise_report ); ?></textarea>
+							</div>
+
+							<p class="intercessor-user-history__edit-notice">
+								<?php esc_html_e( 'Tell others how God answered your prayer. Your praise report is shown with your request once it has been reviewed.', 'intercessor' ); ?>
+							</p>
+
+							<p class="ipr-form-msg" role="status" aria-live="polite"></p>
+
+							<div class="intercessor-user-history__edit-actions">
+								<button type="submit" class="wp-element-button intercessor-submit">
+									<?php esc_html_e( 'Save', 'intercessor' ); ?>
+								</button>
+								<button type="button" class="intercessor-user-history__action-btn" data-ipr-action="unanswer"<?php echo $item->is_answered() ? '' : ' hidden'; ?>>
+									<?php esc_html_e( 'Not answered yet', 'intercessor' ); ?>
+								</button>
+							</div>
+						</form>
+					</div>
+					<?php endif; ?>
 
 					<?php // ── Inline edit form (hidden until Edit is clicked) ── ?>
 					<div class="ipr-edit-form intercessor-user-history__edit-form" hidden>
@@ -168,6 +218,19 @@ $status_label = static function ( string $status ): string {
 						>
 							<?php esc_html_e( 'Edit', 'intercessor' ); ?>
 						</button>
+						<?php if ( $can_answer ) : ?>
+						<button
+							type="button"
+							class="intercessor-user-history__action-btn intercessor-user-history__action-btn--answer"
+							data-ipr-action="answer"
+						>
+							<?php
+							echo $item->is_answered()
+								? esc_html__( 'Praise report', 'intercessor' )
+								: esc_html__( 'Mark as answered', 'intercessor' );
+							?>
+						</button>
+						<?php endif; ?>
 						<button
 							type="button"
 							class="intercessor-user-history__action-btn intercessor-user-history__action-btn--delete"

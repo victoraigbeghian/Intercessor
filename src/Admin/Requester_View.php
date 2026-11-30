@@ -328,7 +328,7 @@ final class Requester_View {
 		<?php endif; ?>
 		<?php if ( $reg_confirmed ) : ?>
 			<div class="notice notice-success is-dismissible"><p>
-				<?php esc_html_e( 'Account confirmed manually.', 'intercessor' ); ?>
+				<?php esc_html_e( 'Account confirmed manually. The user has been emailed a link to set their password.', 'intercessor' ); ?>
 			</p></div>
 		<?php endif; ?>
 		<?php if ( $reg_error === 'already_confirmed' ) : ?>
@@ -449,11 +449,11 @@ final class Requester_View {
 					<?php endif; ?>
 					<tr>
 						<th><?php esc_html_e( 'Registered', 'intercessor' ); ?></th>
-						<td><?php echo esc_html( mysql2date( $date_fmt, $r->date_created ) ); ?></td>
+						<td><?php echo esc_html( \Intercessor\Util\Local_Time::format( $date_fmt, $r->date_created ) ); ?></td>
 					</tr>
 					<tr>
 						<th><?php esc_html_e( 'Last Updated', 'intercessor' ); ?></th>
-						<td><?php echo esc_html( mysql2date( $date_fmt, $r->date_modified ) ); ?></td>
+						<td><?php echo esc_html( \Intercessor\Util\Local_Time::format( $date_fmt, $r->date_modified ) ); ?></td>
 					</tr>
 				</table>
 			</div>
@@ -488,6 +488,49 @@ final class Requester_View {
 						<?php esc_html_e( 'View All Prayer Requests', 'intercessor' ); ?>
 					</a>
 				</p>
+			</div>
+
+			<?php // ── Consent records (1.2.0) ───────────────────────────── ?>
+			<?php $consents = \Intercessor\Util\Consent::history( (int) $r->id ); ?>
+			<div class="intercessor-box intercessor-requester-consents">
+				<h2 class="intercessor-box__title">
+					<span class="ipr-icon ipr-icon-checkmark ipr-icon-inline" aria-hidden="true"></span>
+					<?php esc_html_e( 'Consent Records', 'intercessor' ); ?>
+				</h2>
+
+				<?php if ( empty( $consents ) ) : ?>
+					<p class="description" style="padding: 0 1.125rem 1rem;">
+						<?php esc_html_e( 'No consent records. Requests submitted before version 1.2.0, or entered by staff, have none.', 'intercessor' ); ?>
+					</p>
+				<?php else : ?>
+					<table class="widefat striped intercessor-consent-table">
+						<thead>
+							<tr>
+								<th scope="col"><?php esc_html_e( 'Date', 'intercessor' ); ?></th>
+								<th scope="col"><?php esc_html_e( 'Type', 'intercessor' ); ?></th>
+								<th scope="col"><?php esc_html_e( 'Wording Shown', 'intercessor' ); ?></th>
+								<th scope="col"><?php esc_html_e( 'Request', 'intercessor' ); ?></th>
+								<th scope="col"><?php esc_html_e( 'Via', 'intercessor' ); ?></th>
+							</tr>
+						</thead>
+						<tbody>
+							<?php foreach ( $consents as $consent ) : ?>
+								<tr>
+									<td><?php echo esc_html( \Intercessor\Util\Local_Time::format( $date_fmt, (string) $consent['date'] ) ); ?></td>
+									<td><?php echo esc_html( \Intercessor\Util\Consent::type_label( (string) $consent['type'] ) ); ?></td>
+									<td>
+										<?php echo esc_html( (string) $consent['text'] ); ?>
+										<?php if ( $consent['url'] !== '' ) : ?>
+											<br><a href="<?php echo esc_url( (string) $consent['url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( (string) $consent['url'] ); ?></a>
+										<?php endif; ?>
+									</td>
+									<td><?php echo $consent['prayer_request_id'] > 0 ? esc_html( '#' . $consent['prayer_request_id'] ) : '&mdash;'; ?></td>
+									<td><?php echo esc_html( (string) $consent['source'] ); ?></td>
+								</tr>
+							<?php endforeach; ?>
+						</tbody>
+					</table>
+				<?php endif; ?>
 			</div>
 
 		</div>
@@ -581,7 +624,7 @@ final class Requester_View {
 									</span>
 								</td>
 								<td><?php echo absint( $prayed_total ); ?></td>
-								<td><?php echo esc_html( mysql2date( $date_fmt, $prayer->date_created ) ); ?></td>
+								<td><?php echo esc_html( \Intercessor\Util\Local_Time::format( $date_fmt, $prayer->date_created ) ); ?></td>
 								<td>
 									<a href="<?php echo esc_url( $detail_url ); ?>" class="button button-small">
 										<?php esc_html_e( 'View', 'intercessor' ); ?>
@@ -699,7 +742,7 @@ final class Requester_View {
 										<div class="intercessor-timeline-meta">
 											<?php if ( $entry->date_created ) : ?>
 												<time datetime="<?php echo esc_attr( $entry->date_created ); ?>">
-													<?php echo esc_html( mysql2date( $date_fmt, $entry->date_created ) ); ?>
+													<?php echo esc_html( \Intercessor\Util\Local_Time::format( $date_fmt, $entry->date_created ) ); ?>
 												</time>
 											<?php endif; ?>
 											<?php if ( $actor ) : ?>
@@ -802,7 +845,7 @@ final class Requester_View {
 							<div class="intercessor-note__meta">
 								<span class="intercessor-note__author"><?php echo esc_html( $author_name ); ?></span>
 								<span class="intercessor-note__date">
-									<?php echo esc_html( mysql2date( $date_fmt, $note->date_created ) ); ?>
+									<?php echo esc_html( \Intercessor\Util\Local_Time::format( $date_fmt, $note->date_created ) ); ?>
 								</span>
 								<span class="intercessor-note__badge <?php echo $note->is_private() ? 'intercessor-note__badge--private' : 'intercessor-note__badge--shared'; ?>">
 									<?php echo $note->is_private() ? esc_html__( 'Private', 'intercessor' ) : esc_html__( 'General', 'intercessor' ); ?>
@@ -847,7 +890,7 @@ final class Requester_View {
 							name="note_content"
 							id="rn_content_<?php echo absint( $r->id ); ?>"
 							rows="4"
-							placeholder="<?php esc_attr_e( 'Write an internal note about this requester\xe2\x80\xa6', 'intercessor' ); ?>"
+							placeholder="<?php esc_attr_e( 'Write an internal note about this requester…', 'intercessor' ); ?>"
 							class="large-text"
 							required></textarea>
 					</div>
@@ -917,7 +960,7 @@ final class Requester_View {
 								<div class="intercessor-note__meta">
 									<span class="intercessor-note__author"><?php echo esc_html( $pn_name ); ?></span>
 									<span class="intercessor-note__date">
-										<?php echo esc_html( mysql2date( $date_fmt, $pn->date_created ) ); ?>
+										<?php echo esc_html( \Intercessor\Util\Local_Time::format( $date_fmt, $pn->date_created ) ); ?>
 									</span>
 									<span class="intercessor-note__badge <?php echo $pn->is_private() ? 'intercessor-note__badge--private' : 'intercessor-note__badge--shared'; ?>">
 										<?php echo $pn->is_private() ? esc_html__( 'Private', 'intercessor' ) : esc_html__( 'Shared', 'intercessor' ); ?>

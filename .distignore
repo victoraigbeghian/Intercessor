@@ -12,6 +12,7 @@ composer.lock
 phpcs.xml
 phpunit.xml
 phpunit.xml.dist
+phpunit-integration.xml.dist
 .npmrc
 
 # Webpack block source (built output is assets/js/blocks/)
@@ -34,4 +35,8 @@ wiki
 
 # Misc
 *.zip
+vendor
+coverage
+.phpunit.result.cache
+.distignore
 .DS_Store

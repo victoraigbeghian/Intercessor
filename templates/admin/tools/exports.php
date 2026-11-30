@@ -56,6 +56,17 @@ $import_url = admin_url( 'admin.php?page=intercessor-tools&tab=import' );
 			); ?>
 		</p>
 
+		<?php if ( ! \Intercessor\Tools\Abstract_Exporter::can_export_private() ) : ?>
+		<div class="notice notice-info inline">
+			<p>
+				<?php esc_html_e(
+					'Private prayer requests are left out of your exports, and their subjects are hidden in the prayed-counts export. Only users with the export_private_prayers capability (administrators by default) can export them.',
+					'intercessor'
+				); ?>
+			</p>
+		</div>
+		<?php endif; ?>
+
 		<div class="intercessor-export-grid">
 			<?php foreach ( $export_descriptors as $descriptor ) :
 				/** @var \Intercessor\Tools\Abstract_Exporter $exporter */

@@ -29,7 +29,7 @@ Then activate from **Plugins** in the dashboard.
 
 When activated, Intercessor automatically:
 
-- Creates six custom database tables (prefixed with your WordPress table prefix) for prayer requests, requesters, prayer history, prayed counts, and notes.
+- Creates seven custom database tables (prefixed with your WordPress table prefix) for prayer requests, requesters, prayer history, prayed counts, notes and consent records.
 - Registers three custom roles: **Prayer Manager**, **Prayer Warrior**, and **Requester**.
 - Grants the `administrator` role full Intercessor capabilities.
 - Registers three Gutenberg blocks: **Prayer Form**, **Prayer Wall**, and **Prayer History**.

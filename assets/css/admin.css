@@ -57,6 +57,7 @@
 .intercessor-status.rejected { background: #f8d7da; color: #58151c; }
 .intercessor-status.archived { background: #e2e3e5; color: #383d41; }
 .intercessor-status.private  { background: #e8d5f5; color: #5a1e82; }
+.intercessor-status.answered { background: #e6f4ea; color: #1e6b34; }
 
 /* ── Content preview excerpt beneath Subject in list table ── */
 .intercessor-row-excerpt {

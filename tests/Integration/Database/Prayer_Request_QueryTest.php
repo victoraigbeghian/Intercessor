@@ -245,9 +245,10 @@ class Prayer_Request_QueryTest extends WP_UnitTestCase {
 		$id1 = $this->insert_fixture( [ 'status' => 'pending' ] );
 		$id2 = $this->insert_fixture( [ 'status' => 'pending' ] );
 
-		$count = $this->query->bulk_update_status( [ $id1, $id2 ], 'approved' );
+		$updated = $this->query->bulk_update_status( [ $id1, $id2 ], 'approved' );
 
-		$this->assertSame( 2, $count );
+		// Returns the IDs that changed (since 1.1.3), not a count.
+		$this->assertSame( [ $id1, $id2 ], $updated );
 		$this->assertSame( 'approved', $this->query->get_item( $id1 )->status );
 		$this->assertSame( 'approved', $this->query->get_item( $id2 )->status );
 	}
@@ -265,10 +266,10 @@ class Prayer_Request_QueryTest extends WP_UnitTestCase {
 
 	public function test_bulk_update_status_skips_nonexistent_ids(): void {
 		$id    = $this->insert_fixture( [ 'status' => 'pending' ] );
-		$count = $this->query->bulk_update_status( [ $id, 999999 ], 'approved' );
+		$updated = $this->query->bulk_update_status( [ $id, 999999 ], 'approved' );
 
 		// Only the real ID should be updated.
-		$this->assertSame( 1, $count );
+		$this->assertSame( [ $id ], $updated );
 	}
 
 	// -------------------------------------------------------------------------

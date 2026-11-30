@@ -63,6 +63,7 @@ final class Prayer_History_Block {
 				'nonce'        => wp_create_nonce( 'intercessor_history' ),
 				'updateAction' => 'intercessor_update_own_request',
 				'deleteAction' => 'intercessor_delete_own_request',
+				'answerAction' => 'intercessor_answer_own_request',
 				'i18n'         => array(
 					'edit'          => esc_html__( 'Edit',     'intercessor' ),
 					'cancelEdit'    => esc_html__( 'Cancel',   'intercessor' ),
@@ -72,6 +73,8 @@ final class Prayer_History_Block {
 					'networkError'  => esc_html__( 'Network error. Please try again.', 'intercessor' ),
 					'confirmDelete' => esc_html__( 'Are you sure you want to delete this prayer request? This cannot be undone.', 'intercessor' ),
 					'deleteError'   => esc_html__( 'Could not delete the prayer request.', 'intercessor' ),
+					'markAnswered'  => esc_html__( 'Mark as answered', 'intercessor' ),
+					'praiseReport'  => esc_html__( 'Praise report', 'intercessor' ),
 				),
 			) );
 

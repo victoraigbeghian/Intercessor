@@ -51,6 +51,7 @@ final class Block_Loader {
 			'prayer-form'    => Prayer_Form_Block::class,
 			'prayer-wall'    => Prayer_Wall_Block::class,
 			'prayer-history' => Prayer_History_Block::class,
+			'manage-request' => Manage_Request_Block::class,
 		);
 
 		foreach ( $blocks as $name => $class ) {

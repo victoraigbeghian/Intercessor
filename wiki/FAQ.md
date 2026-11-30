@@ -17,13 +17,16 @@ Yes. All user-facing strings use WordPress i18n functions. Translation files are
 ## Privacy & Security
 
 **What personal data does Intercessor store?**
-Intercessor stores the requester's name, email address, and IP address alongside their prayer request text. If user registration is enabled, a WordPress user account is also created. All data is stored in your WordPress database.
+Intercessor stores the requester's name and email address with their prayer request text and sharing choice, and, since 1.2.0, a consent record of what they agreed to. IP addresses are used for rate limiting and, for "I prayed" clicks, only in a key whose secret changes daily. If user registration is enabled, a WordPress user account is also created. All data is stored in your WordPress database.
+
+**Does it work with the WordPress privacy tools?**
+Yes, since 1.2.0. Tools → Export Personal Data includes the person's requests (all statuses, full text, notes), requester record and consent records; Tools → Erase Personal Data deletes them. Settings → Privacy offers suggested policy text for Intercessor.
 
 **Is the data shared with any external services?**
 Only if you enable Google reCAPTCHA (optional, disabled by default). When enabled, form submissions are verified against Google's reCAPTCHA API. No other data is sent to external services. See the "External Services" section in `readme.txt` for the full disclosure.
 
 **Can I delete all plugin data?**
-Yes. Enable "Delete All Data on Uninstall" under Settings → Data Management, then deactivate and delete the plugin. This removes all six database tables, all plugin options, and all custom roles/capabilities.
+Yes. Enable "Delete All Data on Uninstall" under Settings → Data Management, then deactivate and delete the plugin. This removes all seven database tables, all plugin options, and all custom roles/capabilities.
 
 ## Moderation
 

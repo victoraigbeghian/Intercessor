@@ -6,6 +6,7 @@
 tests/
 ├── bootstrap-unit.php          Unit test bootstrap (WP stubs + autoloader, no DB)
 ├── bootstrap-integration.php   Integration test bootstrap (real WP + DB)
+├── wp-tests-config.php         Test DB settings, read from the environment
 ├── stubs/
 │   └── wordpress-stubs.php     Minimal WP function stubs for unit tests
 ├── Unit/
@@ -34,8 +35,14 @@ tests/
     │   ├── Prayer_History_QueryTest.php  History written by update_status
     │   ├── Prayed_Count_QueryTest.php    record_prayer, get_total, find_by_actor
     │   └── Requester_QueryTest.php       find_or_create deduplication
+    ├── Database/Private_ModerationTest.php  Private requests: pending, approve, publish (1.2.0)
+    ├── Http/
+    │   └── Receipt_RoutesTest.php        /receipt/view, update, withdraw (1.2.0)
     └── Util/
-        └── Rate_LimiterTest.php          is_allowed() against real DB rows
+        ├── Rate_LimiterTest.php          is_allowed() against real DB rows
+        ├── Receipt_CodeTest.php          Issue, verify, lock, revoke (1.2.0)
+        ├── Retention_CleanerTest.php     Expired requests and orphaned requesters (1.2.0)
+        └── Submission_PipelineTest.php   Private starts pending; guest receipt codes (1.2.0)
 ```
 
 ---
@@ -62,47 +69,58 @@ vendor/bin/phpunit --coverage-html coverage/
 
 ## Running the integration tests
 
-Integration tests require a WordPress test environment and a dedicated test database.
+Integration tests run against a real WordPress and a dedicated test database.
+`composer install` brings in the WordPress test library
+(`wp-phpunit/wp-phpunit`), WordPress itself (`roots/wordpress-no-content`) and
+the PHPUnit Polyfills. The suite has its own config file.
 
-### 1. Set up the WordPress test library
-
-```bash
-# Clone wordpress-develop or use the official test scaffold
-svn co https://develop.svn.wordpress.org/trunk/tests/phpunit/includes/ /tmp/wordpress-tests-lib/includes
-```
-
-Or use [wp-cli/scaffold](https://developer.wordpress.org/cli/commands/scaffold/plugin-tests/):
+**The test database is emptied on every run. Never use a real site's database.**
 
 ```bash
-wp scaffold plugin-tests intercessor
-bash bin/install-wp-tests.sh intercessor_tests root '' localhost latest
-```
+composer install
 
-### 2. Configure environment variables
-
-```bash
-export WP_TESTS_DIR=/tmp/wordpress-tests-lib
 export WP_TESTS_DB_NAME=intercessor_tests
 export WP_TESTS_DB_USER=root
-export WP_TESTS_DB_PASS=
-export WP_TESTS_DB_HOST=localhost
+export WP_TESTS_DB_PASSWORD=
+export WP_TESTS_DB_HOST=127.0.0.1
+
+vendor/bin/phpunit -c phpunit-integration.xml.dist
 ```
 
-### 3. Run the integration suite
+To test against another WordPress version, change the versions of
+`wp-phpunit/wp-phpunit` and `roots/wordpress-no-content` in `composer.json`
+(they should match), or point these variables at your own copies:
+`WP_TESTS_DIR` (test library), `WP_CORE_DIR` (WordPress),
+`WP_TESTS_PHPUNIT_POLYFILLS_PATH`. Database settings live in
+`tests/wp-tests-config.php`, read from the variables above.
 
-```bash
-vendor/bin/phpunit --testsuite integration
-```
+The plugin is loaded through `intercessor.php` and its tables are created
+before the first test; each test runs in a transaction that is rolled back.
 
 ---
 
-## Test count summary
+## Continuous integration
 
-| Suite       | Files | Test methods |
-|-------------|-------|-------------|
-| Unit        | 11    | ~110        |
-| Integration | 5     | ~45         |
-| **Total**   | **16**| **~155**    |
+`.github/workflows/tests.yml` runs on pushes to `master` and `release/**` and
+on pull requests:
+
+| Job         | What runs                                   | Matrix                         |
+|-------------|---------------------------------------------|--------------------------------|
+| lint        | `php -l` on every PHP file                  | PHP 8.0 to 8.4                 |
+| unit        | `vendor/bin/phpunit`                        | PHP 8.1 to 8.4                 |
+| integration | `phpunit -c phpunit-integration.xml.dist`   | WP 6.3 + PHP 8.0, WP 7.1 + PHP 8.3 (MySQL 8.0) |
+
+The integration rows are the oldest supported WordPress and PHP (plugin
+header) and the current WordPress.
+
+---
+
+## Test count summary (1.2.0)
+
+| Suite       | Test methods |
+|-------------|--------------|
+| Unit        | 193          |
+| Integration | 83           |
 
 ---
 

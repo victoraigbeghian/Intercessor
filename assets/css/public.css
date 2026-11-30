@@ -72,11 +72,33 @@
     cursor: pointer;
 }
 
-.intercessor-prayer-form .intercessor-field--private .intercessor-field-hint {
-    margin: 0.35rem 0 0;
-    font-size: 0.85em;
-    color: #666;
-    padding-left: 1.5rem;
+/* Sharing choice (1.2.0) */
+.intercessor-prayer-form .intercessor-field--share {
+    border: 0;
+    margin: 0 0 1rem;
+    padding: 0;
+    min-width: 0;
+}
+
+.intercessor-prayer-form .intercessor-field--share legend {
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+    padding: 0;
+}
+
+.intercessor-prayer-form .intercessor-share-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 400;
+    cursor: pointer;
+    margin-bottom: 0.25rem;
+}
+
+.intercessor-prayer-form .intercessor-field--share-select label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.35rem;
 }
 
 .intercessor-prayer-form .intercessor-submit {
@@ -998,4 +1020,199 @@
     .intercessor-user-history__meta {
         gap: 0.65rem;
     }
+}
+
+/* ── Receipt code (1.2.0) ── */
+.intercessor-receipt {
+    margin: 0 0 1rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid #c5d9f5;
+    border-radius: 6px;
+    background: #f0f6ff;
+}
+
+.intercessor-receipt__title {
+    margin: 0 0 0.5rem;
+    font-weight: 600;
+}
+
+.intercessor-receipt__row {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.intercessor-receipt__code {
+    flex: 1;
+    min-width: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.95rem;
+    padding: 0.45rem 0.6rem;
+    border: 1px solid #c5d9f5;
+    border-radius: 4px;
+    background: #fff;
+}
+
+.intercessor-receipt__copy,
+.intercessor-button {
+    padding: 0.45rem 0.9rem;
+    border: 1px solid #c5d9f5;
+    border-radius: 5px;
+    background: #fff;
+    color: #2271b1;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.intercessor-receipt__help {
+    margin: 0.5rem 0 0.25rem;
+    font-size: 0.88rem;
+    color: #444;
+}
+
+/* ── Manage My Request block (1.2.0) ── */
+.intercessor-manage-request .intercessor-field {
+    margin-bottom: 1rem;
+}
+
+.intercessor-manage-request label {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-weight: 600;
+}
+
+.intercessor-manage-request input[type="text"],
+.intercessor-manage-request textarea {
+    width: 100%;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font: inherit;
+    box-sizing: border-box;
+}
+
+.intercessor-manage-request input:focus,
+.intercessor-manage-request textarea:focus {
+    outline: none;
+    border-color: #2271b1;
+    box-shadow: 0 0 0 2px rgba(34, 113, 177, 0.25);
+}
+
+.intercessor-manage-request .intercessor-submit {
+    cursor: pointer;
+}
+
+.intercessor-manage-request .intercessor-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.intercessor-manage-request__card {
+    padding: 1rem 1.25rem;
+    border: 1px solid #e2e4e7;
+    border-radius: 8px;
+}
+
+.intercessor-manage-request__subject {
+    margin: 0 0 0.75rem;
+}
+
+.intercessor-manage-request__meta {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 1rem;
+    margin: 0 0 0.75rem;
+    font-size: 0.92rem;
+}
+
+.intercessor-manage-request__meta dt {
+    color: #555;
+}
+
+.intercessor-manage-request__meta dd {
+    margin: 0;
+}
+
+.intercessor-manage-request__content {
+    white-space: pre-wrap;
+}
+
+.intercessor-manage-request__note {
+    font-size: 0.88rem;
+    color: #555;
+}
+
+.intercessor-manage-request__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.intercessor-button--danger {
+    border-color: #fecaca;
+    background: #fff5f5;
+    color: #b32d2e;
+}
+
+.intercessor-link-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #2271b1;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* ── Answered prayer and praise report (1.2.0) ─────────────────────────── */
+.intercessor-answered-badge {
+    display: inline-block;
+    margin-left: 0.5rem;
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    background: #e6f4ea;
+    color: #1e6b34;
+    font-size: 0.75rem;
+    font-weight: 600;
+    vertical-align: middle;
+    letter-spacing: 0.02em;
+}
+
+.intercessor-answered-badge[hidden] {
+    display: none;
+}
+
+.intercessor-answered,
+.intercessor-user-history__praise,
+.intercessor-manage-request__praise {
+    margin: 0.75rem 0;
+    padding: 0.75rem 1rem;
+    border-left: 4px solid #2e8b57;
+    background: #f3faf5;
+    border-radius: 0 4px 4px 0;
+}
+
+.intercessor-answered p:last-child,
+.intercessor-user-history__praise p:last-child,
+.intercessor-manage-request__praise p:last-child {
+    margin-bottom: 0;
+}
+
+.intercessor-answered__title,
+.intercessor-user-history__praise-title,
+.intercessor-manage-request__praise-title {
+    margin: 0 0 0.35rem;
+    font-weight: 600;
+}
+
+.intercessor-user-history__praise-text,
+.intercessor-manage-request__praise-text {
+    white-space: pre-line;
+}
+
+.intercessor-user-history__praise-status {
+    font-size: 0.85em;
+    color: #666;
 }

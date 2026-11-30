@@ -155,18 +155,19 @@ final class Prayer_Request_Query extends Query {
 	/**
 	 * Build the after/before datetime strings for a named calendar period.
 	 *
-	 * Delegates to Date::period_boundaries() so that the single canonical
+	 * Delegates to Date::period_boundaries_utc() so that the single canonical
 	 * implementation is used everywhere (Date.php, Prayer_Request_Stats,
 	 * and here), including its half-open interval convention:
 	 * $after is inclusive, $before is the start of the next period (exclusive).
 	 *
 	 * @since  1.0.2
 	 * @since  1.0.1 Delegates to Date::period_boundaries() — no longer duplicates logic.
+	 * @since  1.1.3 Returns UTC boundaries, matching the stored UTC column.
 	 * @param  string $period One of 'today', 'week', 'month', or 'year'.
-	 * @return array{0: string, 1: string} [ $after, $before ] as 'Y-m-d H:i:s' strings.
+	 * @return array{0: string, 1: string} [ $after, $before ] as 'Y-m-d H:i:s' strings in UTC.
 	 */
 	private function build_date_range( string $period ): array {
-		return \Intercessor\Database\Queries\Date::period_boundaries( $period );
+		return \Intercessor\Database\Queries\Date::period_boundaries_utc( $period );
 	}
 	/**
 	 * Retrieve approved, publicly visible prayer requests.
@@ -235,7 +236,24 @@ final class Prayer_Request_Query extends Query {
 			return false;
 		}
 
-		$updated = $this->update_item( $id, array( 'status' => $newStatus ) );
+		$newStatus = self::resolve_status( $item, $newStatus );
+		$fields    = array( 'status' => $newStatus );
+
+		// is_public = 0 records that the request is to be kept private. A
+		// private request is submitted as pending with is_public = 0 (1.2.0),
+		// and the flag must survive moderation so approval can make it
+		// private (resolve_status()). So:
+		//  - moving to private always clears it;
+		//  - only a moderator's explicit move from private to approved sets
+		//    it again, which publishes the request;
+		//  - every other move (pending, rejected, archived) leaves it as is.
+		if ( 'private' === $newStatus ) {
+			$fields['is_public'] = 0;
+		} elseif ( 'approved' === $newStatus && 'private' === $item->status ) {
+			$fields['is_public'] = 1;
+		}
+
+		$updated = $this->update_item( $id, $fields );
 
 		if ( $updated ) {
 			$historyQuery = new Prayer_History_Query();
@@ -254,6 +272,28 @@ final class Prayer_Request_Query extends Query {
 	}
 
 	/**
+	 * The status a requested status change really produces.
+	 *
+	 * Approving a request that is to be kept private (is_public = 0) makes
+	 * it private, not approved: a requester's wish for privacy is honoured
+	 * by every approval path (single, bulk, REST, auto-approve). Moving a
+	 * request that is already private to approved is a moderator's
+	 * deliberate choice to publish it and is left alone.
+	 *
+	 * @since  1.2.0
+	 * @param  Prayer_Request $item      Request as it is now.
+	 * @param  string         $requested Status asked for.
+	 * @return string                    Status to store.
+	 */
+	public static function resolve_status( Prayer_Request $item, string $requested ): string {
+		if ( 'approved' === $requested && ! $item->is_private_status() && ! $item->is_public() ) {
+			return 'private';
+		}
+
+		return $requested;
+	}
+
+	/**
 	 * Update the status of multiple prayer requests in a single operation.
 	 *
 	 * Iterates the supplied IDs and calls update_status() for each one, which
@@ -263,6 +303,11 @@ final class Prayer_Request_Query extends Query {
 	 * @since  1.0.0
 	 * @since  1.1.2 Returns the IDs that were actually updated instead of a
 	 *               bare count, so callers can notify only affected requesters.
+	 * @since  1.1.3 Actually skips requests already in the target status.
+	 *               update_status() reports success for a no-op write, so
+	 *               the current status is compared here before calling it.
+	 * @since  1.1.3 Also toggles is_public on moves into and out of 'private',
+	 *               so the visibility flag never contradicts the status.
 	 * @param  int[]  $ids       Primary keys of the requests to update.
 	 * @param  string $newStatus New status to apply to all selected requests.
 	 * @param  string $note      Optional moderator note recorded in each history entry.
@@ -273,7 +318,28 @@ final class Prayer_Request_Query extends Query {
 
 		foreach ( $ids as $id ) {
 			$id = absint( $id );
-			if ( $id > 0 && $this->update_status( $id, $newStatus, $note ) ) {
+
+			if ( $id === 0 ) {
+				continue;
+			}
+
+			$item = $this->get_item( $id );
+
+			// Skip missing rows and rows that would not change. Without this
+			// check every selected ID is reported as updated, because
+			// update_item() returns true for a write that changes nothing.
+			if ( ! $item || $item->status === self::resolve_status( $item, $newStatus ) ) {
+				continue;
+			}
+
+			// Bulk approve never publishes a private request: a selection can
+			// sweep one in by accident. Publishing is done one request at a
+			// time ("Make public"). (1.2.0)
+			if ( 'approved' === $newStatus && $item->is_private_status() ) {
+				continue;
+			}
+
+			if ( $this->update_status( $id, $newStatus, $note ) ) {
 				$updated_ids[] = $id;
 			}
 		}
@@ -318,6 +384,43 @@ final class Prayer_Request_Query extends Query {
 		}
 
 		return $deleted;
+	}
+
+	/**
+	 * IDs of requests in the given statuses not changed since a cutoff.
+	 *
+	 * Used by the retention cleanup. Age is measured on date_modified, so a
+	 * request that was edited or moderated recently is kept. Direct query
+	 * because BerlinDB's where builder does not support date comparisons.
+	 *
+	 * @since  1.2.0
+	 * @param  string[] $statuses   Statuses to include. Empty returns no IDs.
+	 * @param  string   $cutoff_utc 'Y-m-d H:i:s' in UTC; rows modified before it are returned.
+	 * @param  int      $limit      Maximum number of IDs.
+	 * @return int[]                Request IDs, oldest first.
+	 */
+	public function get_expired_ids( array $statuses, string $cutoff_utc, int $limit ): array {
+		global $wpdb;
+
+		$statuses = array_values( array_filter( array_map( 'sanitize_key', $statuses ) ) );
+
+		if ( empty( $statuses ) || $limit < 1 ) {
+			return array();
+		}
+
+		$placeholders = implode( ', ', array_fill( 0, count( $statuses ), '%s' ) );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT id FROM %i WHERE status IN ( {$placeholders} ) AND date_modified < %s ORDER BY date_modified ASC, id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$this->fq_table_name,
+				...$statuses,
+				...array( $cutoff_utc, $limit )
+			)
+		);
+
+		return array_map( 'intval', (array) $ids );
 	}
 
 }

@@ -44,6 +44,15 @@ defined( 'ABSPATH' ) || exit;
  *                             stats widgets.
  *
  * export_prayer_reports       Export data to CSV from the Tools page.
+ *                             Private requests are left out of the
+ *                             export unless the user also has
+ *                             export_private_prayers.
+ *
+ * export_private_prayers      Include private requests (status 'private'
+ *                             or not public) in CSV exports. Granted to
+ *                             administrators only by default; see the
+ *                             'intercessor_export_private_prayers_roles'
+ *                             filter. (1.2.0)
  *
  * view_prayer_sensitive_data  Reserved for future use: see private/sensitive
  *                             requester data. Currently defined but not checked.
@@ -80,6 +89,9 @@ final class Roles {
 
 	/** @var string Export CSV data from the Tools page. */
 	public const CAP_EXPORT_REPORTS = 'export_prayer_reports';
+
+	/** @var string Include private prayer requests in CSV exports (1.2.0). */
+	public const CAP_EXPORT_PRIVATE = 'export_private_prayers';
 
 	/** @var string Reserved: see private requester data. */
 	public const CAP_VIEW_SENSITIVE = 'view_prayer_sensitive_data';
@@ -194,6 +206,7 @@ final class Roles {
 	 *   manage_prayer_settings     ✓              ✓               —
 	 *   view_prayer_reports        ✓              ✓               —
 	 *   export_prayer_reports      ✓              ✓               —
+	 *   export_private_prayers     ✓              — (filterable)  —
 	 *   view_prayer_sensitive_data ✓              ✓               —
 	 *   read_private_prayers       —              —                ✓
 	 *
@@ -231,6 +244,25 @@ final class Roles {
 
 		// ── prayer_warrior ────────────────────────────────────────────────────
 		$wp_roles->add_cap( self::ROLE_PRAYER_WARRIOR, self::CAP_READ_PRIVATE_PRAYERS );
+
+		// ── export_private_prayers ────────────────────────────────────────────
+		// Exporting private requests writes them to a file that leaves the
+		// site, so it is a separate decision from exporting in general.
+		// Granted here rather than through a role editor because the
+		// Upgrader re-syncs every custom capability on each version change.
+		/**
+		 * Filter which roles may include private prayer requests in CSV exports.
+		 *
+		 * @since 1.2.0
+		 * @param string[] $roles Role slugs. Default array( 'administrator' ).
+		 */
+		$export_private_roles = (array) apply_filters( 'intercessor_export_private_prayers_roles', array( 'administrator' ) );
+
+		foreach ( $export_private_roles as $role ) {
+			if ( is_string( $role ) && $wp_roles->is_role( $role ) ) {
+				$wp_roles->add_cap( $role, self::CAP_EXPORT_PRIVATE );
+			}
+		}
 	}
 
 	/**
@@ -269,6 +301,13 @@ final class Roles {
 			foreach ( $all_caps as $cap ) {
 				$wp_roles->remove_cap( $role, $cap );
 			}
+		}
+
+		// export_private_prayers is granted through a filter that can name
+		// any role, so it is removed from every role. It is only ever granted
+		// by add_caps(), so this cannot remove a site's own assignment.
+		foreach ( array_keys( $wp_roles->roles ) as $role ) {
+			$wp_roles->remove_cap( $role, self::CAP_EXPORT_PRIVATE );
 		}
 	}
 

@@ -17,11 +17,15 @@ use Intercessor\Database\Query\Prayed_Count_Query;
 use Intercessor\Database\Query\Prayer_Request_Query;
 use Intercessor\Database\Query\Requester_Query;
 use Intercessor\Http\Request;
+use Intercessor\Util\Consent;
+use Intercessor\Util\Privacy;
 use Intercessor\Util\Submission_Pipeline;
 use Intercessor\Util\Notifier;
 use Intercessor\Util\Profanity_Filter;
 use Intercessor\Util\Rate_Limiter;
+use Intercessor\Util\Receipt_Code;
 use Intercessor\Util\Recaptcha;
+use Intercessor\Util\Request_Self_Service;
 use Intercessor\Util\Registration_Handler;
 
 /**
@@ -63,6 +67,7 @@ final class Public_Loader {
 
 		add_action( 'wp_ajax_intercessor_update_own_request', array( $this, 'handle_update_own_request' ) );
 		add_action( 'wp_ajax_intercessor_delete_own_request', array( $this, 'handle_delete_own_request' ) );
+		add_action( 'wp_ajax_intercessor_answer_own_request', array( $this, 'handle_answer_own_request' ) );
 	}
 
 	/**
@@ -173,17 +178,17 @@ final class Public_Loader {
 	public function handle_form_submission(): void {
 		$req = Request::capture();
 
-		// 1. Nonce.
+		// Verify nonce.
 		if ( ! $req->verify_nonce( 'intercessor_submit', 'nonce' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Security check failed.', 'intercessor' ) ), 403 );
 		}
 
-		// 2. Login gate.
+		// Verify login gate.
 		if ( Settings::get( 'require_login', false ) && ! is_user_logged_in() ) {
 			wp_send_json_error( array( 'message' => __( 'You must be logged in to submit a prayer request.', 'intercessor' ) ), 401 );
 		}
 
-		// 3. reCAPTCHA (form-specific; REST endpoint has its own auth model).
+		// Verify reCAPTCHA (form-specific; REST endpoint has its own auth model).
 		if ( Recaptcha::is_enabled_for_form() ) {
 			$token = $req->get_string( 'g-recaptcha-response' );
 			if ( ! Recaptcha::verify( $token, $req->get_remote_addr() ) ) {
@@ -191,15 +196,12 @@ final class Public_Loader {
 			}
 		}
 
-		// 4. Read and validate fields.
+		// Read and validate fields.
 		$first_name = $req->get_string( 'first_name' );
 		$last_name  = $req->get_string( 'last_name' );
 		$email      = $req->get_email( 'requester_email' );
 		$subject    = $req->get_string( 'subject' );
 		$content    = $req->get_textarea( 'content' );
-		$anonymous  = (bool) $req->input( 'is_anonymous', false );
-		$is_private = (bool) Settings::get( 'allow_private_requests', false )
-			&& (bool) $req->input( 'is_private', false );
 
 		$errors = array();
 		if ( $first_name === '' )    { $errors[] = __( 'First name is required.', 'intercessor' ); }
@@ -207,12 +209,22 @@ final class Public_Loader {
 		if ( $subject === '' )       { $errors[] = __( 'Subject is required.', 'intercessor' ); }
 		if ( $content === '' )       { $errors[] = __( 'Prayer request content is required.', 'intercessor' ); }
 
+		// Sharing choice and agreements, checked on the server (1.2.0).
+		$consent = Consent::collect( static fn( string $key ) => $req->input( $key, null ), 'form' );
+
+		if ( is_wp_error( $consent ) ) {
+			$errors[] = $consent->get_error_message();
+		}
+
 		if ( ! empty( $errors ) ) {
 			wp_send_json_error( array( 'message' => implode( ' ', $errors ) ), 422 );
 		}
 
-		// 5–7. Rate limit, profanity filter, DB insert, notifications.
-		$result = Submission_Pipeline::run( $email, $first_name, $last_name, $subject, $content, $anonymous, $is_private );
+		[ $anonymous, $is_private ] = Consent::share_flags( $consent['share'] );
+
+		// Rate limit, profanity filter, DB insert, consent records, notifications.
+		$receipt_code = '';
+		$result       = Submission_Pipeline::run( $email, $first_name, $last_name, $subject, $content, $anonymous, $is_private, $receipt_code, $consent['records'] );
 
 		if ( is_wp_error( $result ) ) {
 			$status = (int) ( $result->get_error_data()['status'] ?? 500 );
@@ -221,7 +233,7 @@ final class Public_Loader {
 
 		$new_id = $result;
 
-		// 8. Optional WP account registration (form-specific).
+		// Optional WP account registration (form-specific).
 		$reg_errors = Registration_Handler::maybe_create_account(
 			$email,
 			$first_name,
@@ -232,14 +244,17 @@ final class Public_Loader {
 		$success_message = __( 'Thank you. Your prayer request has been received.', 'intercessor' );
 
 		if ( empty( $reg_errors ) && ! empty( $_POST['create_account'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-			$success_message .= ' ' . __( 'A confirmation email has been sent — please check your inbox to activate your account.', 'intercessor' );
+			$success_message .= ' ' . __( 'We have emailed you a link to confirm your address and choose your password.', 'intercessor' );
 		} elseif ( ! empty( $reg_errors ) ) {
 			$success_message .= ' ' . implode( ' ', $reg_errors );
 		}
 
 		wp_send_json_success( array(
-			'message' => $success_message,
-			'id'      => $new_id,
+			'message'      => $success_message,
+			'id'           => $new_id,
+			// Shown once by prayer-form.js; '' for logged-in submitters.
+			'receipt_code' => $receipt_code,
+			'manage_url'   => Receipt_Code::manage_url(),
 		) );
 	}
 
@@ -277,7 +292,8 @@ final class Public_Loader {
 		$anonymousKey = '';
 
 		if ( $userId === 0 ) {
-			$anonymousKey = wp_hash( $req->get_remote_addr() . '|' . $req->get_user_agent() );
+			// 1.2.0: keyed with a salt that changes daily and is then discarded.
+			$anonymousKey = Privacy::visitor_key( $req->get_remote_addr(), $req->get_user_agent() );
 		}
 
 		$countQuery = new Prayed_Count_Query();
@@ -302,11 +318,14 @@ final class Public_Loader {
 	/**
 	 * AJAX handler: update the subject/content of the current user's own request.
 	 *
-	 * Resets status to 'pending' so the updated request goes through moderation.
-	 * Requires login; ownership is verified against the wp_user_id on the
-	 * requester record.
+	 * Returns the request to 'pending' so the edit goes through moderation,
+	 * except for private requests, which stay private. Requires login;
+	 * ownership is verified against the wp_user_id on the requester record.
 	 *
 	 * @since 1.1.0
+	 * @since 1.1.3 Private requests keep their status, the return to pending
+	 *              is written to the history, and edited text is run through
+	 *              the profanity filter.
 	 */
 	public function handle_update_own_request(): void {
 		if ( ! is_user_logged_in() ) {
@@ -339,26 +358,18 @@ final class Public_Loader {
 			wp_send_json_error( array( 'message' => __( 'You do not have permission to edit this request.', 'intercessor' ) ), 403 );
 		}
 
-		$subject = $req->get_string( 'subject' );
-		$content = $req->get_textarea( 'content' );
+		$result = Request_Self_Service::edit(
+			$prayer,
+			$req->get_string( 'subject' ),
+			$req->get_textarea( 'content' )
+		);
 
-		if ( '' === $subject || '' === $content ) {
-			wp_send_json_error( array( 'message' => __( 'Subject and prayer request are required.', 'intercessor' ) ), 400 );
+		if ( is_wp_error( $result ) ) {
+			$status = (int) ( $result->get_error_data()['status'] ?? 500 );
+			wp_send_json_error( array( 'message' => $result->get_error_message() ), $status );
 		}
 
-		$updated = $prayer_query->update_item( $request_id, array(
-			'subject' => $subject,
-			'content' => $content,
-			'status'  => 'pending', // back to pending so admin reviews the changes.
-		) );
-
-		if ( ! $updated ) {
-			wp_send_json_error( array( 'message' => __( 'Could not update the prayer request.', 'intercessor' ) ), 500 );
-		}
-
-		wp_send_json_success( array(
-			'message' => __( 'Saved — your request will be reviewed shortly.', 'intercessor' ),
-		) );
+		wp_send_json_success( $result );
 	}
 
 	/**
@@ -401,14 +412,52 @@ final class Public_Loader {
 			wp_send_json_error( array( 'message' => __( 'You do not have permission to delete this request.', 'intercessor' ) ), 403 );
 		}
 
-		$deleted = $prayer_query->bulk_delete( array( $request_id ) );
-
-		if ( ! $deleted ) {
+		if ( ! Request_Self_Service::withdraw( $prayer ) ) {
 			wp_send_json_error( array( 'message' => __( 'Could not delete the prayer request.', 'intercessor' ) ), 500 );
 		}
 
 		wp_send_json_success( array(
 			'message' => __( 'Prayer request deleted.', 'intercessor' ),
 		) );
+	}
+
+	/**
+	 * AJAX handler: mark the current user's own request answered, or not,
+	 * and save its praise report (1.2.0).
+	 *
+	 * @since 1.2.0
+	 */
+	public function handle_answer_own_request(): void {
+		if ( ! is_user_logged_in() ) {
+			wp_send_json_error( array( 'message' => __( 'You must be logged in.', 'intercessor' ) ), 401 );
+		}
+
+		$req = Request::capture();
+
+		if ( ! $req->verify_nonce( 'intercessor_history', 'nonce' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Security check failed.', 'intercessor' ) ), 403 );
+		}
+
+		$prayer = ( new Prayer_Request_Query() )->get_item( $req->get_int( 'request_id' ) );
+
+		if ( ! $prayer ) {
+			wp_send_json_error( array( 'message' => __( 'Prayer request not found.', 'intercessor' ) ), 404 );
+		}
+
+		$requester = ( new Requester_Query() )->find_by_wp_user( get_current_user_id() );
+
+		if ( ! $requester || $requester->id !== $prayer->requester_id ) {
+			wp_send_json_error( array( 'message' => __( 'You do not have permission to edit this request.', 'intercessor' ) ), 403 );
+		}
+
+		$praise = $req->has( 'praise_report' ) ? $req->get_textarea( 'praise_report' ) : null;
+		$result = Request_Self_Service::answer( $prayer, $req->get_bool( 'answered' ), $praise );
+
+		if ( is_wp_error( $result ) ) {
+			$status = (int) ( $result->get_error_data()['status'] ?? 500 );
+			wp_send_json_error( array( 'message' => $result->get_error_message() ), $status );
+		}
+
+		wp_send_json_success( $result );
 	}
 }
