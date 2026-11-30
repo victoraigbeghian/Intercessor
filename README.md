@@ -2,7 +2,8 @@
 
 > The most effective and complete WordPress plugin for managing prayer requests — with public submission, anonymous and private sharing, requester management, moderation workflows, exports, reports, and prayer activity tracking.
 
-[![WordPress Plugin Version](https://img.shields.io/badge/version-1.1.2-blue)](https://github.com/victoraigbeghian/intercessor/releases)
+[![WordPress Plugin Version](https://img.shields.io/badge/version-1.2.0-blue)](https://github.com/victoraigbeghian/intercessor/releases)
+[![Tests](https://github.com/victoraigbeghian/Intercessor/actions/workflows/tests.yml/badge.svg)](https://github.com/victoraigbeghian/Intercessor/actions/workflows/tests.yml)
 [![License: GPL v2+](https://img.shields.io/badge/License-GPL%20v2%2B-blue.svg)](https://www.gnu.org/licenses/gpl-2.0.html)
 [![Requires PHP](https://img.shields.io/badge/PHP-8.0%2B-purple)](https://php.net)
 [![Requires WordPress](https://img.shields.io/badge/WordPress-6.3%2B-blue)](https://wordpress.org)
@@ -19,10 +20,10 @@ Intercessor gives churches, ministries, and faith communities a complete workflo
 
 | Area | What's included |
 |---|---|
-| **Submission** | Prayer Form block, anonymous option, private requests, login gate, auto-registration, reCAPTCHA v2/v3, rate limiting, profanity filter, terms/privacy acceptance |
-| **Moderation** | Approve / Reject / Archive individually or in bulk, status audit trail, internal moderator notes |
+| **Submission** | Prayer Form block, required sharing choice (public, without name, prayer team only), consent records, private requests, login gate, auto-registration, reCAPTCHA v2/v3, rate limiting, profanity filter, terms/privacy acceptance |
+| **Moderation** | Approve / Reject / Archive individually or in bulk, praise report review, status audit trail, internal moderator notes |
 | **Requester management** | Deduplicated requester records, WP user linking, five-tab detail page, requester notes |
-| **Display** | Prayer Wall block with live prayer counters, Prayer History timeline block |
+| **Display** | Prayer Wall block with live prayer counters and answered-prayer badges with praise reports, Prayer History timeline block (mark answered, write a praise report) |
 | **Notifications** | Admin and requester emails on submission and status change, scheduled prayer report cron |
 | **Roles** | `prayer_manager`, `prayer_warrior`, `requester` — six custom capabilities |
 | **REST API** | 9 endpoints under `/wp-json/intercessor/v1/` |
@@ -113,7 +114,7 @@ intercessor/
 │   │   └── Prayer_Wall_Block.php
 │   │
 │   ├── Database/
-│   │   ├── Table_Registry.php         Registers & installs all 6 tables
+│   │   ├── Table_Registry.php         Registers & installs all 7 tables
 │   │   ├── Query/
 │   │   │   ├── Prayed_Count_Query.php
 │   │   │   ├── Prayer_History_Query.php
@@ -212,7 +213,7 @@ Six tables are created automatically on activation.
 
 ## Roles and Capabilities
 
-Three custom roles and six custom capabilities are registered on activation.
+Three custom roles and seven custom capabilities are registered on activation.
 
 | Capability | `administrator` | `prayer_manager` | `prayer_warrior` |
 |---|:---:|:---:|:---:|
@@ -220,10 +221,13 @@ Three custom roles and six custom capabilities are registered on activation.
 | `manage_prayer_settings` | ✓ | ✓ | — |
 | `view_prayer_reports` | ✓ | ✓ | — |
 | `export_prayer_reports` | ✓ | ✓ | — |
+| `export_private_prayers` | ✓ | — | — |
 | `view_prayer_sensitive_data` | ✓ | ✓ | — |
 | `read_private_prayers` | — | — | ✓ |
 
 Prayer warriors use the read-only Prayer Requests list (approved and private requests, no requester contact details) and can record prayers; they cannot moderate, view reports, or export data.
+
+CSV exports leave out private requests (status `private` or not public) unless the user also has `export_private_prayers`. Only administrators have it by default; grant it to other roles with the `intercessor_export_private_prayers_roles` filter.
 
 The `requester` role (`read` only) is assigned automatically when a guest submitter is registered as a WordPress user.
 
@@ -285,11 +289,14 @@ npm run zip
 # Fix PHP coding standards automatically
 ./vendor/bin/phpcbf
 
-# Run unit tests
-./vendor/bin/phpunit --testsuite unit
+# Install PHP test tools (PHPUnit, WordPress test library)
+composer install
 
-# Run integration tests (requires a test WordPress install)
-./vendor/bin/phpunit --testsuite integration
+# Run unit tests
+./vendor/bin/phpunit
+
+# Run integration tests (needs a MySQL test database: see tests/README.md)
+./vendor/bin/phpunit -c phpunit-integration.xml.dist
 ```
 
 ### Generating a translation template
@@ -312,6 +319,21 @@ Please open an issue before starting work on significant changes.
 ---
 
 ## Changelog
+
+The full, technical changelog is in [CHANGELOG.md](CHANGELOG.md).
+
+### 1.2.0
+* Private requests are moderated like any other: they start pending and approval makes them private. Bulk approve never publishes a private request.
+* Guests get a receipt code (on screen and by email) to view, edit or withdraw their request on the new Manage My Request block, without an account.
+* Accounts created from the prayer form choose their password after confirming their email.
+* Emails about private requests leave out the subject; exporting private requests needs the new `export_private_prayers` capability (administrators by default).
+* Optional data retention: daily deletion of old requests, off by default.
+* Prayer-count email send time is site time and survives daylight-saving changes.
+* Moderators see the requester's name on anonymous requests; the form says plainly what anonymity covers.
+* Unit and integration tests run in CI (GitHub Actions) on WordPress 6.3 and 7.1.
+
+### 1.1.3
+* Security and bug-fix release: unpublished requests no longer readable over REST, unconfirmed accounts blocked from logging in, per-IP rate limit, CSV formula protection, dates in site time. See [CHANGELOG.md](CHANGELOG.md).
 
 ### 1.1.2
 * Fixed bulk status-change action sending notification emails to all selected requesters even when their request was already in the target status — notifications now go only to the requesters whose status was actually changed.

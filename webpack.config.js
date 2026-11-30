@@ -29,7 +29,7 @@ const path                              = require( 'path' );
 const CopyWebpackPlugin                 = require( 'copy-webpack-plugin' );
 const DependencyExtractionWebpackPlugin = require( '@wordpress/dependency-extraction-webpack-plugin' );
 
-const BLOCKS = [ 'prayer-form', 'prayer-wall', 'prayer-history' ];
+const BLOCKS = [ 'prayer-form', 'prayer-wall', 'prayer-history', 'manage-request' ];
 
 const isProduction = process.env.NODE_ENV === 'production';
 

@@ -1,0 +1,22 @@
+{
+    "name": "victoraigbeghian/intercessor",
+    "description": "Prayer request management for churches and faith communities (WordPress plugin). Composer is used for development tools only; the plugin itself has no Composer dependencies.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.6",
+        "yoast/phpunit-polyfills": "^3.1",
+        "wp-phpunit/wp-phpunit": "7.1.*",
+        "roots/wordpress-no-content": "7.1.*"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "scripts": {
+        "test": "phpunit",
+        "test:integration": "phpunit -c phpunit-integration.xml.dist"
+    }
+}

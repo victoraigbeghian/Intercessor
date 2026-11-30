@@ -121,6 +121,66 @@ final class Display_Page {
 	}
 
 	/**
+	 * Published pages for the "Manage My Request Page" select.
+	 *
+	 * @since  1.2.0
+	 * @return array<string, string> Page ID => title, with '0' => none first.
+	 */
+	private function manage_page_options(): array {
+		$options = array( '0' => __( '— None —', 'intercessor' ) );
+
+		$pages = get_pages( array( 'post_status' => 'publish', 'number' => 200, 'sort_column' => 'post_title' ) );
+
+		foreach ( (array) $pages as $page ) {
+			$options[ (string) $page->ID ] = $page->post_title !== '' ? $page->post_title : sprintf(
+				/* translators: %d: page ID */
+				__( '(no title) #%d', 'intercessor' ),
+				$page->ID
+			);
+		}
+
+		return $options;
+	}
+
+	/**
+	 * Description for the "Manage My Request Page" setting, with a
+	 * "Create page" link while no page is set.
+	 *
+	 * @since  1.2.0
+	 * @return string HTML (printed through wp_kses_post()).
+	 */
+	private function manage_page_desc(): string {
+		$desc = esc_html__( 'Guests who submit a prayer request get a receipt code to view, edit or withdraw it. The confirmation email links to this page, which must contain the "Manage My Request" block.', 'intercessor' );
+
+		// The checks below query the database, so they run only on this
+		// settings screen (the schema is built on every admin request).
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+		$screen = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+
+		if ( $screen !== 'intercessor-settings' ) {
+			return $desc;
+		}
+
+		$link    = \Intercessor\Util\Receipt_Code::manage_url();
+		$problem = \Intercessor\Util\Receipt_Code::manage_page_problem();
+
+		if ( $link !== '' ) {
+			$desc .= '<br>' . esc_html__( 'Emails link to:', 'intercessor' ) . ' <a href="' . esc_url( $link ) . '" target="_blank" rel="noopener">' . esc_html( $link ) . '</a>';
+		}
+
+		if ( $problem !== '' ) {
+			$desc .= '<br><strong>' . esc_html( $problem ) . '</strong>';
+		}
+
+		if ( $link === '' && current_user_can( 'publish_pages' ) ) {
+			$url   = wp_nonce_url( admin_url( 'admin-post.php?action=intercessor_create_manage_page' ), 'intercessor_create_manage_page' );
+			$desc .= ' <a class="button button-secondary" href="' . esc_url( $url ) . '">' . esc_html__( 'Create page', 'intercessor' ) . '</a>';
+		}
+
+		return $desc;
+	}
+
+	/**
 	 * Define the full settings schema.
 	 *
 	 * Structure: $schema[ tab ][ section ] = [ 'title' => '...', 'fields' => [...] ]
@@ -170,23 +230,16 @@ final class Display_Page {
 							'default' => false,
 						],
 						[
-							'id'      => 'generate_password',
-							'label'   => esc_html__( 'Generate Password for New Users', 'intercessor' ),
-							'desc'    => esc_html__( 'Automatically generate a password for new user accounts.', 'intercessor' ),
-							'type'    => 'checkbox',
-							'default' => false,
-						],
-						[
 							'id'      => 'allow_anonymous',
 							'label'   => esc_html__( 'Allow Anonymous Requests', 'intercessor' ),
-							'desc'    => esc_html__( 'Allow submitters to hide their identity on public-facing displays.', 'intercessor' ),
+							'desc'    => esc_html__( 'Offer "Share on the Prayer Wall without my name" as a sharing choice on the form. The name is hidden on the Prayer Wall, in the prayer team\'s list and in exports; moderators can still see who sent the request. Needs "Show Requester Name".', 'intercessor' ),
 							'type'    => 'checkbox',
 							'default' => true,
 						],
 						[
 							'id'      => 'allow_private_requests',
 							'label'   => esc_html__( 'Allow Private Requests', 'intercessor' ),
-							'desc'    => esc_html__( 'Show a "Keep my prayer request private" checkbox on the submission form. Private requests are visible only to administrators and will never appear on the Prayer Wall.', 'intercessor' ),
+							'desc'    => esc_html__( 'Offer "Prayer team only" as a sharing choice on the form. Approved private requests are seen only by administrators and the prayer team and never appear on the Prayer Wall.', 'intercessor' ),
 							'type'    => 'checkbox',
 							'default' => false,
 						],
@@ -207,6 +260,19 @@ final class Display_Page {
 						],
 					],
 				],				
+				'receipt_codes' => [
+					'title'  => esc_html__( 'Receipt Codes', 'intercessor' ),
+					'fields' => [
+						[
+							'id'      => 'receipt_manage_page',
+							'label'   => esc_html__( 'Manage My Request Page', 'intercessor' ),
+							'desc'    => $this->manage_page_desc(),
+							'type'    => 'select',
+							'default' => '0',
+							'options' => $this->manage_page_options(),
+						],
+					],
+				],
 				'site_terms' => [
 					'title'  => esc_html__( 'Site Terms', 'intercessor' ),
 					'fields' => [
@@ -255,7 +321,7 @@ final class Display_Page {
 						[
 							'id'      => 'require_terms_acceptance',
 							'label'   => esc_html__( 'Require Acceptance of Terms', 'intercessor' ),
-							'desc'    => esc_html__( 'Users must check the site terms and privacy policy boxes before submitting a prayer request.', 'intercessor' ),
+							'desc'    => esc_html__( 'Users must tick the site terms and privacy policy boxes before submitting a prayer request; the server refuses the submission otherwise. The wording they agreed to is recorded with the request.', 'intercessor' ),
 							'type'    => 'checkbox',
 							'default' => true,
 						],	
@@ -368,8 +434,12 @@ final class Display_Page {
 						],
 						[
 							'id'      => 'cron_send_hour',
-							'label'   => esc_html__( 'Send Hour (UTC, 0–23)', 'intercessor' ),
-							'desc'    => esc_html__( 'Hour of day (UTC) at which the notification job should run. Default: 8 (08:00 UTC).', 'intercessor' ),
+							'label'   => esc_html__( 'Send Hour (0–23)', 'intercessor' ),
+							'desc'    => esc_html( sprintf(
+								/* translators: %s: site timezone, e.g. Europe/Berlin or UTC+1 */
+								__( 'Hour of day at which the notification job runs, in the site timezone (%s, set under Settings → General). Default: 8 (08:00).', 'intercessor' ),
+								wp_timezone_string()
+							) ),
 							'type'    => 'number',
 							'default' => 8,
 							'min'     => 0,
@@ -535,6 +605,49 @@ final class Display_Page {
 
 			// ── Advanced ──────────────────────────────────────────────────────
 			'advanced' => [
+				'retention' => [
+					'title'  => esc_html__( 'Data Retention', 'intercessor' ),
+					'fields' => [
+						[
+							'id'      => 'retention_enabled',
+							'label'   => esc_html__( 'Delete Old Prayer Requests', 'intercessor' ),
+							'desc'    => esc_html(
+								__( 'Once a day, permanently delete prayer requests that have not been changed for the retention period, together with their notes, history and prayer counts. Pending requests are never deleted. Deleted data cannot be recovered.', 'intercessor' )
+								. ' ' . \Intercessor\Util\Retention_Cleaner::last_run_summary()
+							),
+							'type'    => 'checkbox',
+							'default' => false,
+						],
+						[
+							'id'      => 'retention_months',
+							'label'   => esc_html__( 'Retention Period (months)', 'intercessor' ),
+							'desc'    => esc_html__( 'Requests not changed for this many months are deleted. Default: 12.', 'intercessor' ),
+							'type'    => 'number',
+							'default' => 12,
+							'min'     => 1,
+							'max'     => 120,
+						],
+						[
+							'id'      => 'retention_statuses',
+							'label'   => esc_html__( 'Requests to Delete', 'intercessor' ),
+							'desc'    => esc_html__( 'Which requests the retention period applies to.', 'intercessor' ),
+							'type'    => 'select',
+							'default' => 'rejected_archived',
+							'options' => [
+								'rejected'          => esc_html__( 'Rejected only', 'intercessor' ),
+								'rejected_archived' => esc_html__( 'Rejected and archived', 'intercessor' ),
+								'all_but_pending'   => esc_html__( 'All except pending (approved, private, rejected, archived)', 'intercessor' ),
+							],
+						],
+						[
+							'id'      => 'retention_delete_orphan_requesters',
+							'label'   => esc_html__( 'Delete Requesters Without Requests', 'intercessor' ),
+							'desc'    => esc_html__( 'Also delete requesters without a WordPress account who have no prayer requests left and have not been changed for the retention period. Requesters with an account are kept.', 'intercessor' ),
+							'type'    => 'checkbox',
+							'default' => true,
+						],
+					],
+				],
 				'data' => [
 					'title'  => esc_html__( 'Data Management', 'intercessor' ),
 					'fields' => [

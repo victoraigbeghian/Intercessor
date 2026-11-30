@@ -115,6 +115,19 @@ abstract class Abstract_Exporter {
 		return 'export_prayer_reports';
 	}
 
+	/**
+	 * Whether the current user may include private prayer requests in an export.
+	 *
+	 * Exporters that write prayer request data check this and leave private
+	 * requests out (or mask them) when it is false.
+	 *
+	 * @since  1.2.0
+	 * @return bool True when the user has export_private_prayers.
+	 */
+	public static function can_export_private(): bool {
+		return current_user_can( \Intercessor\Roles::CAP_EXPORT_PRIVATE );
+	}
+
 	// -------------------------------------------------------------------------
 	// Public dispatch entry point
 	// -------------------------------------------------------------------------

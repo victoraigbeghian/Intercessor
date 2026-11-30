@@ -18,6 +18,7 @@ use Intercessor\Database\Table\Prayer_History_Table;
 use Intercessor\Database\Table\Prayer_Notes_Table;
 use Intercessor\Database\Table\Prayed_Counts_Table;
 use Intercessor\Database\Table\Requester_Notes_Table;
+use Intercessor\Database\Table\Requester_Meta_Table;
 
 /**
  * Registers and installs all BerlinDB-managed database tables.
@@ -51,6 +52,7 @@ final class Table_Registry {
 		Prayer_Notes_Table::class,
 		Prayed_Counts_Table::class,
 		Requester_Notes_Table::class,
+		Requester_Meta_Table::class,
 	);
 
 	/**

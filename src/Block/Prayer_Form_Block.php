@@ -55,6 +55,7 @@ final class Prayer_Form_Block {
 	public function render( array $attributes, string $content ): string {
 		$allow_anonymous = Settings::get( 'allow_anonymous', true );
 		$show_anon       = $allow_anonymous && ( $attributes['showAnonymousOption'] ?? true );
+		$share_dropdown  = ! empty( $attributes['shareAsDropdown'] ); // 1.2.0
 		$submitLabel     = ! empty( $attributes['submitLabel'] )
 			? esc_html( $attributes['submitLabel'] )
 			: esc_html__( 'Submit Prayer Request', 'intercessor' );
@@ -78,7 +79,6 @@ final class Prayer_Form_Block {
 		// Registration settings — controls whether "Create an account?" UI appears.
 		$enable_registration = (bool) Settings::get( 'enable_registration', false );
 		$generate_username   = (bool) Settings::get( 'generate_username',   false );
-		$generate_password   = (bool) Settings::get( 'generate_password',   false );
 
 		// Build the JS config object that the inline form script reads from
 		// window.intercessorForm. We output it as a direct <script> tag rather
@@ -93,10 +93,14 @@ final class Prayer_Form_Block {
 			'recaptchaV'         => $recaptchaEnabled ? Recaptcha::get_version() : '',
 			'enableRegistration' => $enable_registration && ! is_user_logged_in(),
 			'generateUsername'   => $generate_username,
-			'generatePassword'   => $generate_password,
 			'messages'           => array(
 				'error'        => __( 'An error occurred.', 'intercessor' ),
 				'networkError' => __( 'Network error. Please try again.', 'intercessor' ),
+				'receiptTitle' => __( 'Your receipt code', 'intercessor' ),
+				'receiptHelp'  => __( 'Save this code to view, change or withdraw your request. It will not be shown here again.', 'intercessor' ),
+				'copy'         => __( 'Copy', 'intercessor' ),
+				'copied'       => __( 'Copied', 'intercessor' ),
+				'manageLink'   => __( 'Manage your request', 'intercessor' ),
 			),
 		) );
 

@@ -132,4 +132,107 @@
 			deleteBtn.disabled = false;
 		}
 	} );
+
+	// ── Answered prayer and praise report (1.2.0) ────────────────────────
+	function answerRequest( form, answered ) {
+		const body = new FormData( form );
+		body.set( 'answered', answered ? '1' : '0' );
+		if ( ! answered ) body.delete( 'praise_report' );
+		body.append( 'action', config.answerAction || 'intercessor_answer_own_request' );
+		body.append( 'nonce',  config.nonce        || '' );
+		return fetch( config.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body } )
+			.then( ( res ) => res.json() );
+	}
+
+	function showAnswered( row, data ) {
+		const badge   = row.querySelector( '.ipr-answered-badge' );
+		const praise  = row.querySelector( '.ipr-praise' );
+		const openBtn = row.querySelector( '[data-ipr-action="answer"]' );
+		const undo    = row.querySelector( '[data-ipr-action="unanswer"]' );
+
+		if ( badge ) badge.hidden = ! data.is_answered;
+		if ( undo )  undo.hidden  = ! data.is_answered;
+		if ( openBtn ) {
+			openBtn.textContent = data.is_answered
+				? ( i18n.praiseReport || 'Praise report' )
+				: ( i18n.markAnswered || 'Mark as answered' );
+		}
+		if ( praise ) {
+			praise.hidden = ! ( data.is_answered && data.praise_report );
+			const text   = praise.querySelector( '.ipr-praise-text' );
+			const status = praise.querySelector( '.ipr-praise-status' );
+			if ( text )   text.textContent   = data.praise_report || '';
+			if ( status ) status.textContent = data.praise_status_label || '';
+		}
+	}
+
+	function setMessage( el, ok, text ) {
+		if ( ! el ) return;
+		el.className   = 'ipr-form-msg ipr-form-msg--' + ( ok ? 'success' : 'error' );
+		el.textContent = text;
+	}
+
+	document.addEventListener( 'click', function ( e ) {
+		const btn = e.target.closest( '[data-ipr-action="answer"]' );
+		if ( ! btn ) return;
+		e.preventDefault();
+		const row   = btn.closest( '.ipr-user-row' );
+		const panel = row ? row.querySelector( '.ipr-answer-panel' ) : null;
+		if ( ! panel ) return;
+		panel.hidden = ! panel.hidden;
+		if ( ! panel.hidden ) {
+			const area = panel.querySelector( 'textarea' );
+			if ( area ) area.focus();
+		}
+	} );
+
+	document.addEventListener( 'submit', async function ( e ) {
+		const form = e.target.closest( '.ipr-answer-form' );
+		if ( ! form ) return;
+		e.preventDefault();
+
+		const row    = form.closest( '.ipr-user-row' );
+		const msgEl  = form.querySelector( '.ipr-form-msg' );
+		const submit = form.querySelector( '[type="submit"]' );
+		if ( submit ) submit.disabled = true;
+
+		try {
+			const json = await answerRequest( form, true );
+			if ( json.success ) {
+				showAnswered( row, json.data );
+				setMessage( msgEl, true, json.data.message );
+			} else {
+				setMessage( msgEl, false, ( json.data && json.data.message ) || i18n.error || 'An error occurred.' );
+			}
+		} catch ( err ) {
+			setMessage( msgEl, false, i18n.networkError || 'Network error. Please try again.' );
+		} finally {
+			if ( submit ) submit.disabled = false;
+		}
+	} );
+
+	document.addEventListener( 'click', async function ( e ) {
+		const btn = e.target.closest( '[data-ipr-action="unanswer"]' );
+		if ( ! btn ) return;
+		e.preventDefault();
+
+		const form  = btn.closest( '.ipr-answer-form' );
+		const row   = btn.closest( '.ipr-user-row' );
+		const msgEl = form ? form.querySelector( '.ipr-form-msg' ) : null;
+		btn.disabled = true;
+
+		try {
+			const json = await answerRequest( form, false );
+			if ( json.success ) {
+				showAnswered( row, json.data );
+				setMessage( msgEl, true, json.data.message );
+			} else {
+				setMessage( msgEl, false, ( json.data && json.data.message ) || i18n.error || 'An error occurred.' );
+			}
+		} catch ( err ) {
+			setMessage( msgEl, false, i18n.networkError || 'Network error. Please try again.' );
+		} finally {
+			btn.disabled = false;
+		}
+	} );
 }() );

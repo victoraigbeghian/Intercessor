@@ -135,9 +135,10 @@ class RequestTest extends TestCase {
 		$this->assertSame( [ '1', '2', '3' ], $req->get_array( 'ids' ) );
 	}
 
-	public function test_get_array_returns_empty_for_scalar(): void {
-		$req = new Request( [], [ 'ids' => 'not-an-array' ], [] );
-		$this->assertSame( [], $req->get_array( 'ids' ) );
+	public function test_get_array_splits_a_comma_separated_string(): void {
+		// get_array() accepts a comma-separated string as well as an array.
+		$req = new Request( [], [ 'ids' => 'a,b' ], [] );
+		$this->assertSame( [ 'a', 'b' ], $req->get_array( 'ids' ) );
 	}
 
 	public function test_get_int_array_converts_and_filters(): void {

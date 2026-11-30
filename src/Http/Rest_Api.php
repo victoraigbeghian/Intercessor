@@ -19,7 +19,11 @@ use Intercessor\Database\Query\Prayer_Request_Query;
 use Intercessor\Database\Query\Requester_Query;
 use Intercessor\Database\Row\Prayer_Note;
 use Intercessor\Database\Row\Prayer_Request;
+use Intercessor\Util\Consent;
 use Intercessor\Util\Notifier;
+use Intercessor\Util\Receipt_Code;
+use Intercessor\Util\Recaptcha;
+use Intercessor\Util\Request_Self_Service;
 use Intercessor\Util\Submission_Pipeline;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -255,6 +259,104 @@ final class Rest_Api {
 				),
 			)
 		);
+
+		// ── POST /receipt/{view|update|withdraw} (1.2.0) ──────────────────
+		// A guest manages their own request with its receipt code. The code
+		// travels in the POST body, never the URL, and is the only
+		// credential: Receipt_Code::verify() checks it in the callback so a
+		// wrong code, an unknown request and a lock all answer alike.
+		register_rest_route(
+			self::NAMESPACE,
+			'/receipt/(?P<action>view|update|withdraw|answer)',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'handle_receipt' ),
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'code'    => array( 'type' => 'string', 'required' => true ),
+					'subject' => array( 'type' => 'string', 'sanitize_callback' => 'sanitize_text_field' ),
+					'content' => array( 'type' => 'string', 'sanitize_callback' => 'sanitize_textarea_field' ),
+					// answer (1.2.0)
+					'answered'      => array( 'type' => 'boolean' ),
+					'praise_report' => array( 'type' => 'string', 'sanitize_callback' => 'sanitize_textarea_field' ),
+				),
+			)
+		);
+	}
+
+	// -------------------------------------------------------------------------
+	// Callbacks — receipt codes
+	// -------------------------------------------------------------------------
+
+	/**
+	 * View, edit or withdraw a request with its receipt code.
+	 *
+	 * @since  1.2.0
+	 * @param  WP_REST_Request $request REST request with action, code, and subject/content for update.
+	 * @return WP_REST_Response         200 with the request (view, update) or a message (withdraw); 404 for any code failure.
+	 */
+	public function handle_receipt( WP_REST_Request $request ): WP_REST_Response {
+		$prayer = Receipt_Code::verify( (string) $request->get_param( 'code' ) );
+
+		if ( ! $prayer ) {
+			return new WP_REST_Response(
+				array( 'message' => __( 'That receipt code was not recognised, or the request has been withdrawn. Check the code and try again later.', 'intercessor' ) ),
+				404
+			);
+		}
+
+		switch ( (string) $request->get_param( 'action' ) ) {
+			case 'update':
+				$result = Request_Self_Service::edit(
+					$prayer,
+					(string) $request->get_param( 'subject' ),
+					(string) $request->get_param( 'content' )
+				);
+
+				if ( is_wp_error( $result ) ) {
+					$status = (int) ( $result->get_error_data()['status'] ?? 500 );
+					return new WP_REST_Response( array( 'message' => $result->get_error_message() ), $status );
+				}
+
+				$updated = ( new Prayer_Request_Query() )->get_item( (int) $prayer->id );
+
+				return new WP_REST_Response(
+					array(
+						'message' => $result['message'],
+						'request' => $updated ? Request_Self_Service::view( $updated ) : null,
+					),
+					200
+				);
+
+			case 'answer':
+				$praise = $request->has_param( 'praise_report' ) ? (string) $request->get_param( 'praise_report' ) : null;
+				$result = Request_Self_Service::answer( $prayer, (bool) $request->get_param( 'answered' ), $praise );
+
+				if ( is_wp_error( $result ) ) {
+					$status = (int) ( $result->get_error_data()['status'] ?? 500 );
+					return new WP_REST_Response( array( 'message' => $result->get_error_message() ), $status );
+				}
+
+				$updated = ( new Prayer_Request_Query() )->get_item( (int) $prayer->id );
+
+				return new WP_REST_Response(
+					array(
+						'message' => $result['message'],
+						'request' => $updated ? Request_Self_Service::view( $updated ) : null,
+					),
+					200
+				);
+
+			case 'withdraw':
+				if ( ! Request_Self_Service::withdraw( $prayer ) ) {
+					return new WP_REST_Response( array( 'message' => __( 'Could not delete the prayer request.', 'intercessor' ) ), 500 );
+				}
+
+				return new WP_REST_Response( array( 'message' => __( 'Your prayer request has been withdrawn and deleted.', 'intercessor' ) ), 200 );
+
+			default:
+				return new WP_REST_Response( array( 'request' => Request_Self_Service::view( $prayer ) ), 200 );
+		}
 	}
 
 	// -------------------------------------------------------------------------
@@ -370,17 +472,55 @@ final class Rest_Api {
 			}
 		}
 
-		$allow_private = (bool) Settings::get( 'allow_private_requests', false );
-		$is_private    = $allow_private && (bool) $request->get_param( 'is_private' );
+		// Sharing choice and agreements (1.2.0). Callers send `share`
+		// (public | anonymous | private) plus accept_terms / accept_privacy
+		// when the site shows them; is_anonymous / is_private are still
+		// accepted as a sharing choice for clients written before 1.2.0.
+		// Moderators entering a request on someone's behalf are exempt and
+		// no consent is recorded for them.
+		$consent_records = array();
 
-		$result = Submission_Pipeline::run(
+		if ( current_user_can( 'edit_prayers' ) ) {
+			$share = sanitize_key( (string) $request->get_param( 'share' ) );
+			$share = $share !== '' ? $share : Consent::share_from_flags( (bool) $request->get_param( 'is_anonymous' ), (bool) $request->get_param( 'is_private' ) );
+		} else {
+			$consent = Consent::collect(
+				static function ( string $key ) use ( $request ) {
+					$value = $request->get_param( $key );
+
+					// Pre-1.2.0 clients: explicit flags stand for a sharing choice.
+					if ( 'share' === $key && ( $value === null || $value === '' )
+						&& ( $request->has_param( 'is_private' ) || $request->has_param( 'is_anonymous' ) ) ) {
+						return Consent::share_from_flags( (bool) $request->get_param( 'is_anonymous' ), (bool) $request->get_param( 'is_private' ) );
+					}
+
+					return $value;
+				},
+				'rest'
+			);
+
+			if ( is_wp_error( $consent ) ) {
+				return new WP_REST_Response( array( 'message' => $consent->get_error_message() ), 422 );
+			}
+
+			$share           = $consent['share'];
+			$consent_records = $consent['records'];
+		}
+
+		[ $is_anonymous, $is_private ] = Consent::share_flags( $share );
+		$is_private = $is_private && (bool) Settings::get( 'allow_private_requests', false );
+
+		$receipt_code = '';
+		$result       = Submission_Pipeline::run(
 			(string) $request->get_param( 'email' ),
 			(string) ( $request->get_param( 'first_name' ) ?? '' ),
 			(string) ( $request->get_param( 'last_name' )  ?? '' ),
 			(string) $request->get_param( 'subject' ),
 			(string) $request->get_param( 'content' ),
-			(bool)   $request->get_param( 'is_anonymous' ),
-			$is_private
+			$is_anonymous,
+			$is_private,
+			$receipt_code,
+			$consent_records
 		);
 
 		// The pipeline returns a WP_Error on any failure, with an appropriate message and status code.
@@ -389,7 +529,14 @@ final class Rest_Api {
 			return new WP_REST_Response( array( 'message' => $result->get_error_message() ), $status );
 		}
 
-		return new WP_REST_Response( array( 'id' => $result ), 201 );
+		$body = array( 'id' => $result );
+
+		// Guest submissions get their receipt code once, here (1.2.0).
+		if ( $receipt_code !== '' ) {
+			$body['receipt_code'] = $receipt_code;
+		}
+
+		return new WP_REST_Response( $body, 201 );
 	}
 
 	/**
@@ -415,7 +562,9 @@ final class Rest_Api {
 			return new WP_REST_Response( array( 'message' => __( 'Not found.', 'intercessor' ) ), 404 );
 		}
 
-		$status_changed = $current->status !== $new_status;
+		// Approving a request to be kept private makes it private (1.2.0).
+		$resolved       = Prayer_Request_Query::resolve_status( $current, $new_status );
+		$status_changed = $current->status !== $resolved;
 
 		$updated = $query->update_status( $id, $new_status, (string) $request->get_param( 'note' ) );
 
@@ -427,10 +576,10 @@ final class Rest_Api {
 		// Same rule as the admin status form: tell the requester, but only
 		// when the status really changed.
 		if ( $status_changed ) {
-			Notifier::notify_status_change( $id, $new_status );
+			Notifier::notify_status_change( $id, $resolved );
 		}
 
-		return new WP_REST_Response( array( 'updated' => true ), 200 );
+		return new WP_REST_Response( array( 'updated' => true, 'status' => $resolved ), 200 );
 	}
 
 	/**
@@ -683,6 +832,10 @@ final class Rest_Api {
 			'date_created'   => $item->date_created,
 			'requester_id'   => $isAdmin ? (int) $item->requester_id : null,
 			'moderator_note' => $isAdmin ? $item->moderator_note     : null,
+			// 1.2.0: public callers see only an approved praise report.
+			'is_answered'    => $item instanceof Prayer_Request && $item->is_answered(),
+			'praise_report'  => $item instanceof Prayer_Request ? ( $isAdmin ? $item->praise_report : $item->published_praise() ) : '',
+			'praise_status'  => $isAdmin && $item instanceof Prayer_Request ? $item->praise_status : null,
 		);
 	}
 
@@ -768,11 +921,17 @@ final class Rest_Api {
 		return array(
 			'first_name'   => array( 'type' => 'string',  'required' => true,  'sanitize_callback' => 'sanitize_text_field' ),
 			'last_name'    => array( 'type' => 'string',  'required' => false, 'sanitize_callback' => 'sanitize_text_field', 'default' => '' ),
-			'email'        => array( 'type' => 'string',  'required' => true,  'sanitize_callback' => 'sanitize_email', 'validate_callback' => 'is_email' ),
+			'email'        => array( 'type' => 'string',  'required' => true,  'sanitize_callback' => 'sanitize_email', 'validate_callback' => static fn( $value ) => (bool) is_email( (string) $value ) ),
 			'subject'      => array( 'type' => 'string',  'required' => true,  'sanitize_callback' => 'sanitize_text_field' ),
 			'content'      => array( 'type' => 'string',  'required' => true,  'sanitize_callback' => 'sanitize_textarea_field' ),
-			'is_anonymous' => array( 'type' => 'boolean', 'default'  => false ),
-			'is_private'   => array( 'type' => 'boolean', 'default'  => false ),
+			// 1.2.0: public | anonymous | private. Required unless the caller can edit prayers.
+			'share'          => array( 'type' => 'string', 'required' => false, 'enum' => array( Consent::SHARE_PUBLIC, Consent::SHARE_ANONYMOUS, Consent::SHARE_PRIVATE ) ),
+			'accept_terms'   => array( 'type' => 'boolean', 'required' => false ),
+			'accept_privacy' => array( 'type' => 'boolean', 'required' => false ),
+			// Pre-1.2.0 sharing flags, still read when `share` is absent. No defaults,
+			// so an omitted flag is distinguishable from an explicit false.
+			'is_anonymous'   => array( 'type' => 'boolean', 'required' => false ),
+			'is_private'     => array( 'type' => 'boolean', 'required' => false ),
 			'g-recaptcha-response' => array(
 				'type'              => 'string',
 				'required'          => false,

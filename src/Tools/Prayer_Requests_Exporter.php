@@ -28,6 +28,9 @@ use Intercessor\Database\Query\Requester_Query;
  * Anonymous requests display '[Anonymous]' in the name column and an
  * empty string in the email column regardless of what is stored.
  *
+ * Private requests are left out unless the user has export_private_prayers
+ * (1.2.0).
+ *
  * @since   1.0.0
  * @package Intercessor
  */
@@ -64,6 +67,9 @@ final class Prayer_Requests_Exporter extends Abstract_Exporter {
 			__( 'Moderator Note', 'intercessor' ),
 			__( 'Date Submitted', 'intercessor' ),
 			__( 'Date Modified',  'intercessor' ),
+			__( 'Answered',       'intercessor' ),
+			__( 'Praise Report',  'intercessor' ),
+			__( 'Praise Report Status', 'intercessor' ),
 		);
 
 		if ( Settings::get( 'export_include_content', true ) ) {
@@ -98,9 +104,14 @@ final class Prayer_Requests_Exporter extends Abstract_Exporter {
 
 		$requests       = $prayerQuery->get_items( $args );
 		$includeContent = Settings::get( 'export_include_content', true );
+		$includePrivate = self::can_export_private();
 		$rows           = array();
 
 		foreach ( $requests as $request ) {
+			if ( ! $includePrivate && $request->is_private() ) {
+				continue;
+			}
+
 			$requesterName  = '';
 			$requesterEmail = '';
 
@@ -131,6 +142,9 @@ final class Prayer_Requests_Exporter extends Abstract_Exporter {
 			$row[] = $request->moderator_note;
 			$row[] = $request->date_created;
 			$row[] = $request->date_modified;
+			$row[] = $request->is_answered() ? gmdate( 'Y-m-d H:i:s', $request->answered_at ) : '';
+			$row[] = $includeContent ? $request->praise_report : '';
+			$row[] = $request->praise_status;
 
 			$rows[] = $row;
 		}

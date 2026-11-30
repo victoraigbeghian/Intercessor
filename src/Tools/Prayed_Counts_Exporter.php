@@ -129,7 +129,7 @@ final class Prayed_Counts_Exporter extends Abstract_Exporter {
 
 			$rows[] = array(
 				$agg['prayer_request_id'],
-				$request ? $request->subject : '',
+				$this->subject_for( $request ),
 				$request ? $request->status  : '',
 				$agg['total'],
 			);
@@ -183,7 +183,7 @@ final class Prayed_Counts_Exporter extends Abstract_Exporter {
 			$rows[] = array(
 				$record->id,
 				$reqId,
-				$request ? $request->subject : '',
+				$this->subject_for( $request ),
 				$record->user_id > 0 ? $record->user_id : '',
 				$username,
 				$record->anonymous_key,
@@ -194,5 +194,27 @@ final class Prayed_Counts_Exporter extends Abstract_Exporter {
 		}
 
 		return $rows;
+	}
+
+	/**
+	 * Subject to write for a prayer request in the CSV.
+	 *
+	 * Prayer counts are not sensitive, but the subject of a private request
+	 * is; without export_private_prayers it is replaced with a placeholder.
+	 *
+	 * @since  1.2.0
+	 * @param  \Intercessor\Database\Row\Prayer_Request|false|null $request Prayer request row, or false/null when missing.
+	 * @return string                                                       Subject, placeholder, or ''.
+	 */
+	private function subject_for( $request ): string {
+		if ( ! $request ) {
+			return '';
+		}
+
+		if ( $request->is_private() && ! self::can_export_private() ) {
+			return __( '[Private]', 'intercessor' );
+		}
+
+		return (string) $request->subject;
 	}
 }

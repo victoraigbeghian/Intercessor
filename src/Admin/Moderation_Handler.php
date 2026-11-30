@@ -68,14 +68,18 @@ final class Moderation_Handler {
 		// Read the current status first so the requester is only emailed
 		// when the status really changes. Re-saving the same status (for
 		// example to record a moderator note) must not send a notification.
-		$current        = $query->get_item( $id );
-		$status_changed = $current && $current->status !== $newStatus;
+		$current = $query->get_item( $id );
+
+		// Approving a request to be kept private makes it private (1.2.0);
+		// compare and notify with the status that is actually stored.
+		$resolved       = $current ? Prayer_Request_Query::resolve_status( $current, $newStatus ) : $newStatus;
+		$status_changed = $current && $current->status !== $resolved;
 
 		$updated = $query->update_status( $id, $newStatus, $note );
 
 		if ( $updated ) {
 			if ( $status_changed ) {
-				Notifier::notify_status_change( $id, $newStatus );
+				Notifier::notify_status_change( $id, $resolved );
 			}
 			wp_safe_redirect( add_query_arg( 'updated', '1', $listUrl ) );
 		} else {

@@ -69,10 +69,12 @@ class SanitizerTest extends TestCase {
 		$this->assertSame( '0', $result['auto_approve'] );
 	}
 
-	public function test_unchecked_checkbox_is_absent_from_result(): void {
-		// Unchecked checkboxes are not submitted — missing keys are skipped.
+	public function test_unchecked_checkbox_is_stored_as_zero(): void {
+		// Browsers do not submit an unticked checkbox. Since 1.1.3 a checkbox
+		// of the saved tab that is missing from the input is stored as '0';
+		// skipping it let the old '1' survive, so boxes could not be unticked.
 		$result = $this->sanitizer->sanitize( [], 'general' );
-		$this->assertArrayNotHasKey( 'auto_approve', $result );
+		$this->assertSame( '0', $result['auto_approve'] );
 	}
 
 	// -------------------------------------------------------------------------

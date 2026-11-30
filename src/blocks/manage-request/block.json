@@ -1,0 +1,23 @@
+{
+    "$schema": "https://schemas.wp.org/trunk/block.json",
+    "apiVersion": 3,
+    "name": "intercessor/manage-request",
+    "version": "1.2.0",
+    "title": "Manage My Request",
+    "category": "widgets",
+    "icon": "edit-page",
+    "description": "Lets a guest view, edit or withdraw their prayer request with its receipt code.",
+    "keywords": ["prayer", "receipt", "withdraw", "edit", "intercessor"],
+    "textdomain": "intercessor",
+    "attributes": {},
+    "supports": {
+        "html": false,
+        "multiple": false,
+        "align": ["wide", "full"],
+        "spacing": {
+            "padding": true,
+            "margin": true
+        }
+    },
+    "editorScript": "file:./index.js"
+}

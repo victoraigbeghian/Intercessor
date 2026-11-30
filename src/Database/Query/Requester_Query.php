@@ -284,4 +284,47 @@ final class Requester_Query extends Query {
 
 		return ! empty( $matches );
 	}
+
+	/**
+	 * IDs of guest requesters left with no prayer requests.
+	 *
+	 * Used by the retention cleanup. A guest is a requester with no linked
+	 * WordPress account; account holders are never returned, since their
+	 * row is how the Prayer History block finds them. Only rows not changed
+	 * since the cutoff are returned, so a requester whose request was
+	 * deleted a moment ago by a moderator is not removed with it.
+	 *
+	 * @since  1.2.0
+	 * @param  string $cutoff_utc 'Y-m-d H:i:s' in UTC; rows modified before it are returned.
+	 * @param  int    $limit      Maximum number of IDs.
+	 * @return int[]              Requester IDs.
+	 */
+	public function get_orphaned_guest_ids( string $cutoff_utc, int $limit ): array {
+		global $wpdb;
+
+		if ( $limit < 1 ) {
+			return array();
+		}
+
+		$requests_table = $wpdb->prefix . $this->prefix . '_prayer_requests';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				'SELECT rq.id FROM %i rq
+				LEFT JOIN %i pr ON pr.requester_id = rq.id
+				WHERE pr.id IS NULL
+				AND rq.wp_user_id = 0
+				AND rq.date_modified < %s
+				ORDER BY rq.id ASC
+				LIMIT %d',
+				$this->fq_table_name,
+				$requests_table,
+				$cutoff_utc,
+				$limit
+			)
+		);
+
+		return array_map( 'intval', (array) $ids );
+	}
 }

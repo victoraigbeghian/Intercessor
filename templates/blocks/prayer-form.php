@@ -4,7 +4,8 @@
  *
  * Variables provided by Prayer_Form_Block::render():
  *
- * @var bool   $show_anon           Whether to show the anonymous checkbox.
+ * @var bool   $show_anon           Whether to offer the "share without my name" option.
+ * @var bool   $share_dropdown      Show the sharing choice as a dropdown instead of radio buttons (1.2.0).
  * @var string $submitLabel         Localised submit button label.
  * @var bool   $recaptchaEnabled    Whether reCAPTCHA is active for this form.
  * @var string $recaptchaWidgetHtml HTML for the v2 checkbox widget (may be empty).
@@ -46,11 +47,17 @@ $show_private_option = (bool) Settings::get( 'allow_private_requests', false );
 
 	<?php if ( $account_status === 'confirmed' ) : ?>
 		<div class="intercessor-alert intercessor-alert--success">
-			<?php esc_html_e( 'Your email has been confirmed. Your account is now active.', 'intercessor' ); ?>
+			<?php esc_html_e( 'Your email has been confirmed. To log in, set your password with the "Lost your password?" link on the login page.', 'intercessor' ); ?>
 		</div>
 	<?php elseif ( $account_status === 'expired' ) : ?>
 		<div class="intercessor-alert intercessor-alert--error">
-			<?php esc_html_e( 'This confirmation link has expired. Please submit a new prayer request and create your account again.', 'intercessor' ); ?>
+			<?php
+			printf(
+				/* translators: %s: lost-password URL */
+				wp_kses( __( 'This confirmation link has expired. You can still activate your account: <a href="%s">set a password</a> using your email address.', 'intercessor' ), array( 'a' => array( 'href' => array() ) ) ),
+				esc_url( wp_lostpassword_url() )
+			);
+			?>
 		</div>
 	<?php elseif ( $account_status === 'invalid' ) : ?>
 		<div class="intercessor-alert intercessor-alert--error">
@@ -113,40 +120,59 @@ $show_private_option = (bool) Settings::get( 'allow_private_requests', false );
 			<textarea id="intercessor-content" name="content" rows="6" required></textarea>
 		</div>
 
-		<?php if ( $show_anon ) : ?>
-		<div class="intercessor-field intercessor-field--checkbox">
-			<label>
-				<input type="checkbox" name="is_anonymous" value="1">
-				<?php esc_html_e( 'Keep my name anonymous on the public list', 'intercessor' ); ?>
-			</label>
-		</div>
-		<?php endif; ?>
-
-		<?php if ( $show_private_option ) : ?>
-		<div class="intercessor-field intercessor-field--checkbox intercessor-field--private">
-			<label>
-				<input type="checkbox" name="is_private" value="1" id="intercessor-is-private">
-				<?php esc_html_e( 'Keep my prayer request private', 'intercessor' ); ?>
-			</label>
-			<p class="intercessor-field-hint">
-				<?php esc_html_e( 'Private requests are seen only by our prayer team and will not appear on the public Prayer Wall.', 'intercessor' ); ?>
-			</p>
-		</div>
+		<?php
+		// Sharing choice (1.2.0): required, with no default, so a request is
+		// published only when the requester chose that (GDPR Art. 9(2)(a)).
+		// Options follow the anonymous / private settings; the block's
+		// "Show anonymous option" attribute can hide the anonymous one, and
+		// "Show as dropdown" shows a select instead of radio buttons.
+		$share_options = \Intercessor\Util\Consent::share_options();
+		if ( ! $show_anon ) {
+			unset( $share_options[ \Intercessor\Util\Consent::SHARE_ANONYMOUS ] );
+		}
+		?>
+		<?php if ( ! empty( $share_dropdown ) ) :
+			$share_select_id = wp_unique_id( 'intercessor-share-' );
+			?>
+			<div class="intercessor-field intercessor-field--share intercessor-field--share-select">
+				<label for="<?php echo esc_attr( $share_select_id ); ?>">
+					<?php esc_html_e( 'How may we share your prayer request?', 'intercessor' ); ?>
+					<span aria-hidden="true">*</span>
+				</label>
+				<select id="<?php echo esc_attr( $share_select_id ); ?>" name="share" class="intercessor-input" required>
+					<option value=""><?php esc_html_e( 'Please choose…', 'intercessor' ); ?></option>
+					<?php foreach ( $share_options as $share_value => $share_label ) : ?>
+						<option value="<?php echo esc_attr( $share_value ); ?>"><?php echo esc_html( $share_label ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</div>
+		<?php else : ?>
+			<fieldset class="intercessor-field intercessor-field--share">
+				<legend>
+					<?php esc_html_e( 'How may we share your prayer request?', 'intercessor' ); ?>
+					<span aria-hidden="true">*</span>
+				</legend>
+				<?php foreach ( $share_options as $share_value => $share_label ) : ?>
+					<label class="intercessor-share-option">
+						<input type="radio" name="share" value="<?php echo esc_attr( $share_value ); ?>" required>
+						<?php echo esc_html( $share_label ); ?>
+					</label>
+				<?php endforeach; ?>
+			</fieldset>
 		<?php endif; ?>
 
 		<?php
 		/**
 		 * "Create an account?" section — only for guests when enable_registration
-		 * is on. The visibility of username/password fields is toggled by JS
-		 * reading window.intercessorForm.generateUsername / generatePassword.
+		 * is on. The visibility of the username field is toggled by JS. No
+		 * password is asked for here: it is chosen after the email address is
+		 * confirmed (Registration_Handler::handle_confirmation()).
 		 * The fieldset is always rendered when enableRegistration is true so
 		 * it works without JS (fields shown by default, hidden progressively).
 		 */
 		$enable_registration = ! $is_logged_in && (bool) \Intercessor\Admin\Settings::get( 'enable_registration', false );
 		$generate_username   = (bool) \Intercessor\Admin\Settings::get( 'generate_username', false );
-		$generate_password   = (bool) \Intercessor\Admin\Settings::get( 'generate_password', false );
 		$need_username       = ! $generate_username;
-		$need_password       = ! $generate_password;
 		?>
 
 		<?php if ( $enable_registration ) : ?>
@@ -177,78 +203,48 @@ $show_private_option = (bool) Settings::get( 'allow_private_requests', false );
 			</div>
 			<?php endif; ?>
 
-			<?php if ( $need_password ) : ?>
-			<div class="intercessor-field-row">
-				<div class="intercessor-field">
-					<label for="intercessor-password">
-						<?php esc_html_e( 'Password', 'intercessor' ); ?>
-						<span aria-hidden="true">*</span>
-					</label>
-					<input type="password" id="intercessor-password"
-					       name="account_password"
-					       autocomplete="new-password"
-					       minlength="8"
-					       placeholder="<?php esc_attr_e( 'Min. 8 characters', 'intercessor' ); ?>">
-				</div>
-				<div class="intercessor-field">
-					<label for="intercessor-password-confirm">
-						<?php esc_html_e( 'Confirm Password', 'intercessor' ); ?>
-						<span aria-hidden="true">*</span>
-					</label>
-					<input type="password" id="intercessor-password-confirm"
-					       name="account_password_confirm"
-					       autocomplete="new-password"
-					       minlength="8"
-					       placeholder="<?php esc_attr_e( 'Repeat password', 'intercessor' ); ?>">
-				</div>
-			</div>
-			<?php endif; ?>
-
 			<p class="intercessor-register-hint">
 				<span class="dashicons dashicons-info" aria-hidden="true"></span>
-				<?php esc_html_e( 'After submitting, you will receive a confirmation email to activate your account.', 'intercessor' ); ?>
+				<?php esc_html_e( 'After submitting, we will email you a link to confirm your address and choose your password.', 'intercessor' ); ?>
 			</p>
 
 		</div><!-- #intercessor-register-fields -->
 		<?php endif; ?>
 
-		<?php if ( $show_terms && ! empty( $terms_url ) ) : ?>
+		<?php
+		// Agreements (1.2.0): wording comes from Consent so the record stored
+		// with the request matches what was shown; `required` follows the
+		// "Require Acceptance of Terms" setting, which the server enforces too.
+		$agreement_required = \Intercessor\Util\Consent::agreements_required() ? ' required' : '';
+		?>
+		<?php if ( $show_terms ) :
+			$terms = \Intercessor\Util\Consent::terms_text();
+			?>
 		<div class="intercessor-field intercessor-field--checkbox">
 			<label>
-				<input type="checkbox" name="accept_terms" value="1" required>
-				<?php echo wp_kses_post( $terms_label ?: __( 'I agree to the Terms of Service.', 'intercessor' ) ); ?>
-				<a href="<?php echo esc_url( $terms_url ); ?>" target="_blank" rel="noopener noreferrer">
-					<?php esc_html_e( 'Read Terms', 'intercessor' ); ?>
-				</a>
-			</label>
-		</div>
-		<?php elseif ( $show_terms ) : ?>
-		<div class="intercessor-field intercessor-field--checkbox">
-			<label>
-				<input type="checkbox" name="accept_terms" value="1" required>
-				<?php echo wp_kses_post( $terms_label ?: __( 'I agree to the Terms of Service.', 'intercessor' ) ); ?>
+				<input type="checkbox" name="accept_terms" value="1"<?php echo $agreement_required; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed string. ?>>
+				<?php echo wp_kses_post( $terms['text'] ); ?>
+				<?php if ( $terms['url'] !== '' ) : ?>
+					<a href="<?php echo esc_url( $terms['url'] ); ?>" target="_blank" rel="noopener noreferrer">
+						<?php esc_html_e( 'Read Terms', 'intercessor' ); ?>
+					</a>
+				<?php endif; ?>
 			</label>
 		</div>
 		<?php endif; ?>
 
-		<?php if ( $show_privacy && ! empty( $privacy_url ) ) : ?>
+		<?php if ( $show_privacy ) :
+			$privacy = \Intercessor\Util\Consent::privacy_text();
+			?>
 		<div class="intercessor-field intercessor-field--checkbox">
 			<label>
-				<input type="checkbox" name="accept_privacy" value="1" required>
-				<?php
-				printf(
-					/* translators: %1$s: URL to the privacy policy page. */
-					wp_kses_post( __( 'I have read and accept the <a href="%1$s" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.', 'intercessor' ) ),
-					esc_url( $privacy_url )
-				);
-				?>
-			</label>
-		</div>
-		<?php elseif ( $show_privacy ) : ?>
-		<div class="intercessor-field intercessor-field--checkbox">
-			<label>
-				<input type="checkbox" name="accept_privacy" value="1" required>
-				<?php echo wp_kses_post( $privacy_label ?: __( 'I have read and accept the Privacy Policy.', 'intercessor' ) ); ?>
+				<input type="checkbox" name="accept_privacy" value="1"<?php echo $agreement_required; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed string. ?>>
+				<?php echo wp_kses_post( $privacy['text'] ); ?>
+				<?php if ( $privacy['url'] !== '' ) : ?>
+					<a href="<?php echo esc_url( $privacy['url'] ); ?>" target="_blank" rel="noopener noreferrer">
+						<?php esc_html_e( 'Read Privacy Policy', 'intercessor' ); ?>
+					</a>
+				<?php endif; ?>
 			</label>
 		</div>
 		<?php endif; ?>

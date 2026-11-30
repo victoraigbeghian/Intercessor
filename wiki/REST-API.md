@@ -26,13 +26,41 @@ Returns a single prayer request by ID. Requires `edit_prayers` capability.
 ```
 POST /requests
 ```
-Creates a new prayer request. Used by the Prayer Form block for AJAX submissions.
+Creates a new prayer request. (The Prayer Form block submits through admin-ajax, not this route.)
+
+**Parameters:** `first_name`, `email`, `subject`, `content` (required); `last_name`; `g-recaptcha-response` when reCAPTCHA is on for the form.
+
+*Since 1.2.0:*
+
+- `share` — `public`, `anonymous` or `private`; only the choices the site's settings allow are accepted. Required for callers without `edit_prayers`; there is no default. When `share` is absent, `is_anonymous` / `is_private` (if sent) are read as the choice, for clients written before 1.2.0.
+- `accept_terms`, `accept_privacy` — booleans. Required when the site shows its terms / privacy policy and "Require Acceptance of Terms" is on.
+- A missing or unavailable choice or agreement answers `422` with a `message`. The choice and agreements are stored as consent records with source `rest`.
+- Callers with `edit_prayers` (moderators entering a request for someone) are exempt; `share` defaults to `public` for them and no consent is recorded.
 
 #### Update Request Status
 ```
 PATCH /requests/{id}/status
 ```
-Updates the status of a prayer request (approve, reject, mark as spam). Requires `edit_prayers` capability.
+Updates the status of a prayer request (approve, reject, mark as spam). Requires `edit_prayers` capability. Approving a request that is to be kept private (`is_public = 0`) makes it `private`; the response's `status` gives the stored status *(since 1.2.0)*.
+
+### Receipt Codes (Guests' Own Requests)
+
+*Since 1.2.0.* A guest who submits a request without logging in gets a receipt code such as `IR-1042-k3J9vQ2xLm8RtA0pZc7NwE`. `POST /requests` returns it once as `receipt_code`, and it is emailed with the "received" notification. These routes let the holder manage that one request; the code is the only credential and always travels in the JSON body, never the URL.
+
+```
+POST /receipt/view       { "code": "IR-…" }
+POST /receipt/update     { "code": "IR-…", "subject": "…", "content": "…" }
+POST /receipt/withdraw   { "code": "IR-…" }
+POST /receipt/answer     { "code": "IR-…", "answered": true, "praise_report": "…" }
+```
+
+- `view` returns `request`: `id`, `subject`, `content`, `status`, `status_label`, `is_anonymous`, `prayed_count`, `date_created`, and *(since 1.2.0)* `is_answered`, `answered_date`, `praise_report`, `praise_status` (`''`, `pending`, `approved`), `praise_status_label`.
+- `answer` marks the request answered (`answered: true`) or not (`false`) and returns `message` and the updated `request`. `praise_report` is optional: omit it to leave the report as it is, send `""` to remove it. A new or changed report waits for review unless Auto-Approve is on and the profanity filter passes it. Rejected requests answer 400.
+
+`GET /requests` and `GET /requests/{id}` include `is_answered` and `praise_report` *(since 1.2.0)*; callers without `edit_prayers` get the report only once it is approved, and `praise_status` only with `edit_prayers`.
+- `update` follows the same rules as a logged-in edit (profanity filter; back to pending unless private) and returns `message` and the updated `request`.
+- `withdraw` permanently deletes the request with its notes, history and prayer counts.
+- Any code problem (malformed, wrong, unknown request, revoked, request locked after 10 wrong tries, or 30 wrong tries from one IP in an hour) answers **404** with the same message, so callers cannot tell which requests exist.
 
 ### Prayer History (User's Own Requests)
 

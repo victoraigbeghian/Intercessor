@@ -1,0 +1,98 @@
+name: Tests
+
+# Lint every PHP file, run the unit suite, and run the integration suite
+# against a real WordPress and MySQL. See tests/README.md.
+
+on:
+  push:
+    branches: [ master, 'release/**' ]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: PHP ${{ matrix.php }} syntax
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [ '8.0', '8.1', '8.2', '8.3', '8.4' ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: none
+      - name: php -l
+        run: |
+          find . -name '*.php' -not -path './vendor/*' -not -path './node_modules/*' -print0 \
+            | xargs -0 -n1 -P4 php -l > /dev/null
+
+  unit:
+    name: Unit, PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [ '8.1', '8.2', '8.3', '8.4' ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - uses: ramsey/composer-install@v3
+      - name: Unit tests
+        run: vendor/bin/phpunit
+
+  integration:
+    name: Integration, WP ${{ matrix.wp }}, PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Oldest supported WordPress and PHP (plugin header: 6.3, 8.0).
+          - wp: '6.3'
+            php: '8.0'
+          # Current WordPress.
+          - wp: '7.1'
+            php: '8.3'
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wordpress_tests
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      WP_TESTS_DB_NAME: wordpress_tests
+      WP_TESTS_DB_USER: root
+      WP_TESTS_DB_PASSWORD: root
+      WP_TESTS_DB_HOST: 127.0.0.1:3306
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli
+          coverage: none
+      - name: Pin WordPress ${{ matrix.wp }}
+        run: |
+          composer require --dev --no-update --no-interaction \
+            "wp-phpunit/wp-phpunit:${{ matrix.wp }}.*" \
+            "roots/wordpress-no-content:${{ matrix.wp }}.*"
+      - uses: ramsey/composer-install@v3
+        with:
+          dependency-versions: highest
+      - name: Integration tests
+        run: vendor/bin/phpunit -c phpunit-integration.xml.dist

@@ -27,6 +27,8 @@ $intercessor_settings = get_option( 'intercessor_settings', array() );
 // Remove all plugin options unconditionally.
 delete_option( 'intercessor_version' );
 delete_option( 'intercessor_settings' );
+delete_option( 'intercessor_retention_last_run' );
+delete_option( 'intercessor_receipt_key' );
 
 // Remove per-table schema version options written by the BerlinDB Table layer.
 delete_option( 'intercessor_prayer_requests_db_version' );
@@ -35,6 +37,8 @@ delete_option( 'intercessor_prayer_history_db_version' );
 delete_option( 'intercessor_prayer_notes_db_version' );
 delete_option( 'intercessor_prayed_counts_db_version' );
 delete_option( 'intercessor_requester_notes_db_version' );
+delete_option( 'intercessor_requester_meta_db_version' );
+delete_option( 'intercessor_prayed_key_salt' );
 
 // Remove the six custom prayer capabilities from all roles, then remove
 // the three custom roles (prayer_manager, prayer_warrior, requester).
@@ -49,6 +53,7 @@ $intercessor_prayer_caps = array(
 	'manage_prayer_settings',
 	'view_prayer_reports',
 	'export_prayer_reports',
+	'export_private_prayers',
 	'view_prayer_sensitive_data',
 	'read_private_prayers',
 );
@@ -66,6 +71,11 @@ foreach ( $intercessor_cap_bearing_roles as $intercessor_role_slug ) {
 	}
 }
 
+// export_private_prayers can be granted to any role through a filter.
+foreach ( array_keys( $wp_roles->roles ) as $intercessor_role_slug ) {
+	$wp_roles->remove_cap( $intercessor_role_slug, 'export_private_prayers' );
+}
+
 remove_role( 'prayer_manager' );
 remove_role( 'prayer_warrior' );
 remove_role( 'requester' );
@@ -75,6 +85,7 @@ if ( ! empty( $intercessor_settings['delete_data_on_uninstall'] ) ) {
 	// Drop in reverse dependency order: child tables before parent tables.
 	$intercessor_tables = array(
 		$wpdb->prefix . 'intercessor_prayed_counts',
+		$wpdb->prefix . 'intercessor_requester_meta',
 		$wpdb->prefix . 'intercessor_requester_notes',
 		$wpdb->prefix . 'intercessor_prayer_notes',
 		$wpdb->prefix . 'intercessor_prayer_history',

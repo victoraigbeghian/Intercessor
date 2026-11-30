@@ -90,7 +90,10 @@ final class Bulk_Action_Handler {
 		$count       = count( $updated_ids );
 
 		foreach ( $updated_ids as $id ) {
-			Notifier::notify_status_change( $id, $newStatus );
+			// The stored status, which is 'private' when approving a request
+			// that is to be kept private (1.2.0).
+			$item = $query->get_item( $id );
+			Notifier::notify_status_change( $id, $item ? $item->status : $newStatus );
 		}
 
 		wp_safe_redirect( add_query_arg(

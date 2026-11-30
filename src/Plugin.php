@@ -18,6 +18,8 @@ use Intercessor\Http\Rest_Api;
 use Intercessor\Public\Public_Loader;
 use Intercessor\Util\Cron_Handler;
 use Intercessor\Util\Registration_Handler;
+use Intercessor\Util\Privacy;
+use Intercessor\Util\Retention_Cleaner;
 
 /**
  * Central plugin controller — singleton.
@@ -101,6 +103,10 @@ final class Plugin {
 		( new Block_Loader() )->register();
 		( new Rest_Api() )->register();
 		( new Cron_Handler() )->register();
+		( new Retention_Cleaner() )->register();
+
+		// Privacy tools: exporters, erasers, policy text, deleted users.
+		Privacy::register();
 
 		// Account registration: the email confirmation link, the login block
 		// for unconfirmed accounts, and confirmation by password reset.

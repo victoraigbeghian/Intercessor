@@ -97,6 +97,53 @@ final class Prayer_Requests_Schema extends Schema {
 			// text cannot carry a plain KEY index. Omitting searchable here
 			// prevents a KEY being generated for this column.
 		),
+		// Receipt code for guest submissions (1.2.0). An HMAC of the code,
+		// never the code itself; '' means the request has no code. See
+		// Util\Receipt_Code.
+		array(
+			'name'    => 'receipt_hash',
+			'type'    => 'varchar',
+			'length'  => '64',
+			'default' => '',
+		),
+		array(
+			'name'     => 'receipt_failures',
+			'type'     => 'smallint',
+			'length'   => '5',
+			'unsigned' => true,
+			'default'  => '0',
+		),
+		// Unix timestamp; 0 = not locked. An integer rather than a datetime
+		// so strict SQL modes never meet a zero date here.
+		array(
+			'name'     => 'receipt_locked_until',
+			'type'     => 'bigint',
+			'length'   => '20',
+			'unsigned' => true,
+			'default'  => '0',
+		),
+		// Answered prayer and praise report (1.2.0, from 1.1.0's
+		// answered_prayer / praise_report meta). answered_at is a Unix
+		// timestamp, 0 = not answered. praise_status: '' (no report),
+		// 'pending' (awaiting a moderator) or 'approved' (shown publicly).
+		array(
+			'name'     => 'answered_at',
+			'type'     => 'bigint',
+			'length'   => '20',
+			'unsigned' => true,
+			'default'  => '0',
+		),
+		array(
+			'name'    => 'praise_report',
+			'type'    => 'text',
+			'default' => '',
+		),
+		array(
+			'name'    => 'praise_status',
+			'type'    => 'varchar',
+			'length'  => '20',
+			'default' => '',
+		),
 		array(
 			'name'       => 'date_created',
 			'type'       => 'datetime',

@@ -40,7 +40,7 @@ final class Prayer_Requests_Table extends Table {
 	 * @since 1.0.0
 	 * @var   string
 	 */
-	protected string $version = '1.0.1';
+	protected string $version = '1.0.3';
 
 	/**
 	 * Fully-qualified Schema subclass that defines the column set.

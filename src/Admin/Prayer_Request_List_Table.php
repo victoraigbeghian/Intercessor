@@ -264,6 +264,12 @@ final class Prayer_Request_List_Table extends WP_List_Table {
 			$countArgs['status'] = $constraint;
 		}
 
+		// "Praise to review" view (1.2.0), moderators only.
+		if ( ! $this->is_warrior_mode() && 'pending' === $req->get_key( 'praise_filter' ) ) {
+			$args['praise_status']      = 'pending';
+			$countArgs['praise_status'] = 'pending';
+		}
+
 		$this->items = $this->query->get_items( $args );
 		$total       = $this->query->count_items( $countArgs );
 
@@ -290,6 +296,11 @@ final class Prayer_Request_List_Table extends WP_List_Table {
 	 */
 	protected function get_views(): array {
 		$current = Request::capture()->get_key( 'status_filter' );
+		$praise  = Request::capture()->get_key( 'praise_filter' );
+
+		if ( 'pending' === $praise ) {
+			$current = '__praise';
+		}
 
 		if ( $this->is_warrior_mode() ) {
 			$statuses = array(
@@ -337,6 +348,21 @@ final class Prayer_Request_List_Table extends WP_List_Table {
 				esc_html( $label ),
 				(int) $count
 			);
+		}
+
+		// Praise reports waiting for a moderator (1.2.0). Shown only when there are any.
+		if ( ! $this->is_warrior_mode() ) {
+			$count = $this->query->count_items( array( 'praise_status' => 'pending' ) );
+
+			if ( $count > 0 || '__praise' === $current ) {
+				$views['praise'] = sprintf(
+					'<a href="%s"%s>%s <span class="count">(%d)</span></a>',
+					esc_url( add_query_arg( 'praise_filter', 'pending', $base ) ),
+					'__praise' === $current ? ' class="current"' : '',
+					esc_html__( 'Praise to review', 'intercessor' ),
+					(int) $count
+				);
+			}
 		}
 
 		return $views;
@@ -589,7 +615,25 @@ final class Prayer_Request_List_Table extends WP_List_Table {
 			'private'  => '<span class="intercessor-status private">' . esc_html__( 'Private',  'intercessor' ) . '</span>',
 		);
 
-		return $labels[ $item->status ] ?? esc_html( $item->status );
+		$pill = $labels[ $item->status ] ?? esc_html( $item->status );
+
+		// A request to be kept private waits as pending (or rejected,
+		// archived) with is_public = 0; say so, since approving it makes it
+		// private rather than public (1.2.0).
+		if ( 'private' !== $item->status && 0 === (int) $item->is_public ) {
+			$pill .= ' <span class="intercessor-status private" title="' . esc_attr__( 'The requester asked to keep this request private. Approving it makes it private.', 'intercessor' ) . '">' . esc_html__( 'Keep private', 'intercessor' ) . '</span>';
+		}
+
+		// Answered prayer and praise report (1.2.0).
+		if ( (int) ( $item->answered_at ?? 0 ) > 0 ) {
+			$pill .= ' <span class="intercessor-status answered">' . esc_html__( 'Answered', 'intercessor' ) . '</span>';
+		}
+
+		if ( 'pending' === ( $item->praise_status ?? '' ) && ! $this->is_warrior_mode() ) {
+			$pill .= ' <span class="intercessor-status pending" title="' . esc_attr__( 'A praise report is waiting for review.', 'intercessor' ) . '">' . esc_html__( 'Praise to review', 'intercessor' ) . '</span>';
+		}
+
+		return $pill;
 	}
 
 	/**
@@ -629,7 +673,7 @@ final class Prayer_Request_List_Table extends WP_List_Table {
 		$id      = absint( $item->id );
 		$postUrl = esc_url( admin_url( 'admin-post.php' ) );
 
-		$transitionButtons = $this->get_status_transition_buttons( (string) $item->status, $id, $nonce, $postUrl );
+		$transitionButtons = $this->get_status_transition_buttons( (string) $item->status, $id, $nonce, $postUrl, 0 === (int) $item->is_public );
 
 		$viewUrl = esc_url( add_query_arg(
 			array( 'page' => 'intercessor-requests', 'view' => $id ),
@@ -662,9 +706,13 @@ final class Prayer_Request_List_Table extends WP_List_Table {
 	 * @param  int    $id      Prayer request ID.
 	 * @param  string $nonce   Shared moderation nonce for this request.
 	 * @param  string $postUrl admin-post.php URL.
+	 * @param  bool   $keep_private True when the request is to be kept private (is_public = 0); since 1.2.0.
 	 * @return string[]        HTML form markup, in display order.
 	 */
-	private function get_status_transition_buttons( string $status, int $id, string $nonce, string $postUrl ): array {
+	private function get_status_transition_buttons( string $status, int $id, string $nonce, string $postUrl, bool $keep_private = false ): array {
+		// Approving a request to be kept private makes it private (1.2.0).
+		$approve_label = $keep_private ? __( 'Approve as private', 'intercessor' ) : __( 'Approve', 'intercessor' );
+
 		switch ( $status ) {
 			case 'approved':
 				return array(
@@ -674,7 +722,7 @@ final class Prayer_Request_List_Table extends WP_List_Table {
 
 			case 'rejected':
 				return array(
-					$this->render_moderation_button( $id, 'approved', __( 'Approve', 'intercessor' ), 'button-small button-primary', $nonce, $postUrl ),
+					$this->render_moderation_button( $id, 'approved', $approve_label, 'button-small button-primary', $nonce, $postUrl ),
 					$this->render_moderation_button( $id, 'archived', __( 'Archive', 'intercessor' ), 'button-small', $nonce, $postUrl ),
 				);
 
@@ -683,11 +731,18 @@ final class Prayer_Request_List_Table extends WP_List_Table {
 					$this->render_moderation_button( $id, 'pending', __( 'Restore to Pending', 'intercessor' ), 'button-small', $nonce, $postUrl ),
 				);
 
-			case 'pending':
 			case 'private':
+				// Approving a private request publishes it: a deliberate step,
+				// so the button says what it does.
+				return array(
+					$this->render_moderation_button( $id, 'approved', __( 'Make public', 'intercessor' ), 'button-small', $nonce, $postUrl ),
+					$this->render_moderation_button( $id, 'rejected', __( 'Reject', 'intercessor' ), 'button-small', $nonce, $postUrl ),
+				);
+
+			case 'pending':
 			default:
 				return array(
-					$this->render_moderation_button( $id, 'approved', __( 'Approve', 'intercessor' ), 'button-small button-primary', $nonce, $postUrl ),
+					$this->render_moderation_button( $id, 'approved', $approve_label, 'button-small button-primary', $nonce, $postUrl ),
 					$this->render_moderation_button( $id, 'rejected', __( 'Reject', 'intercessor' ), 'button-small', $nonce, $postUrl ),
 				);
 		}

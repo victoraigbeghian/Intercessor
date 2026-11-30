@@ -14,6 +14,10 @@
             "type": "boolean",
             "default": true
         },
+        "shareAsDropdown": {
+            "type": "boolean",
+            "default": false
+        },
         "submitLabel": {
             "type": "string",
             "default": ""

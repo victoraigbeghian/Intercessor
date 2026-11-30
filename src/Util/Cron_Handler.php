@@ -37,14 +37,21 @@ use Intercessor\Database\Row\Requester;
  *
  * Deduplication
  * ─────────────
- * After each email batch, the current UTC timestamp is stored in
- * 'intercessor_cron_last_run' via update_option(). On the next run, only
- * prayer requests whose prayed-count was last updated AFTER that timestamp
- * are considered — preventing the same count from triggering a second email.
- *
  * The option 'intercessor_cron_notified' stores a JSON-encoded map of
  * { prayer_request_id => last_notified_count } so an email is sent only
- * when the count has grown since the previous notification.
+ * when the count has grown since the previous notification. Since 1.2.0
+ * the map is saved after every email, not once at the end of the run: a
+ * run cut short (host time limit, mail error) used to lose the whole map
+ * and resend every email on the next run. 'intercessor_cron_last_run'
+ * records when a run last finished.
+ *
+ * Batches (1.2.0)
+ * ───────────────
+ * A run sends at most BATCH_SIZE emails (filter
+ * 'intercessor_pray_notification_batch_size'). If more are due, a single
+ * follow-up event (CONTINUE_HOOK) runs a minute later and carries on, so a
+ * large site never needs one long request. A short-lived lock stops two
+ * runs from sending at the same time.
  *
  * @since   1.0.0
  * @package Intercessor
@@ -80,6 +87,30 @@ final class Cron_Handler {
 	public const NOTIFIED_OPTION = 'intercessor_cron_notified';
 
 	/**
+	 * One-off event that continues a run whose batch was full.
+	 *
+	 * @since 1.2.0
+	 * @var   string
+	 */
+	public const CONTINUE_HOOK = 'intercessor_pray_notification_continue';
+
+	/**
+	 * Transient that marks a run in progress.
+	 *
+	 * @since 1.2.0
+	 * @var   string
+	 */
+	public const LOCK_TRANSIENT = 'intercessor_pray_notification_lock';
+
+	/**
+	 * Default number of emails sent per run before continuing in a new one.
+	 *
+	 * @since 1.2.0
+	 * @var   int
+	 */
+	public const BATCH_SIZE = 25;
+
+	/**
 	 * Supported frequency identifiers.
 	 *
 	 * @since 1.0.0
@@ -102,6 +133,7 @@ final class Cron_Handler {
 	public function register(): void {
 		add_filter( 'cron_schedules',    array( $this, 'add_schedules' ) );
 		add_action( self::EVENT_HOOK,    array( $this, 'run' ) );
+		add_action( self::CONTINUE_HOOK, array( $this, 'continue_run' ) );
 
 		// Reschedule whenever the admin saves settings.
 		add_action( 'update_option_intercessor_settings', array( $this, 'maybe_reschedule' ), 10, 2 );
@@ -148,7 +180,7 @@ final class Cron_Handler {
 	 * Schedule the cron event on plugin activation.
 	 *
 	 * Called from Activator::activate(). Calculates the first run timestamp
-	 * based on the admin-configured send time (hour + minute in UTC) and
+	 * based on the admin-configured send time (hour + minute in site time) and
 	 * schedules the event when it is not already registered.
 	 *
 	 * @since  1.0.0
@@ -177,6 +209,7 @@ final class Cron_Handler {
 	 */
 	public static function unschedule(): void {
 		wp_clear_scheduled_hook( self::EVENT_HOOK );
+		wp_clear_scheduled_hook( self::CONTINUE_HOOK );
 	}
 
 	/**
@@ -230,9 +263,49 @@ final class Cron_Handler {
 	 * @return void
 	 */
 	public function run(): void {
+		// Runs first, even when notifications are off, so the schedule stays
+		// on the configured local time across daylight-saving changes.
+		self::realign_next_run();
+
 		if ( ! self::is_enabled() ) {
 			return;
 		}
+
+		$this->process();
+	}
+
+	/**
+	 * Carry on a run whose batch was full. Fires on CONTINUE_HOOK.
+	 *
+	 * @since  1.2.0
+	 * @return void
+	 */
+	public function continue_run(): void {
+		if ( ! self::is_enabled() ) {
+			return;
+		}
+
+		$this->process();
+	}
+
+	/**
+	 * Send the emails that are due, one batch at a time.
+	 *
+	 * The notified map is saved after every email that is sent, so a run
+	 * that stops part-way (a host time limit, a mail error) never causes the
+	 * same email to be sent again. When the batch is full and more emails
+	 * are due, a follow-up event is scheduled a minute later.
+	 *
+	 * @since  1.2.0
+	 * @return void
+	 */
+	private function process(): void {
+		// One run at a time. The lock expires on its own if a run dies.
+		if ( get_transient( self::LOCK_TRANSIENT ) ) {
+			return;
+		}
+
+		set_transient( self::LOCK_TRANSIENT, time(), 10 * MINUTE_IN_SECONDS );
 
 		/**
 		 * Fires immediately before the prayer-count notification batch runs.
@@ -242,7 +315,15 @@ final class Cron_Handler {
 		do_action( 'intercessor_before_pray_notification_run' );
 
 		$notified = self::get_notified_map();
-		$updated  = $notified; // Will be persisted at end.
+
+		/**
+		 * Filters how many prayed-for emails one run sends before it
+		 * continues in a new run a minute later.
+		 *
+		 * @since 1.2.0
+		 * @param int $size Emails per run. Default 25.
+		 */
+		$batch_size = max( 1, (int) apply_filters( 'intercessor_pray_notification_batch_size', self::BATCH_SIZE ) );
 
 		$prayer_query = new Prayer_Request_Query();
 		$count_query  = new Prayed_Count_Query();
@@ -255,29 +336,23 @@ final class Cron_Handler {
 		// requesters still deserve to know someone prayed for them, so they
 		// are swept into the same notification batch as public ones.
 		// Pending/rejected/archived requests are intentionally excluded.
-		// No arbitrary limit — cron runs in the background so memory budget
-		// is the only practical constraint.
 		$requests = $prayer_query->get_items( array(
 			'status' => array( 'approved', 'private' ),
 			'number' => 0,
 		) );
 
+		$sent_count = 0;
+		$more_due   = false;
+
 		foreach ( $requests as $request ) {
-			$total = $count_query->get_total_for_request( $request->id );
+			$total = $count_query->get_total_for_request( (int) $request->id );
 
-			// Skip if no one has prayed for this request yet.
-			if ( $total === 0 ) {
+			// Skip if no one has prayed for this request yet, or the total
+			// has not grown since the last email.
+			if ( $total === 0 || $total <= (int) ( $notified[ (int) $request->id ] ?? 0 ) ) {
 				continue;
 			}
 
-			$last_notified = (int) ( $notified[ $request->id ] ?? 0 );
-
-			// Skip if total has not grown since the last notification.
-			if ( $total <= $last_notified ) {
-				continue;
-			}
-
-			// Resolve the requester and send the email.
 			if ( $request->requester_id <= 0 ) {
 				continue;
 			}
@@ -288,16 +363,34 @@ final class Cron_Handler {
 				continue;
 			}
 
-			$sent = $this->send_notification( $request, $requester, $total );
+			if ( $sent_count >= $batch_size ) {
+				$more_due = true;
+				break;
+			}
+
+			try {
+				$sent = $this->send_notification( $request, $requester, $total );
+			} catch ( \Throwable $e ) {
+				// One broken email must not stop the others.
+				$sent = false;
+			}
 
 			if ( $sent ) {
-				$updated[ $request->id ] = $total;
+				$notified[ (int) $request->id ] = $total;
+				self::save_notified_map( $notified );
+				$sent_count++;
 			}
 		}
 
-		// Persist the updated notified map and record the run timestamp.
-		update_option( self::NOTIFIED_OPTION, wp_json_encode( $updated ), false );
-		update_option( self::LAST_RUN_OPTION, time(), false );
+		if ( $more_due ) {
+			if ( ! wp_next_scheduled( self::CONTINUE_HOOK ) ) {
+				wp_schedule_single_event( time() + MINUTE_IN_SECONDS, self::CONTINUE_HOOK );
+			}
+		} else {
+			update_option( self::LAST_RUN_OPTION, time(), false );
+		}
+
+		delete_transient( self::LOCK_TRANSIENT );
 
 		/**
 		 * Fires immediately after the notification batch completes.
@@ -305,7 +398,18 @@ final class Cron_Handler {
 		 * @since 1.0.0
 		 * @param array $updated  Map of { request_id => notified_count } after this run.
 		 */
-		do_action( 'intercessor_after_pray_notification_run', $updated );
+		do_action( 'intercessor_after_pray_notification_run', $notified );
+	}
+
+	/**
+	 * Save the notified map.
+	 *
+	 * @since  1.2.0
+	 * @param  array<int, int> $map { prayer_request_id => last_notified_count }.
+	 * @return void
+	 */
+	private static function save_notified_map( array $map ): void {
+		update_option( self::NOTIFIED_OPTION, wp_json_encode( (object) $map ), false );
 	}
 
 	// -------------------------------------------------------------------------
@@ -381,9 +485,17 @@ final class Cron_Handler {
 	 * @return string                  Translated subject line.
 	 */
 	public function email_subject( Prayer_Request $request ): string {
-		// translators: %s: site name
+		if ( Notifier::should_redact( $request ) ) {
+			return sprintf(
+				/* translators: 1: site name 2: prayer request ID */
+				__( '[%1$s] Your private prayer request #%2$d has been prayed for', 'intercessor' ),
+				get_bloginfo( 'name' ),
+				(int) $request->id
+			);
+		}
+
 		return sprintf(
-			/* translators: %s: prayer request subject line */
+			/* translators: 1: site name 2: prayer request subject line */
 			__( '[%1$s] Your prayer request has been prayed for: %2$s', 'intercessor' ),
 			get_bloginfo( 'name' ),
 			$request->subject
@@ -417,12 +529,17 @@ final class Cron_Handler {
 			$name
 		);
 
-		// translators: %s: prayer request subject
-		$intro = sprintf(
-			/* translators: %s: prayer request subject line */
-			__( 'We have good news — your prayer request "%s" has been prayed for.', 'intercessor' ),
-			$request->subject
-		);
+		$intro = Notifier::should_redact( $request )
+			? sprintf(
+				/* translators: %d: prayer request ID */
+				__( 'We have good news — your private prayer request (#%d) has been prayed for.', 'intercessor' ),
+				(int) $request->id
+			)
+			: sprintf(
+				/* translators: %s: prayer request subject line */
+				__( 'We have good news — your prayer request "%s" has been prayed for.', 'intercessor' ),
+				$request->subject
+			);
 
 		// translators: %s: prayer request content excerpt
 		$count_line = sprintf(
@@ -441,7 +558,7 @@ final class Cron_Handler {
 		// translators: %s: site name, %s: login URL
 		$sign_off = sprintf(
 			/* translators: %s: site name */
-			__( 'Blessings,\n%s', 'intercessor' ),
+			__( "Blessings,\n%s", 'intercessor' ),
 			get_bloginfo( 'name' )
 		);
 
@@ -496,25 +613,84 @@ final class Cron_Handler {
 	}
 
 	/**
+	 * Configured send time as hour and minute in the site's timezone.
+	 *
+	 * @since  1.2.0
+	 * @return array{0: int, 1: int} [ hour 0–23, minute 0–59 ].
+	 */
+	public static function send_time(): array {
+		return array(
+			max( 0, min( 23, (int) Settings::get( 'cron_send_hour', 8 ) ) ),
+			max( 0, min( 59, (int) Settings::get( 'cron_send_minute', 0 ) ) ),
+		);
+	}
+
+	/**
 	 * Calculate the Unix timestamp for the next scheduled run.
 	 *
-	 * Reads 'cron_send_hour' (0–23) and 'cron_send_minute' (0–59) from
-	 * settings and returns the next future UTC timestamp that falls on that
-	 * time-of-day. If today's scheduled time has already passed, the timestamp
-	 * is rolled forward to the same time tomorrow.
+	 * Returns the next moment that falls on the configured send time in the
+	 * site's timezone (Settings → General). If today's send time has already
+	 * passed, the run is set for the same time tomorrow.
 	 *
 	 * @since  1.0.0
-	 * @return int Unix timestamp (UTC) for the first scheduled run.
+	 * @since  1.2.0 The send time is site time, not UTC.
+	 * @param  int|null $now Unix timestamp to count from; defaults to now.
+	 * @return int           Unix timestamp of the next run.
 	 */
-	public static function next_run_timestamp(): int {
-		$hour   = max( 0, min( 23, (int) Settings::get( 'cron_send_hour',   8 ) ) );
-		$minute = max( 0, min( 59, (int) Settings::get( 'cron_send_minute', 0 ) ) );
+	public static function next_run_timestamp( ?int $now = null ): int {
+		[ $hour, $minute ] = self::send_time();
 
-		// Build a target timestamp for today at the configured UTC time.
-		$today = strtotime( gmdate( 'Y-m-d' ) . " {$hour}:{$minute}:00 UTC" );
+		$from = ( new \DateTimeImmutable( '@' . ( $now ?? time() ) ) )->setTimezone( wp_timezone() );
+		$next = $from->setTime( $hour, $minute );
 
-		// If that moment has already passed, schedule for the same time tomorrow.
-		return ( $today > time() ) ? $today : $today + DAY_IN_SECONDS;
+		if ( $next <= $from ) {
+			$next = $next->modify( '+1 day' )->setTime( $hour, $minute );
+		}
+
+		return $next->getTimestamp();
+	}
+
+	/**
+	 * Move the next scheduled run back onto the configured local send time.
+	 *
+	 * WP-Cron repeats an event at a fixed number of seconds, so a daily run
+	 * set for 08:00 runs at 07:00 or 09:00 local time after a daylight-saving
+	 * change. Called at the start of each run, when WordPress has already
+	 * queued the next one: if that next run is not at the send time in the
+	 * site's timezone, it is moved to the send time on the same local date.
+	 *
+	 * @since  1.2.0
+	 * @return void
+	 */
+	public static function realign_next_run(): void {
+		$next = wp_next_scheduled( self::EVENT_HOOK );
+
+		if ( ! $next ) {
+			return;
+		}
+
+		$aligned = self::align_to_send_time( (int) $next );
+
+		if ( $aligned !== (int) $next ) {
+			wp_unschedule_event( (int) $next, self::EVENT_HOOK );
+			wp_schedule_event( $aligned, self::recurrence(), self::EVENT_HOOK );
+		}
+	}
+
+	/**
+	 * The send time on the same local date as a given timestamp.
+	 *
+	 * @since  1.2.0
+	 * @param  int $timestamp Unix timestamp.
+	 * @return int            Unix timestamp at the configured local send time on that date.
+	 */
+	public static function align_to_send_time( int $timestamp ): int {
+		[ $hour, $minute ] = self::send_time();
+
+		return ( new \DateTimeImmutable( '@' . $timestamp ) )
+			->setTimezone( wp_timezone() )
+			->setTime( $hour, $minute )
+			->getTimestamp();
 	}
 
 	/**

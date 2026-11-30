@@ -32,6 +32,9 @@ use Intercessor\BerlinDB\Row;
  * @property int    $is_anonymous   1 when the requester chose to hide their identity publicly.
  * @property int    $is_public      1 when the request may be displayed on the front end.
  * @property string $moderator_note Internal note added by a moderator.
+ * @property int    $answered_at    Unix time the request was marked answered; 0 = not answered.
+ * @property string $praise_report  Praise report text, or ''.
+ * @property string $praise_status  '' | pending | approved.
  * @property string $date_created   UTC datetime string of initial submission.
  * @property string $date_modified  UTC datetime string of the most recent update.
  */
@@ -108,6 +111,54 @@ final class Prayer_Request extends Row {
 	public string $moderator_note = '';
 
 	/**
+	 * HMAC of the request's receipt code; '' when it has none.
+	 *
+	 * @since 1.2.0
+	 * @var   string
+	 */
+	public string $receipt_hash = '';
+
+	/**
+	 * Wrong receipt codes tried since the last success or lock.
+	 *
+	 * @since 1.2.0
+	 * @var   int
+	 */
+	public int $receipt_failures = 0;
+
+	/**
+	 * Unix timestamp until which receipt codes are refused; 0 = not locked.
+	 *
+	 * @since 1.2.0
+	 * @var   int
+	 */
+	public int $receipt_locked_until = 0;
+
+	/**
+	 * Unix time the request was marked answered; 0 = not answered.
+	 *
+	 * @since 1.2.0
+	 * @var   int
+	 */
+	public int $answered_at = 0;
+
+	/**
+	 * Praise report written by the requester or a moderator.
+	 *
+	 * @since 1.2.0
+	 * @var   string
+	 */
+	public string $praise_report = '';
+
+	/**
+	 * Praise report state: '' (none), 'pending' or 'approved'.
+	 *
+	 * @since 1.2.0
+	 * @var   string
+	 */
+	public string $praise_status = '';
+
+	/**
 	 * UTC datetime string of the initial submission (format: Y-m-d H:i:s).
 	 *
 	 * @since 1.0.0
@@ -140,6 +191,44 @@ final class Prayer_Request extends Row {
 		$this->requester_id = (int) $this->requester_id;
 		$this->is_anonymous = (int) $this->is_anonymous;
 		$this->is_public    = (int) $this->is_public;
+
+		$this->receipt_hash         = (string) $this->receipt_hash;
+		$this->receipt_failures     = (int) $this->receipt_failures;
+		$this->receipt_locked_until = (int) $this->receipt_locked_until;
+
+		$this->answered_at   = (int) $this->answered_at;
+		$this->praise_report = (string) $this->praise_report;
+		$this->praise_status = (string) $this->praise_status;
+	}
+
+	/**
+	 * Whether the request has been marked answered.
+	 *
+	 * @since  1.2.0
+	 * @return bool
+	 */
+	public function is_answered(): bool {
+		return $this->answered_at > 0;
+	}
+
+	/**
+	 * Whether a praise report is waiting for a moderator.
+	 *
+	 * @since  1.2.0
+	 * @return bool
+	 */
+	public function has_pending_praise(): bool {
+		return 'pending' === $this->praise_status && '' !== $this->praise_report;
+	}
+
+	/**
+	 * The praise report that may be shown publicly, or ''.
+	 *
+	 * @since  1.2.0
+	 * @return string
+	 */
+	public function published_praise(): string {
+		return ( $this->is_answered() && 'approved' === $this->praise_status ) ? $this->praise_report : '';
 	}
 
 	/**
@@ -193,5 +282,19 @@ final class Prayer_Request extends Row {
 	 */
 	public function is_private_status(): bool {
 		return $this->status === 'private';
+	}
+
+	/**
+	 * Return true when the request must be treated as private.
+	 *
+	 * Covers both ways a request is kept off the Prayer Wall at the
+	 * requester's wish: status 'private', or the public flag turned off.
+	 * Used to keep private requests out of emails and CSV exports.
+	 *
+	 * @since  1.2.0
+	 * @return bool True when status is 'private' or is_public is 0.
+	 */
+	public function is_private(): bool {
+		return $this->is_private_status() || ! $this->is_public();
 	}
 }

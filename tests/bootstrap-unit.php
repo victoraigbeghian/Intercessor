@@ -10,6 +10,19 @@
 
 declare(strict_types=1);
 
+// Constants first. Every plugin file starts with
+// `defined( 'ABSPATH' ) || exit;`, so requiring one before ABSPATH exists
+// ends PHPUnit silently with no output and no tests run.
+if ( ! defined( 'ABSPATH' ) ) {
+	define( 'ABSPATH', '/tmp/wp/' );
+}
+if ( ! defined( 'INTERCESSOR_DIR' ) ) {
+	define( 'INTERCESSOR_DIR', dirname( __DIR__ ) . '/' );
+}
+if ( ! defined( 'INTERCESSOR_VERSION' ) ) {
+	define( 'INTERCESSOR_VERSION', '1.0.0' );
+}
+
 // Load WordPress function stubs first so they are available before any
 // plugin class is autoloaded and potentially calls a WP function at require-time.
 require_once __DIR__ . '/stubs/wordpress-stubs.php';
@@ -19,17 +32,6 @@ require_once __DIR__ . '/../src/includes/berlindb/load.php';
 
 // Register the plugin's PSR-4 autoloader.
 require_once __DIR__ . '/../src/Util/Autoloader.php';
-
-// Define the constants the autoloader and some classes rely on.
-if ( ! defined( 'INTERCESSOR_DIR' ) ) {
-	define( 'INTERCESSOR_DIR', dirname( __DIR__ ) . '/' );
-}
-if ( ! defined( 'INTERCESSOR_VERSION' ) ) {
-	define( 'INTERCESSOR_VERSION', '1.0.0' );
-}
-if ( ! defined( 'ABSPATH' ) ) {
-	define( 'ABSPATH', '/tmp/wp/' );
-}
 
 $intercessor_autoloader = new Intercessor\Util\Autoloader();
 $intercessor_autoloader->register();
