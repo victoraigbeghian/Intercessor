@@ -315,6 +315,66 @@ abstract class Query {
 		return array_map( [ $this, 'shapeItem' ], $rows );
 	}
 
+	/**
+	 * Read a bounded set in primary-key order without retaining earlier batches.
+	 *
+	 * @param array<string, mixed> $filters Exact matches and search criteria.
+	 * @param int                 $size    Maximum rows per query.
+	 * @return \Generator<int, Row[]>
+	 */
+	public function iterate_batches( array $filters = [], int $size = 100 ): \Generator {
+		global $wpdb;
+
+		$pk = $this->getPrimaryKey();
+		$last = $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(%i) FROM %i', $pk, $this->fq_table_name ) );
+		if ( $wpdb->last_error ) {
+			throw new \RuntimeException( 'Could not read the export boundary.' );
+		}
+
+		$after = 0;
+		$size = max( 1, min( 500, $size ) );
+		[ $where, $values ] = $this->buildWhere( $filters, array( '%i > %d', '%i <= %d' ) );
+		while ( $after < (int) $last ) {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT * FROM %i{$where} ORDER BY %i ASC LIMIT %d",
+					array_merge( array( $this->fq_table_name, $pk, $after, $pk, $last ), $values, array( $pk, $size ) )
+				)
+			);
+			if ( $wpdb->last_error ) {
+				throw new \RuntimeException( 'Could not read an export batch.' );
+			}
+			if ( ! $rows ) {
+				break;
+			}
+
+			$after = (int) end( $rows )->{$pk};
+			$batch = array_map( array( $this, 'shapeItem' ), $rows );
+			unset( $rows );
+			yield $batch;
+		}
+	}
+
+	/**
+	 * Fetch related rows for a batch, keyed by primary ID.
+	 *
+	 * @param int[] $ids Primary IDs.
+	 * @return array<int, Row>
+	 */
+	public function get_items_by_ids( array $ids ): array {
+		global $wpdb;
+
+		$ids = array_values( array_unique( array_filter( $ids ) ) );
+		if ( ! $ids ) {
+			return array();
+		}
+		$items = $this->get_items( array( $this->getPrimaryKey() => $ids, 'number' => 0 ) );
+		if ( $wpdb->last_error ) {
+			throw new \RuntimeException( 'Could not read the related items for a batch.' );
+		}
+		return array_column( $items, null, $this->getPrimaryKey() );
+	}
+
 	// -------------------------------------------------------------------------
 	// COUNT
 	// -------------------------------------------------------------------------
@@ -433,10 +493,9 @@ abstract class Query {
 	 * @param  array<string, mixed>         $args Query arguments to translate into SQL.
 	 * @return array{0: string, 1: mixed[]}       Tuple of [' WHERE ...', [values]].
 	 */
-	protected function buildWhere( array $args ): array {
+	protected function buildWhere( array $args, array $conditions = [] ): array {
 		global $wpdb;
 
-		$conditions = [];
 		$values     = [];
 		$schema     = $this->getSchema();
 		$pk         = $this->getPrimaryKey();

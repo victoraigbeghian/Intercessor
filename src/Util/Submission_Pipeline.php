@@ -15,7 +15,8 @@ defined( 'ABSPATH' ) || exit;
 use Intercessor\Admin\Settings;
 use Intercessor\Database\Query\Prayer_Request_Query;
 use Intercessor\Database\Query\Requester_Query;
-use Intercessor\Reports\Prayer_Request_Stats;
+use Intercessor\Database\Table_Registry;
+use Intercessor\Database\Transaction;
 
 /**
  * Runs the shared prayer request submission pipeline.
@@ -73,7 +74,8 @@ final class Submission_Pipeline {
 		bool $is_anonymous = false,
 		bool $is_private = false,
 		?string &$receipt_code = null,
-		array $consent_records = array()
+		array $consent_records = array(),
+		string $category = ''
 	): int|\WP_Error {
 		$receipt_code = '';
 
@@ -92,6 +94,14 @@ final class Submission_Pipeline {
 		}
 
 		// ── 1. Rate limit ──────────────────────────────────────────────────
+		if ( ! is_email( $email ) || '' === trim( $first_name ) || '' === trim( $subject ) || '' === trim( $content ) ) {
+			return new \WP_Error(
+				'intercessor_required_fields',
+				__( 'Please provide your first name, a valid email address, a subject, and a prayer request.', 'intercessor' ),
+				array( 'status' => 422 )
+			);
+		}
+
 		// Per client first: it does not depend on anything the client sends.
 		// Moderators entering requests on behalf of others are not limited.
 		$limit_client = ! current_user_can( 'edit_prayers' );
@@ -154,35 +164,34 @@ final class Submission_Pipeline {
 			}
 		}
 
-		// ── 4. Find or create requester ────────────────────────────────────
-		$requester_query = new Requester_Query();
-		$requester_id    = $requester_query->find_or_create( $email, $first_name, $last_name );
-
-		if ( ! $requester_id ) {
-			return new \WP_Error(
-				'intercessor_requester_failed',
-				__( 'Could not save requester information.', 'intercessor' ),
-				array( 'status' => 500 )
-			);
-		}
-
-		// ── 5. Insert prayer request ───────────────────────────────────────
-		$prayer_query = new Prayer_Request_Query();
-		$new_id       = $prayer_query->add_item(
-			array(
-				'requester_id'   => $requester_id,
-				'subject'        => $subject,
-				'content'        => $content,
-				// A private request is moderated like any other (1.2.0): it
-				// starts pending with is_public = 0, and approval makes it
-				// private (Prayer_Request_Query::resolve_status()). With
-				// auto-approve on and nothing flagged, it is private at once.
-				'status'         => ( $is_private && 'approved' === $initial_status ) ? 'private' : $initial_status,
-				'is_anonymous'   => $is_anonymous ? 1 : 0,
-				'is_public'      => $is_private ? 0 : 1,
-				'moderator_note' => $moderator_note,
-			)
+		$request = array(
+			'subject'        => $subject,
+			'content'        => $content,
+			'status'         => $is_private && 'approved' === $initial_status ? 'private' : $initial_status,
+			'is_anonymous'   => (int) $is_anonymous,
+			'is_public'      => (int) ! $is_private,
+			'is_team_only'   => (int) $is_private,
+			'category'       => Prayer_Categories::sanitize( $category ),
+			'moderator_note' => $moderator_note,
 		);
+
+		// Store the request and its consent before sending a receipt or mail.
+		$new_id = Table_Registry::is_audience_ready() ? Requester_Query::with_email_lock(
+			$email,
+			static fn() => Transaction::run(
+				array( 'requesters', 'prayer_requests', 'requester_meta' ),
+				static function () use ( $email, $first_name, $last_name, $request, $consent_records ): int|false {
+					$requesters   = new Requester_Query();
+					$requester_id = $requesters->find_or_create( $email, $first_name, $last_name );
+					if ( ! $requester_id || ! $requesters->lock_for_write( $requester_id ) ) {
+						return false;
+					}
+
+					$id = ( new Prayer_Request_Query() )->add_item( $request + array( 'requester_id' => $requester_id ) );
+					return $id && Consent::record( $requester_id, $id, $consent_records ) ? $id : false;
+				}
+			)
+		) : false;
 
 		if ( ! $new_id ) {
 			return new \WP_Error(
@@ -195,10 +204,6 @@ final class Submission_Pipeline {
 		if ( $limit_client ) {
 			Rate_Limiter::record_client_submission();
 		}
-
-		// ── 6. Consent records (1.2.0) ─────────────────────────────────────
-		// Stored now that the request exists, so each record names it.
-		Consent::record( (int) $requester_id, (int) $new_id, $consent_records );
 
 		// ── 6b. Receipt code (1.2.0) ───────────────────────────────────────
 		// A guest has no Prayer History to manage the request from, so they

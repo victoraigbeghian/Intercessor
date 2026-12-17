@@ -119,23 +119,15 @@ final class Request_Self_Service {
 
 		$prayer_query = new Prayer_Request_Query();
 
-		if ( ! $prayer_query->update_item( (int) $prayer->id, $changes ) ) {
+		if ( ! $prayer_query->requeue_edit(
+			(int) $prayer->id,
+			$changes,
+			__( 'Edited by the requester; returned to pending for review.', 'intercessor' )
+		) ) {
 			return new \WP_Error(
 				'intercessor_edit_failed',
 				__( 'Could not update the prayer request.', 'intercessor' ),
 				array( 'status' => 500 )
-			);
-		}
-
-		// Back to pending for review, through update_status() so the change
-		// is in the history. Since 1.2.0 this includes private requests:
-		// prayer warriors see them, so edited text is moderated first. They
-		// keep is_public = 0, so approval returns them to private.
-		if ( ! $prayer->is_pending() ) {
-			$prayer_query->update_status(
-				(int) $prayer->id,
-				'pending',
-				__( 'Edited by the requester; returned to pending for review.', 'intercessor' )
 			);
 		}
 

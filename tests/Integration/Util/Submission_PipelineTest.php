@@ -83,4 +83,20 @@ class Submission_PipelineTest extends WP_UnitTestCase {
 
 		$this->assertSame( '', $code );
 	}
+
+	public function test_invalid_required_fields_are_refused_before_persistence(): void {
+		foreach (
+			array(
+				array( 'not-email', 'Sam', 'Synthetic subject', 'Synthetic content' ),
+				array( 'sam@example.org', ' ', 'Synthetic subject', 'Synthetic content' ),
+				array( 'sam@example.org', 'Sam', ' ', 'Synthetic content' ),
+				array( 'sam@example.org', 'Sam', 'Synthetic subject', " \t\n" ),
+			) as list( $email, $name, $subject, $content )
+		) {
+			$result = Submission_Pipeline::run( $email, $name, '', $subject, $content );
+			$this->assertWPError( $result );
+			$this->assertSame( 'intercessor_required_fields', $result->get_error_code() );
+		}
+		$this->assertSame( 0, ( new Prayer_Request_Query() )->count_items( array( 'subject' => 'Synthetic subject' ) ) );
+	}
 }

@@ -3,11 +3,11 @@
 # Victor Aigbeghian <victor@victoraigbeghian.com>, 2026.
 msgid ""
 msgstr ""
-"Project-Id-Version: Intercessor 1.2.0\n"
-"Report-Msgid-Bugs-To: https://github.com/victoraigbeghian/intercessor/"
-"issues\n"
+"Project-Id-Version: Intercessor 1.3.0\n"
+"Report-Msgid-Bugs-To: https://github."
+"com/victoraigbeghian/intercessor/issues\n"
 "POT-Creation-Date: 2026-11-28T04:12:23+00:00\n"
-"PO-Revision-Date: 2026-11-27 00:00+0000\n"
+"PO-Revision-Date: 2026-12-12 11:06+0000\n"
 "Last-Translator: \n"
 "Language-Team: French (France)\n"
 "Language: fr_FR\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
 "X-Domain: intercessor\n"
 "X-Generator: Loco https://localise.biz/\n"
-"X-Loco-Version: 2.8.3; wp-6.9.4; php-8.4.4\n"
+"X-Loco-Version: 2.8.11; wp-7.2; php-8.4.27"
 
 #. Plugin Name of the plugin
 #: intercessor.php src/Admin/Admin_Loader.php:210
@@ -28,14 +28,14 @@ msgstr "Intercesseur"
 #. Plugin URI of the plugin
 #: intercessor.php
 msgid "https://wordpress.org/plugins/intercessor"
-msgstr ""
+msgstr "https://wordpress.org/plugins/intercessor"
 
 #. Description of the plugin
 #: intercessor.php
 msgid ""
 "The best free prayer request plugin for WordPress. Collect, manage, and "
-"organize prayer requests with moderation, privacy controls, reports, "
-"exports, imports, a prayer wall, and a prayer history page."
+"organize prayer requests with moderation, privacy controls, reports, exports,"
+" imports, a prayer wall, and a prayer history page."
 msgstr ""
 "La meilleure extension gratuite de demandes de prière pour WordPress. "
 "Recueillez, gérez et organisez les demandes de prière avec modération, "
@@ -45,12 +45,12 @@ msgstr ""
 #. Author of the plugin
 #: intercessor.php
 msgid "Victor Aigbeghian"
-msgstr ""
+msgstr "Victor Aigbeghian"
 
 #. Author URI of the plugin
 #: intercessor.php
 msgid "https://profiles.wordpress.org/shepherd365/"
-msgstr ""
+msgstr "https://profiles.wordpress.org/shepherd365/"
 
 #: src/Admin/Admin_Add_Request_Handler.php:68
 msgid "You do not have permission to add prayer requests."
@@ -2701,8 +2701,8 @@ msgid ""
 msgstr ""
 "Bonjour %1$s,\n"
 "\n"
-"Nous avons émis un nouveau code de reçu pour votre demande de prière n° "
-"%2$d. Votre ancien code ne fonctionne plus."
+"Nous avons émis un nouveau code de reçu pour votre demande de prière n° %2$d."
+" Votre ancien code ne fonctionne plus."
 
 #. translators: %s: receipt code
 #: src/Util/Notifier.php:226
@@ -3354,8 +3354,8 @@ msgstr "Demande privée"
 
 #: templates/admin/request-detail.php:102
 msgid ""
-"This prayer request is marked private. It is hidden from all public "
-"displays, blocks, and REST API responses."
+"This prayer request is marked private. It is hidden from all public displays,"
+" blocks, and REST API responses."
 msgstr ""
 "Cette demande de prière est privée. Elle est masquée de tous les affichages "
 "publics, blocs et réponses de l'API REST."
@@ -3503,8 +3503,8 @@ msgstr "Cette demande de prière a été exaucée"
 #: templates/admin/request-detail.php:384
 msgid ""
 "Shown on the Prayer Wall with the request once it is answered. A report you "
-"save here is approved at once; one written by the requester waits for "
-"review. Leave empty to remove it."
+"save here is approved at once; one written by the requester waits for review."
+" Leave empty to remove it."
 msgstr ""
 "Affiché sur la liste de prières avec la demande une fois celle-ci exaucée. "
 "Un témoignage enregistré ici est approuvé immédiatement ; celui rédigé par "
@@ -3713,8 +3713,8 @@ msgid ""
 "see the expected format."
 msgstr ""
 "Téléversez un fichier CSV pour importer des données dans Intercessor. Le "
-"fichier doit suivre le format de colonnes décrit sur chaque carte ci-"
-"dessous. Téléchargez d’abord un export CSV pour voir le format attendu."
+"fichier doit suivre le format de colonnes décrit sur chaque carte ci-dessous."
+" Téléchargez d’abord un export CSV pour voir le format attendu."
 
 #: templates/admin/tools/exports.php:188
 msgid "Expected CSV columns"
@@ -3761,9 +3761,9 @@ msgstr ""
 
 #: templates/blocks/manage-request.php:20
 msgid ""
-"Enter the receipt code you were given when you submitted your prayer "
-"request. You can then see its status, change it, mark it as answered and "
-"share a praise report, or withdraw it."
+"Enter the receipt code you were given when you submitted your prayer request."
+" You can then see its status, change it, mark it as answered and share a "
+"praise report, or withdraw it."
 msgstr ""
 "Saisissez le code de reçu que vous avez reçu en envoyant votre demande de "
 "prière. Vous pourrez ensuite voir son statut, la modifier, la marquer comme "

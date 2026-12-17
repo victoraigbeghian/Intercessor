@@ -50,4 +50,24 @@ class Prayer_Form_BlockTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<option value="private">', $html );
 		$this->assertStringNotContainsString( '<option value="anonymous">', $html );
 	}
+
+	public function test_rendered_forms_are_safe_before_javascript_initializes(): void {
+		update_option( 'intercessor_settings', array( 'enable_registration' => true ) );
+		$html = do_blocks( str_repeat( '<!-- wp:intercessor/prayer-form /--><!-- wp:intercessor/manage-request /-->', 2 ) );
+		$document = new \DOMDocument();
+		$document->loadHTML( $html, LIBXML_NOERROR | LIBXML_NOWARNING );
+		$xpath = new \DOMXPath( $document );
+		$this->assertSame( 4, $xpath->query( '//form' )->length );
+		$this->assertSame( 4, $xpath->query( '//form[@method="post"]//button[@type="submit"][@disabled]' )->length );
+		$this->assertSame( 2, $xpath->query( '//form//input[@name="nonce"][@value="' . wp_create_nonce( 'intercessor_submit' ) . '"]' )->length );
+
+		$ids = array();
+		foreach ( $xpath->query( '//*[@id]' ) as $node ) {
+			$ids[] = $node->getAttribute( 'id' );
+		}
+		$this->assertSame( $ids, array_values( array_unique( $ids ) ) );
+		foreach ( $xpath->query( '//label[@for]' ) as $label ) {
+			$this->assertContains( $label->getAttribute( 'for' ), $ids );
+		}
+	}
 }

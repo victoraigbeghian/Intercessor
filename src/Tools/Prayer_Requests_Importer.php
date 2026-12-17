@@ -120,6 +120,7 @@ final class Prayer_Requests_Importer extends Abstract_Importer {
 		$is_anonymous   = $this->parse_bool( $row['Anonymous'] ?? '' ) ? 1 : 0;
 		$is_public      = $this->parse_bool( $row['Public']    ?? '1', true ) ? 1 : 0;
 		$mod_note       = sanitize_textarea_field( $row['Moderator Note'] ?? '' );
+		$team_only      = 'private' === $status || 0 === $is_public;
 
 		// Upsert requester: find existing by email or create a new record.
 		$rq_query     = new Requester_Query();
@@ -142,10 +143,12 @@ final class Prayer_Requests_Importer extends Abstract_Importer {
 			'requester_id'  => $requester_id,
 			'subject'       => $subject,
 			'content'       => $content,
-			'status'        => $status,
+			'status'        => $team_only && 'approved' === $status ? 'private' : $status,
 			'is_anonymous'  => $is_anonymous,
-			'is_public'     => $is_public,
+			'is_public'     => (int) ! $team_only,
+			'is_team_only'  => (int) $team_only,
 			'moderator_note'=> $mod_note,
+			'category'      => \Intercessor\Util\Prayer_Categories::stored_id( $row['Category ID'] ?? '' ),
 		);
 
 		$pr_query = new Prayer_Request_Query();

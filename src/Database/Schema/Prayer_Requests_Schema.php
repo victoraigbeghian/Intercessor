@@ -91,6 +91,12 @@ final class Prayer_Requests_Schema extends Schema {
 			'default' => '1',
 		),
 		array(
+			'name'    => 'is_team_only',
+			'type'    => 'tinyint',
+			'length'  => '1',
+			'default' => '0',
+		),
+		array(
 			'name'    => 'moderator_note',
 			'type'    => 'text',
 			'default' => '',
@@ -105,6 +111,13 @@ final class Prayer_Requests_Schema extends Schema {
 			'type'    => 'varchar',
 			'length'  => '64',
 			'default' => '',
+		),
+		array(
+			'name'     => 'receipt_expires_at',
+			'type'     => 'bigint',
+			'length'   => '20',
+			'unsigned' => true,
+			'default'  => '0',
 		),
 		array(
 			'name'     => 'receipt_failures',
@@ -143,6 +156,15 @@ final class Prayer_Requests_Schema extends Schema {
 			'type'    => 'varchar',
 			'length'  => '20',
 			'default' => '',
+		),
+		// Prayer category (1.3.0): a slug from Util\Prayer_Categories; '' = none.
+		array(
+			'name'       => 'category',
+			'type'       => 'varchar',
+			'length'     => '40',
+			'default'    => '',
+			'extra'      => "DEFAULT ''",
+			'searchable' => true,
 		),
 		array(
 			'name'       => 'date_created',

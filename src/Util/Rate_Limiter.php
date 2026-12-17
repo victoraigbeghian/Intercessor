@@ -60,22 +60,10 @@ final class Rate_Limiter {
 			return true;
 		}
 
-		// Look up the requester record for this email.
-		$requester_query = new Requester_Query();
-		$existing        = $requester_query->get_items(
-			array(
-				'email'  => $email,
-				'number' => 1,
-			)
-		);
-
-		// No existing requester → this is their first submission, always allow.
-		if ( empty( $existing ) ) {
-			return true;
+		$count = 0;
+		foreach ( array_keys( ( new Requester_Query() )->get_contact_identities( $email ) ) as $requester_id ) {
+			$count += self::count_recent_submissions( $requester_id );
 		}
-
-		$requesterId = (int) $existing[0]->id;
-		$count       = self::count_recent_submissions( $requesterId );
 
 		return $count < $limit;
 	}

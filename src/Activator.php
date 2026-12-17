@@ -49,19 +49,19 @@ final class Activator {
 			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		}
 
-		// Step 2: Register all tables with $wpdb so column definitions are
-		// resolved correctly when buildCreateSql() runs.
-		Table_Registry::register();
-
-		// Step 3: Install (or upgrade) every table by running dbDelta.
-		// This creates missing tables and adds missing columns on existing ones.
-		Table_Registry::install();
+		// Create or migrate the tables before marking the plugin installed.
+		if ( ! Table_Registry::install() ) {
+			wp_die( esc_html__( 'Intercessor could not yet verify its database tables. Retry activation to continue a batched upgrade. If the problem persists, check database compatibility, permissions, and the error log.', 'intercessor' ) );
+		}
 
 		// Step 4: Create the three custom roles (prayer_manager, prayer_warrior,
 		// requester) and grant the six custom capabilities to the appropriate
 		// roles. Both calls are idempotent — safe on re-activation.
 		Roles::add_roles();
+		Roles::remove_legacy_account_capability();
 		Roles::add_caps();
+
+		\Intercessor\Admin\Setup_Wizard::on_activate();
 
 		// Step 5: Store the plugin version for future upgrade comparisons.
 		update_option( 'intercessor_version', INTERCESSOR_VERSION );

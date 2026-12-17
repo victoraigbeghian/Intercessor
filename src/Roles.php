@@ -124,7 +124,6 @@ final class Roles {
 				'read'                   => true,
 				'read_private_pages'     => true,
 				'read_private_posts'     => true,
-				'edit_users'             => true,
 				'edit_posts'             => true,
 				'edit_pages'             => true,
 				'edit_published_posts'   => true,
@@ -188,6 +187,16 @@ final class Roles {
 				'read' => true,
 			)
 		);
+	}
+
+	/**
+	 * Remove account editing from roles created by older plugin builds.
+	 */
+	public static function remove_legacy_account_capability(): void {
+		$role = get_role( self::ROLE_PRAYER_MANAGER );
+		if ( $role && isset( $role->capabilities['edit_users'] ) ) {
+			$role->remove_cap( 'edit_users' );
+		}
 	}
 
 	// ── Capability assignment ─────────────────────────────────────────────────

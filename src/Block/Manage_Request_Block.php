@@ -45,6 +45,7 @@ final class Manage_Request_Block {
 	 * @return string             Block HTML.
 	 */
 	public function render( array $attributes = array(), string $content = '' ): string {
+		\Intercessor\Http\Private_Response::protect_page();
 		if ( ! wp_script_is( 'intercessor-public', 'registered' ) ) {
 			wp_register_script( 'intercessor-public', '', array(), INTERCESSOR_VERSION, true );
 		}
@@ -54,7 +55,7 @@ final class Manage_Request_Block {
 				'intercessor-manage-request',
 				INTERCESSOR_URL . 'assets/js/public/manage-request.js',
 				array( 'intercessor-public' ),
-				INTERCESSOR_VERSION,
+				(string) ( filemtime( INTERCESSOR_DIR . 'assets/js/public/manage-request.js' ) ?: INTERCESSOR_VERSION ),
 				true
 			);
 		}

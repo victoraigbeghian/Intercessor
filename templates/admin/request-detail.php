@@ -64,9 +64,8 @@ $statusLabels = array(
 	'private'  => esc_html__( 'Private',  'intercessor' ),
 );
 
-// Labels for the status form. Approving a request to be kept private makes
-// it private; approving a private one publishes it (1.2.0).
-$keepPrivate         = ! $request->is_private_status() && ! $request->is_public();
+// Approval cannot widen a team-only sharing choice.
+$keepPrivate         = $request->is_team_only() || ( ! $request->is_private_status() && ! $request->is_public() );
 $statusOptionLabels  = $statusLabels;
 if ( $keepPrivate ) {
 	$statusOptionLabels['approved'] = esc_html__( 'Approved (stays private)', 'intercessor' );
@@ -166,6 +165,12 @@ $backUrl = admin_url( 'admin.php?page=intercessor-requests' );
 						<th><?php esc_html_e( 'Anonymous', 'intercessor' ); ?></th>
 						<td><?php echo $request->is_anonymous() ? esc_html__( 'Yes', 'intercessor' ) : esc_html__( 'No', 'intercessor' ); ?></td>
 					</tr>
+					<?php if ( '' !== $request->category ) : ?>
+					<tr>
+						<th><?php esc_html_e( 'Category', 'intercessor' ); ?></th>
+						<td><?php echo esc_html( \Intercessor\Util\Prayer_Categories::label( $request->category ) ); ?></td>
+					</tr>
+					<?php endif; ?>
 					<tr>
 						<th><?php esc_html_e( 'Public', 'intercessor' ); ?></th>
 						<td><?php echo $request->is_public() ? esc_html__( 'Yes', 'intercessor' ) : esc_html__( 'No', 'intercessor' ); ?></td>
@@ -433,6 +438,32 @@ $backUrl = admin_url( 'admin.php?page=intercessor-requests' );
 					<?php submit_button( __( 'Update Status', 'intercessor' ), 'primary', 'submit', false ); ?>
 				</form>
 			</div>
+
+			<?php // ── Category box (only when categories are enabled) ────────── ?>
+			<?php if ( \Intercessor\Util\Prayer_Categories::enabled() ) : ?>
+			<div class="intercessor-box">
+				<h2 class="intercessor-box__title"><?php esc_html_e( 'Category', 'intercessor' ); ?></h2>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<input type="hidden" name="action" value="intercessor_set_category">
+					<input type="hidden" name="request_id" value="<?php echo absint( $request->id ); ?>">
+					<?php wp_nonce_field( 'intercessor_set_category' ); ?>
+					<label for="ic-detail-category" class="screen-reader-text"><?php esc_html_e( 'Category', 'intercessor' ); ?></label>
+					<select name="category" id="ic-detail-category">
+						<option value=""><?php esc_html_e( 'None', 'intercessor' ); ?></option>
+						<?php $options = \Intercessor\Util\Prayer_Categories::all(); ?>
+						<?php if ( '' !== $request->category && ! isset( $options[ $request->category ] ) ) : ?>
+							<option value="<?php echo esc_attr( $request->category ); ?>" selected>
+								<?php echo esc_html( \Intercessor\Util\Prayer_Categories::label( $request->category ) ); ?>
+							</option>
+						<?php endif; ?>
+						<?php foreach ( $options as $ic_slug => $ic_label ) : ?>
+							<option value="<?php echo esc_attr( $ic_slug ); ?>" <?php selected( $request->category, $ic_slug ); ?>><?php echo esc_html( $ic_label ); ?></option>
+						<?php endforeach; ?>
+					</select>
+					<?php submit_button( __( 'Save Category', 'intercessor' ), 'secondary', 'intercessor_save_category', false ); ?>
+				</form>
+			</div>
+			<?php endif; ?>
 
 		</div>
 

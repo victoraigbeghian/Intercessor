@@ -78,6 +78,7 @@ final class Notifier {
 			);
 		}
 
+		[ $subject, $message ] = Email_Templates::customize( 'admin_new_request', $subject, $message, (int) $item->id );
 		wp_mail( sanitize_email( $to ), $subject, $message );
 	}
 
@@ -118,12 +119,13 @@ final class Notifier {
 			);
 
 		$message = sprintf(
-			/* translators: 1: prayer request ID 2: link to the request in the admin */
-			__( "A requester marked prayer request #%1\$d as answered and wrote a praise report.\n\nPlease log in to review it before it is shown:\n%2\$s", 'intercessor' ),
-			(int) $item->id,
-			admin_url( 'admin.php?page=intercessor-requests&view=' . (int) $item->id )
+			/* translators: %d: prayer request ID */
+			__( "A requester marked prayer request #%d as answered and wrote a praise report.\n\nPlease log in to review it before it is shown:", 'intercessor' ),
+			(int) $item->id
 		);
 
+		[ $subject, $message ] = Email_Templates::customize( 'admin_praise_report', $subject, $message, (int) $item->id );
+		$message .= "\n" . admin_url( 'admin.php?page=intercessor-requests&view=' . (int) $item->id );
 		wp_mail( sanitize_email( $to ), $subject, $message );
 	}
 
@@ -168,6 +170,7 @@ final class Notifier {
 			);
 		}
 
+		[ $subject, $message ] = Email_Templates::customize( 'requester_received', $subject, $message, (int) $item->id );
 		if ( $receipt_code !== '' ) {
 			$message .= "\n\n" . self::receipt_paragraph( $receipt_code );
 		}
@@ -204,7 +207,9 @@ final class Notifier {
 			__( "Dear %1\$s,\n\nWe have issued a new receipt code for your prayer request #%2\$d. Your previous code no longer works.", 'intercessor' ),
 			$requester->get_display_name(),
 			(int) $item->id
-		) . "\n\n" . self::receipt_paragraph( $receipt_code );
+		);
+		[ $subject, $message ] = Email_Templates::customize( 'requester_new_code', $subject, $message, (int) $item->id );
+		$message .= "\n\n" . self::receipt_paragraph( $receipt_code );
 
 		return (bool) wp_mail( sanitize_email( $requester->email ), $subject, $message );
 	}
@@ -282,6 +287,13 @@ final class Notifier {
 			$newStatus
 		);
 
+		[ $subject, $message ] = Email_Templates::customize(
+			'requester_status_change',
+			$subject,
+			$message,
+			(int) $item->id,
+			Request_Self_Service::status_label( $newStatus )
+		);
 		wp_mail( sanitize_email( $requester->email ), $subject, $message );
 	}
 
@@ -332,6 +344,9 @@ final class Notifier {
 		if ( $item && $item->requester_id > 0 ) {
 			$rQuery    = new Requester_Query();
 			$requester = $rQuery->get_item( $item->requester_id );
+			if ( $requester && $requester->identity_conflict ) {
+				$requester = null;
+			}
 		}
 
 		return array( $item, $requester );

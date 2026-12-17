@@ -50,7 +50,9 @@ final class Requester_Meta_Query extends Query {
 	 * @return int|false                               New row ID, or false.
 	 */
 	public function add_meta( int $requester_id, string $key, array $value, int $prayer_request_id = 0 ): int|false {
-		if ( $requester_id <= 0 || $key === '' ) {
+		$key = sanitize_key( $key );
+		$json = wp_json_encode( $value );
+		if ( $requester_id <= 0 || $key === '' || false === $json ) {
 			return false;
 		}
 
@@ -59,8 +61,8 @@ final class Requester_Meta_Query extends Query {
 				'requester_id'      => $requester_id,
 				'prayer_request_id' => $prayer_request_id,
 				// Columns of Intercessor's own indexed table, not WordPress meta tables.
-				'meta_key'          => sanitize_key( $key ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-				'meta_value'        => (string) wp_json_encode( $value ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+				'meta_key'          => $key, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value'        => $json, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 			)
 		);
 	}
@@ -101,5 +103,10 @@ final class Requester_Meta_Query extends Query {
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		return false !== $wpdb->delete( $this->fq_table_name, array( 'requester_id' => $requester_id ), array( '%d' ) );
+	}
+
+	public function delete_all_for_request( int $request_id ): bool {
+		global $wpdb;
+		return false !== $wpdb->delete( $this->fq_table_name, array( 'prayer_request_id' => $request_id ), array( '%d' ) );
 	}
 }

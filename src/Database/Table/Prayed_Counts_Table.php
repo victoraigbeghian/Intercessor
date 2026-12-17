@@ -13,6 +13,7 @@ namespace Intercessor\Database\Table;
 defined( 'ABSPATH' ) || exit;
 
 use Intercessor\BerlinDB\Table;
+use Intercessor\Database\Prayed_Count_Migration;
 use Intercessor\Database\Schema\Prayed_Counts_Schema;
 
 /**
@@ -41,7 +42,7 @@ final class Prayed_Counts_Table extends Table {
 	 * @since 1.1.0
 	 * @var   string
 	 */
-	protected string $version = '1.0.0';
+	protected string $version = '1.0.2';
 
 	/**
 	 * Fully-qualified Schema subclass that defines the column set.
@@ -52,21 +53,25 @@ final class Prayed_Counts_Table extends Table {
 	protected string $schema = Prayed_Counts_Schema::class;
 
 	/**
-	 * Run schema migrations when the installed version is behind $version.
-	 *
-	 * Add ALTER TABLE statements here for future changes before calling
-	 * parent::upgrade() which re-runs dbDelta and persists the new version.
-	 *
-	 * Example:
-	 *     if ( version_compare( $this->get_version(), '1.1.0', '<' ) ) {
-	 *         global $wpdb;
-	 *         $wpdb->query( "ALTER TABLE {$this->table_name} ADD COLUMN `source` varchar(50) NOT NULL DEFAULT 'web'" );
-	 *     }
-	 *
-	 * @since  1.1.0
-	 * @return void
+	 * Index the locking read for an actor on a specific prayer request.
 	 */
-	public function upgrade(): void {
-		parent::upgrade();
+	protected function additional_indexes(): array {
+		return array(
+			'request_actor' => array( 'prayer_request_id', 'user_id', 'anonymous_key' ),
+		);
+	}
+
+	protected function complete_upgrade(): bool {
+		$definition = "varbinary(256) GENERATED ALWAYS AS (
+			CASE WHEN user_id > 0 THEN '' WHEN anonymous_key <> '' THEN CAST(anonymous_key AS BINARY) ELSE NULL END
+		) STORED";
+		if ( ! $this->ensure_generated_column( 'guest_actor', $definition ) ) {
+			return false;
+		}
+
+		$columns = array( 'prayer_request_id', 'user_id', 'guest_actor' );
+		$existing = $this->has_unique_index( 'request_actor_unique', $columns );
+		return $existing ?? ( Prayed_Count_Migration::clean( $this->table_name )
+			&& $this->add_unique_index( 'request_actor_unique', $columns ) );
 	}
 }

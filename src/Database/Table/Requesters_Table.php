@@ -13,6 +13,7 @@ namespace Intercessor\Database\Table;
 defined( 'ABSPATH' ) || exit;
 
 use Intercessor\BerlinDB\Table;
+use Intercessor\Database\Requester_Identity_Migration;
 use Intercessor\Database\Schema\Requesters_Schema;
 
 /**
@@ -37,7 +38,7 @@ final class Requesters_Table extends Table {
 	 * @since 1.0.0
 	 * @var   string
 	 */
-	protected string $version = '1.0.2';
+	protected string $version = '1.0.3';
 
 	/**
 	 * Fully-qualified Schema subclass that defines the column set.
@@ -55,7 +56,22 @@ final class Requesters_Table extends Table {
 	 * @since  1.0.0
 	 * @return void
 	 */
-	public function upgrade(): void {
-		parent::upgrade();
+	protected function complete_upgrade(): bool {
+		$definition = "binary(32) GENERATED ALWAYS AS (
+			CASE
+				WHEN identity_conflict <> 0 THEN NULL
+				WHEN wp_user_id > 0 THEN UNHEX(SHA2(CONCAT('u:', wp_user_id), 256))
+				WHEN TRIM(email) <> '' THEN UNHEX(SHA2(CONCAT('g:', LOWER(TRIM(email))), 256))
+				ELSE NULL
+			END
+		) STORED";
+		if ( ! $this->ensure_generated_column( 'requester_identity', $definition ) ) {
+			return false;
+		}
+
+		$columns = array( 'requester_identity' );
+		$existing = $this->has_unique_index( 'requester_identity_unique', $columns );
+		return $existing ?? ( Requester_Identity_Migration::clean( $this->table_name )
+			&& $this->add_unique_index( 'requester_identity_unique', $columns ) );
 	}
 }

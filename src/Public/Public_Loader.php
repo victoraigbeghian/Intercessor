@@ -57,6 +57,7 @@ final class Public_Loader {
 	 * @return void
 	 */
 	public function register(): void {
+		add_action( 'template_redirect', array( $this, 'protect_prayer_pages' ), 0 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 
 		add_action( 'wp_ajax_intercessor_submit_request',        array( $this, 'handle_form_submission' ) );
@@ -68,6 +69,14 @@ final class Public_Loader {
 		add_action( 'wp_ajax_intercessor_update_own_request', array( $this, 'handle_update_own_request' ) );
 		add_action( 'wp_ajax_intercessor_delete_own_request', array( $this, 'handle_delete_own_request' ) );
 		add_action( 'wp_ajax_intercessor_answer_own_request', array( $this, 'handle_answer_own_request' ) );
+	}
+
+	public function protect_prayer_pages(): void {
+		if ( has_block( 'intercessor/manage-request' ) || has_block( 'intercessor/prayer-history' ) ||
+			has_block( 'intercessor/prayer-team' ) ||
+			( is_user_logged_in() && ( has_block( 'intercessor/prayer-form' ) || has_block( 'intercessor/prayer-wall' ) ) ) ) {
+			\Intercessor\Http\Private_Response::protect_page();
+		}
 	}
 
 	/**
@@ -86,7 +95,8 @@ final class Public_Loader {
 		if (
 			! has_block( 'intercessor/prayer-form' ) &&
 			! has_block( 'intercessor/prayer-wall' ) &&
-			! has_block( 'intercessor/prayer-history' )
+			! has_block( 'intercessor/prayer-history' ) &&
+			! has_block( 'intercessor/prayer-team' )
 		) {
 			// Still register scripts/styles so block render callbacks can
 			// enqueue them on-demand (e.g. via wp_enqueue_script inside render()).
@@ -116,14 +126,14 @@ final class Public_Loader {
 			'intercessor-public',
 			INTERCESSOR_URL . 'assets/css/public.css',
 			array( 'intercessor-iconfont' ),
-			INTERCESSOR_VERSION
+			(string) ( filemtime( INTERCESSOR_DIR . 'assets/css/public.css' ) ?: INTERCESSOR_VERSION )
 		);
 
 		wp_register_script(
 			'intercessor-prayer-form',
 			INTERCESSOR_URL . 'assets/js/public/prayer-form.js',
 			array( 'intercessor-public' ),
-			INTERCESSOR_VERSION,
+			(string) ( filemtime( INTERCESSOR_DIR . 'assets/js/public/prayer-form.js' ) ?: INTERCESSOR_VERSION ),
 			true
 		);
 
@@ -224,7 +234,7 @@ final class Public_Loader {
 
 		// Rate limit, profanity filter, DB insert, consent records, notifications.
 		$receipt_code = '';
-		$result       = Submission_Pipeline::run( $email, $first_name, $last_name, $subject, $content, $anonymous, $is_private, $receipt_code, $consent['records'] );
+		$result       = Submission_Pipeline::run( $email, $first_name, $last_name, $subject, $content, $anonymous, $is_private, $receipt_code, $consent['records'], $req->get_string( 'category' ) );
 
 		if ( is_wp_error( $result ) ) {
 			$status = (int) ( $result->get_error_data()['status'] ?? 500 );
@@ -284,8 +294,11 @@ final class Public_Loader {
 		$prayerQuery = new Prayer_Request_Query();
 		$request     = $prayerQuery->get_item( $requestId );
 
-		if ( ! $request || ! $request->is_public() || ! $request->is_approved() ) {
+		if ( ! $request || ! $request->is_publicly_visible() ) {
 			wp_send_json_error( array( 'message' => __( 'Prayer request not found.', 'intercessor' ) ), 404 );
+		}
+		if ( $request->is_answered() ) {
+			wp_send_json_error( array( 'message' => __( 'Prayer request answered', 'intercessor' ) ), 409 );
 		}
 
 		$userId       = get_current_user_id();
@@ -297,7 +310,7 @@ final class Public_Loader {
 		}
 
 		$countQuery = new Prayed_Count_Query();
-		$recorded   = $countQuery->record_prayer( $requestId, $userId, $anonymousKey );
+		$recorded   = $countQuery->record_prayer( $requestId, $userId, $anonymousKey, true );
 
 		if ( ! $recorded ) {
 			wp_send_json_error( array( 'message' => __( 'Could not record your prayer.', 'intercessor' ) ), 500 );

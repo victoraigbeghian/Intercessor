@@ -2,7 +2,7 @@
 
 > The most effective and complete WordPress plugin for managing prayer requests — with public submission, anonymous and private sharing, requester management, moderation workflows, exports, reports, and prayer activity tracking.
 
-[![WordPress Plugin Version](https://img.shields.io/badge/version-1.2.0-blue)](https://github.com/victoraigbeghian/intercessor/releases)
+[![WordPress Plugin Version](https://img.shields.io/badge/version-1.3.0-blue)](https://github.com/victoraigbeghian/intercessor/releases)
 [![Tests](https://github.com/victoraigbeghian/Intercessor/actions/workflows/tests.yml/badge.svg)](https://github.com/victoraigbeghian/Intercessor/actions/workflows/tests.yml)
 [![License: GPL v2+](https://img.shields.io/badge/License-GPL%20v2%2B-blue.svg)](https://www.gnu.org/licenses/gpl-2.0.html)
 [![Requires PHP](https://img.shields.io/badge/PHP-8.0%2B-purple)](https://php.net)

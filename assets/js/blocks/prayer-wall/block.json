@@ -22,6 +22,14 @@
             "type": "boolean",
             "default": true
         },
+        "answeredOnly": {
+            "type": "boolean",
+            "default": false
+        },
+        "categoryFilter": {
+            "type": "string",
+            "default": ""
+        },
         "status": {
             "type": "string",
             "default": "approved",

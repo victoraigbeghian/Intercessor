@@ -19,6 +19,7 @@ use Intercessor\Database\Table\Prayer_Notes_Table;
 use Intercessor\Database\Table\Prayed_Counts_Table;
 use Intercessor\Database\Table\Requester_Notes_Table;
 use Intercessor\Database\Table\Requester_Meta_Table;
+use Intercessor\Util\Consent;
 
 /**
  * Registers and installs all BerlinDB-managed database tables.
@@ -35,6 +36,8 @@ use Intercessor\Database\Table\Requester_Meta_Table;
  * @package Intercessor
  */
 final class Table_Registry {
+
+	public const AUDIENCE_VERSION_OPTION = 'intercessor_audience_version';
 
 	/**
 	 * Ordered list of all BerlinDB Table subclass FQCNs.
@@ -63,12 +66,19 @@ final class Table_Registry {
 	 * when the stored schema version is behind the declared $version.
 	 *
 	 * @since  1.0.0
-	 * @return void
+	 * @return bool Whether all tables and audience data are ready.
 	 */
-	public static function register(): void {
+	public static function register(): bool {
+		$ready = true;
 		foreach ( self::$tables as $tableClass ) {
-			new $tableClass();
+			$table = new $tableClass();
+			$ready = $table->is_current() && $ready;
 		}
+
+		if ( $ready ) {
+			self::migrate_audiences();
+		}
+		return $ready && self::is_audience_ready();
 	}
 
 	/**
@@ -82,12 +92,60 @@ final class Table_Registry {
 	 * This is the definitive table-creation path on first activation.
 	 *
 	 * @since  1.0.0
-	 * @return void
+	 * @return bool Whether all tables and audience data are ready.
 	 */
-	public static function install(): void {
+	public static function install(): bool {
+		$ready = true;
 		foreach ( self::$tables as $tableClass ) {
-			$table = new $tableClass();
+			$table = new $tableClass( false );
 			$table->upgrade();
+			$ready = $table->is_current() && $ready;
+		}
+		if ( $ready ) {
+			self::migrate_audiences();
+		}
+		return $ready && self::is_audience_ready();
+	}
+
+	public static function is_audience_ready(): bool {
+		return '1' === (string) get_option( self::AUDIENCE_VERSION_OPTION, '' );
+	}
+
+	/**
+	 * Recover private choices from the old visibility flag and consent records.
+	 * The latter cover requests that were already made public by moderation.
+	 */
+	private static function migrate_audiences(): void {
+		if ( self::is_audience_ready() ) {
+			return;
+		}
+
+		global $wpdb;
+
+		$requests = $wpdb->prefix . 'intercessor_prayer_requests';
+		$meta     = $wpdb->prefix . 'intercessor_requester_meta';
+		// Consent::record_entry() emitted these two JSON keys first, in this order.
+		$private_share = $wpdb->esc_like( '{"type":"share","choice":"private",' ) . '%';
+		$result = $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE %i AS request
+				 SET request.is_team_only = 1, request.is_public = 0,
+				     request.status = IF(request.status = 'approved', 'private', request.status)
+				 WHERE request.is_public = 0 OR request.status = 'private'
+				    OR EXISTS (
+				        SELECT 1 FROM %i AS consent
+				         WHERE consent.prayer_request_id = request.id
+				           AND consent.meta_key = %s AND consent.meta_value LIKE %s
+				    )",
+				$requests,
+				$meta,
+				Consent::META_KEY,
+				$private_share
+			)
+		);
+
+		if ( false !== $result ) {
+			update_option( self::AUDIENCE_VERSION_OPTION, '1' );
 		}
 	}
 }

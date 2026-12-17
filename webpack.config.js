@@ -29,12 +29,13 @@ const path                              = require( 'path' );
 const CopyWebpackPlugin                 = require( 'copy-webpack-plugin' );
 const DependencyExtractionWebpackPlugin = require( '@wordpress/dependency-extraction-webpack-plugin' );
 
-const BLOCKS = [ 'prayer-form', 'prayer-wall', 'prayer-history', 'manage-request' ];
+const BLOCKS = [ 'prayer-form', 'prayer-wall', 'prayer-history', 'manage-request', 'prayer-team' ];
 
 const isProduction = process.env.NODE_ENV === 'production';
 
 module.exports = BLOCKS.map( function ( blockName ) {
 	return {
+		context: __dirname,
 		mode:    isProduction ? 'production' : 'development',
 		devtool: isProduction ? false : 'source-map',
 
@@ -77,8 +78,9 @@ module.exports = BLOCKS.map( function ( blockName ) {
 			new CopyWebpackPlugin( {
 				patterns: [
 					{
-						from: path.resolve( __dirname, 'src/blocks/' + blockName + '/block.json' ),
-						to:   path.resolve( __dirname, 'assets/js/blocks/' + blockName + '/block.json' ),
+						context: path.resolve( __dirname, 'src/blocks/' + blockName ),
+						from: 'block.json',
+						to: 'block.json',
 					},
 				],
 			} ),

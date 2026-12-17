@@ -104,7 +104,7 @@ final class Receipt_Admin_Handler {
 	}
 
 	/**
-	 * Create a published "Manage My Request" page holding the block, and
+	 * Create a published My Prayer Requests page holding the block, and
 	 * select it in the settings.
 	 *
 	 * @since  1.2.0
@@ -121,8 +121,8 @@ final class Receipt_Admin_Handler {
 			array(
 				'post_type'    => 'page',
 				'post_status'  => 'publish',
-				'post_title'   => __( 'Manage My Prayer Request', 'intercessor' ),
-				'post_content' => '<!-- wp:intercessor/manage-request /-->',
+				'post_title'   => __( 'My Prayer Requests', 'intercessor' ),
+				'post_content' => '<!-- wp:intercessor/prayer-history /-->',
 			),
 			true
 		);

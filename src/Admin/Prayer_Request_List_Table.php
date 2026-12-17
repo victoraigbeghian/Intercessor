@@ -71,7 +71,7 @@ final class Prayer_Request_List_Table extends WP_List_Table {
 	 * @since 1.1.3
 	 * @var   string[]
 	 */
-	public const WARRIOR_STATUSES = array( 'approved', 'private' );
+	public const WARRIOR_STATUSES = Prayer_Request_Query::WARRIOR_STATUSES;
 
 	/**
 	 * Messages longer than this many words are collapsed behind a
@@ -178,6 +178,22 @@ final class Prayer_Request_List_Table extends WP_List_Table {
 	 * @return array<string, string>
 	 */
 	public function get_columns(): array {
+		$columns = $this->base_columns();
+		if ( ! \Intercessor\Util\Prayer_Categories::enabled() ) {
+			return $columns;
+		}
+		$with = array();
+		foreach ( $columns as $key => $label ) {
+			$with[ $key ] = $label;
+			if ( 'status' === $key ) {
+				$with['category'] = __( 'Category', 'intercessor' );
+			}
+		}
+		return $with;
+	}
+
+	/** Columns before the optional Category column is added. */
+	private function base_columns(): array {
 		if ( $this->is_warrior_mode() ) {
 			return array(
 				'subject'      => __( 'Prayer Request', 'intercessor' ),
@@ -268,6 +284,13 @@ final class Prayer_Request_List_Table extends WP_List_Table {
 		if ( ! $this->is_warrior_mode() && 'pending' === $req->get_key( 'praise_filter' ) ) {
 			$args['praise_status']      = 'pending';
 			$countArgs['praise_status'] = 'pending';
+		}
+
+		// Category filter (1.3.0).
+		$categoryFilter = \Intercessor\Util\Prayer_Categories::sanitize( $req->get_key( 'category_filter' ) );
+		if ( '' !== $categoryFilter ) {
+			$args['category']      = $categoryFilter;
+			$countArgs['category'] = $categoryFilter;
 		}
 
 		$this->items = $this->query->get_items( $args );
@@ -600,6 +623,17 @@ final class Prayer_Request_List_Table extends WP_List_Table {
 	}
 
 	/**
+	 * Category column (1.3.0).
+	 *
+	 * @param  object $item Prayer request row.
+	 * @return string
+	 */
+	protected function column_category( $item ): string {
+		$slug = (string) ( $item->category ?? '' );
+		return '' === $slug ? '&mdash;' : esc_html( \Intercessor\Util\Prayer_Categories::label( $slug ) );
+	}
+
+	/**
 	 * Render a coloured status pill.
 	 *
 	 * @since  1.0.0
@@ -673,7 +707,8 @@ final class Prayer_Request_List_Table extends WP_List_Table {
 		$id      = absint( $item->id );
 		$postUrl = esc_url( admin_url( 'admin-post.php' ) );
 
-		$transitionButtons = $this->get_status_transition_buttons( (string) $item->status, $id, $nonce, $postUrl, 0 === (int) $item->is_public );
+		$keep_private = $item->is_team_only() || ( ! $item->is_private_status() && ! $item->is_public() );
+		$transitionButtons = $this->get_status_transition_buttons( (string) $item->status, $id, $nonce, $postUrl, $keep_private );
 
 		$viewUrl = esc_url( add_query_arg(
 			array( 'page' => 'intercessor-requests', 'view' => $id ),
@@ -732,12 +767,12 @@ final class Prayer_Request_List_Table extends WP_List_Table {
 				);
 
 			case 'private':
-				// Approving a private request publishes it: a deliberate step,
-				// so the button says what it does.
-				return array(
-					$this->render_moderation_button( $id, 'approved', __( 'Make public', 'intercessor' ), 'button-small', $nonce, $postUrl ),
-					$this->render_moderation_button( $id, 'rejected', __( 'Reject', 'intercessor' ), 'button-small', $nonce, $postUrl ),
-				);
+				$buttons = array();
+				if ( ! $keep_private ) {
+					$buttons[] = $this->render_moderation_button( $id, 'approved', __( 'Make public', 'intercessor' ), 'button-small', $nonce, $postUrl );
+				}
+				$buttons[] = $this->render_moderation_button( $id, 'rejected', __( 'Reject', 'intercessor' ), 'button-small', $nonce, $postUrl );
+				return $buttons;
 
 			case 'pending':
 			default:

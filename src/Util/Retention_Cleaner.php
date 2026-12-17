@@ -14,8 +14,6 @@ defined( 'ABSPATH' ) || exit;
 
 use Intercessor\Admin\Settings;
 use Intercessor\Database\Query\Prayer_Request_Query;
-use Intercessor\Database\Query\Requester_Meta_Query;
-use Intercessor\Database\Query\Requester_Note_Query;
 use Intercessor\Database\Query\Requester_Query;
 
 /**
@@ -203,6 +201,10 @@ final class Retention_Cleaner {
 			return array();
 		}
 
+		return \Intercessor\Database\Advisory_Lock::run( 'retention', 0, fn(): array => $this->clean_expired_data() ) ?? array();
+	}
+
+	private function clean_expired_data(): array {
 		/**
 		 * Filter the number of rows the retention cleanup deletes per batch.
 		 *
@@ -292,10 +294,11 @@ final class Retention_Cleaner {
 			$count    = $query->bulk_delete( $ids );
 			$deleted += $count;
 
-			// A short batch means nothing is left; a batch that deleted
-			// nothing means the deletes are failing, and retrying the same
-			// IDs would loop.
-			if ( count( $ids ) < $batch_size || $count === 0 ) {
+			if ( $count < count( $ids ) ) {
+				$complete = false;
+				return $deleted;
+			}
+			if ( count( $ids ) < $batch_size ) {
 				return $deleted;
 			}
 		}
@@ -317,8 +320,6 @@ final class Retention_Cleaner {
 	 */
 	private function delete_orphaned_requesters( string $cutoff, int $batch_size, int $max_batches, bool &$complete ): int {
 		$requester_query = new Requester_Query();
-		$note_query      = new Requester_Note_Query();
-		$meta_query      = new Requester_Meta_Query();
 		$deleted         = 0;
 
 		for ( $batch = 0; $batch < $max_batches; $batch++ ) {
@@ -330,17 +331,18 @@ final class Retention_Cleaner {
 
 			$count = 0;
 			foreach ( $ids as $id ) {
-				$note_query->delete_all_for_requester( $id );
-				$meta_query->delete_all_for_requester( $id );
-
-				if ( $requester_query->delete_item( $id ) ) {
+				if ( $requester_query->delete_with_related( $id, 'require_empty', $cutoff ) ) {
 					$count++;
 				}
 			}
 
 			$deleted += $count;
 
-			if ( count( $ids ) < $batch_size || $count === 0 ) {
+			if ( $count < count( $ids ) ) {
+				$complete = false;
+				return $deleted;
+			}
+			if ( count( $ids ) < $batch_size ) {
 				return $deleted;
 			}
 		}
@@ -360,9 +362,15 @@ final class Retention_Cleaner {
 	 */
 	public static function last_run_summary(): string {
 		$last = get_option( self::LAST_RUN_OPTION, array() );
+		$warning = '';
+		if ( self::is_enabled() && ! wp_next_scheduled( self::EVENT_HOOK ) ) {
+			$warning = ' ' . __( 'Cleanup is enabled but no run is scheduled. Check WordPress cron.', 'intercessor' );
+		} elseif ( self::is_enabled() && ! empty( $last['time'] ) && time() - (int) $last['time'] > 2 * DAY_IN_SECONDS ) {
+			$warning = ' ' . __( 'Cleanup has not run in more than two days. Check WordPress cron.', 'intercessor' );
+		}
 
 		if ( ! is_array( $last ) || empty( $last['time'] ) ) {
-			return __( 'The cleanup has not run yet.', 'intercessor' );
+			return __( 'The cleanup has not run yet.', 'intercessor' ) . $warning;
 		}
 
 		$text = sprintf(
@@ -374,9 +382,9 @@ final class Retention_Cleaner {
 		);
 
 		if ( isset( $last['complete'] ) && ! $last['complete'] ) {
-			$text .= ' ' . __( 'More expired data remains and will be deleted on the next run.', 'intercessor' );
+			$text .= ' ' . __( 'The cleanup did not finish. Expired data may remain.', 'intercessor' );
 		}
 
-		return $text;
+		return $text . $warning;
 	}
 }

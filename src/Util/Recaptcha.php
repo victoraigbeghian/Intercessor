@@ -41,7 +41,7 @@ final class Recaptcha {
 	 * @since 1.0.0
 	 * @var   string
 	 */
-	private const SCRIPT_V2 = 'https://www.google.com/recaptcha/api.js';
+	private const SCRIPT_V2 = 'https://www.google.com/recaptcha/api.js?render=explicit';
 
 	/**
 	 * Google reCAPTCHA v3 script URL (render=explicit suppressed; use explicit).
@@ -199,7 +199,6 @@ final class Recaptcha {
 				'version'   => $version,
 				'siteKey'   => $siteKey,
 				'action'    => sanitize_key( $action ),
-				'v2WidgetId' => 'intercessor-recaptcha-v2',
 			)
 		);
 	}
@@ -223,7 +222,7 @@ final class Recaptcha {
 		}
 
 		return sprintf(
-			'<div id="intercessor-recaptcha-v2" class="intercessor-recaptcha-widget g-recaptcha" data-sitekey="%s"></div>',
+			'<div class="intercessor-recaptcha-widget" data-sitekey="%s"></div>',
 			esc_attr( self::get_site_key() )
 		);
 	}
@@ -242,7 +241,7 @@ final class Recaptcha {
 			return '';
 		}
 
-		return '<input type="hidden" name="g-recaptcha-response" id="intercessor-recaptcha-v3-token" value="">';
+		return '<input type="hidden" name="g-recaptcha-response" value="">';
 	}
 
 	// -------------------------------------------------------------------------
