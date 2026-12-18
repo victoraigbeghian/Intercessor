@@ -58,11 +58,12 @@ class PrivacyTest extends WP_UnitTestCase {
 		$this->assertArrayHasKey( 'intercessor', apply_filters( 'wp_privacy_personal_data_erasers', array() ) );
 	}
 
-	public function test_export_includes_requests_in_every_status_with_text_and_notes(): void {
+	public function test_export_keeps_requests_in_every_status_but_withholds_unreviewed_staff_notes(): void {
 		$private = $this->request( $this->requester, 'private', 'Private one' );
 		$this->request( $this->requester, 'rejected', 'Rejected one' );
 		$this->request( $this->other, 'approved', 'Not hers' );
 		( new Prayer_Note_Query() )->add_note( $private, 'Called her.' );
+		( new Prayer_Request_Query() )->update_item( $private, array( 'moderator_note' => 'Internal note.' ) );
 
 		$export   = Privacy::export_requests( 'dana@example.org', 1 );
 		$requests = self::values( $export['data'], 'intercessor-requests' );
@@ -71,18 +72,30 @@ class PrivacyTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'Private one', 'Rejected one' ), array_column( $requests, 'Subject' ) );
 		$this->assertSame( 'Pray for Private one', $requests[0]['Request'] );
 		$this->assertSame( 'Prayer team only', $requests[0]['Sharing'] );
-		$this->assertStringStartsWith( 'Called her.', $requests[0]['Note 1'] );
+		$this->assertArrayNotHasKey( 'Note 1', $requests[0] );
+		$this->assertArrayNotHasKey( 'Moderator note', $requests[0] );
 	}
 
-	public function test_export_requester_includes_consents_and_notes(): void {
+	public function test_export_requester_includes_consents_and_only_reviewed_notes(): void {
 		Consent::record( $this->requester, 5, array( array( 'type' => 'terms', 'choice' => '', 'text' => 'I agree.', 'url' => 'https://example.org/t', 'text_hash' => 'x', 'source' => 'form' ) ) );
-		( new Requester_Note_Query() )->add_note( $this->requester, 'Prefers email.' );
+		$note_id = ( new Requester_Note_Query() )->add_note( $this->requester, 'Prefers email. Third party detail.' );
+		( new Requester_Note_Query() )->add_note( $this->requester, 'Unreviewed.' );
 
 		$data = Privacy::export_requester( 'dana@example.org' )['data'];
 
 		$this->assertSame( 'dana@example.org', self::values( $data, 'intercessor-requester' )[0]['Email'] );
 		$this->assertSame( 'I agree. (https://example.org/t)', self::values( $data, 'intercessor-consent' )[0]['Wording shown'] );
-		$this->assertSame( 'Prefers email.', self::values( $data, 'intercessor-requester-notes' )[0]['Note'] );
+		$this->assertSame( array(), self::values( $data, 'intercessor-requester-notes' ) );
+
+		$review = static fn( string $reviewed, string $text, string $kind, int $id, string $email ): string =>
+			'requester' === $kind && $note_id === $id && 'dana@example.org' === $email ? 'Prefers email.' : $reviewed;
+		add_filter( 'intercessor_reviewed_privacy_note', $review, 10, 5 );
+		try {
+			$notes = self::values( Privacy::export_requester( 'dana@example.org' )['data'], 'intercessor-requester-notes' );
+			$this->assertSame( array( 'Prefers email.' ), array_column( $notes, 'Note' ) );
+		} finally {
+			remove_filter( 'intercessor_reviewed_privacy_note', $review );
+		}
 	}
 
 	public function test_unknown_email_finds_nothing(): void {
@@ -91,6 +104,37 @@ class PrivacyTest extends WP_UnitTestCase {
 		$this->assertSame( array(), Privacy::export_requests( 'nobody@example.org' )['data'] );
 		$this->assertSame( array(), Privacy::export_requester( 'nobody@example.org' )['data'] );
 		$this->assertFalse( Privacy::erase( 'nobody@example.org' )['items_removed'] );
+	}
+
+	public function test_ambiguous_requester_data_requires_privacy_review(): void {
+		$query = new Requester_Query();
+		$email = 'review@example.org';
+		$user = self::factory()->user->create( array( 'user_email' => $email ) );
+		$flagged = $query->add_item( array( 'email' => $email, 'wp_user_id' => $user, 'identity_conflict' => 1 ) );
+		$private = $this->request( $flagged, 'private', 'Ambiguous synthetic request' );
+
+		$this->assertNull( $query->find_by_wp_user( $user ) );
+		$this->assertSame( array(), Privacy::export_requests( $email )['data'] );
+		$result = Privacy::erase( $email );
+		$this->assertTrue( $result['items_retained'] );
+		$this->assertFalse( $result['items_removed'] );
+		$this->assertNotFalse( ( new Prayer_Request_Query() )->get_item( $private ) );
+	}
+
+	public function test_deleting_an_account_does_not_merge_it_with_an_existing_guest(): void {
+		$query = new Requester_Query();
+		$email = 'deletion@example.org';
+		$user = self::factory()->user->create( array( 'user_email' => $email ) );
+		$guest = $query->add_item( array( 'email' => $email ) );
+		$account = $query->add_item( array( 'email' => $email, 'wp_user_id' => $user ) );
+		$request = $this->request( $account, 'private', 'Account synthetic request' );
+
+		Privacy::on_deleted_user( $user );
+
+		$this->assertSame( 0, $query->get_item( $account )->wp_user_id );
+		$this->assertSame( 1, $query->get_item( $account )->identity_conflict );
+		$this->assertSame( $guest, $query->find_guest_by_email( $email )->id );
+		$this->assertSame( $account, ( new Prayer_Request_Query() )->get_item( $request )->requester_id );
 	}
 
 	public function test_erase_deletes_requests_requester_and_records(): void {

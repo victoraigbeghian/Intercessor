@@ -115,7 +115,7 @@ abstract class Table {
 	 *
 	 * @since 1.0.0
 	 */
-	public function __construct() {
+	public function __construct( bool $auto_upgrade = true ) {
 		global $wpdb;
 
 		$this->table_name     = $wpdb->prefix . $this->name;
@@ -132,7 +132,9 @@ abstract class Table {
 			$wpdb->tables[] = $this->name;
 		}
 
-		$this->maybeUpgrade();
+		if ( $auto_upgrade ) {
+			$this->maybeUpgrade();
+		}
 	}
 
 	// -------------------------------------------------------------------------
@@ -196,10 +198,137 @@ abstract class Table {
 
 		$sql = $this->buildCreateSql();
 
-		if ( ! empty( $sql ) ) {
-			dbDelta( $sql );
-			update_option( $this->db_version_key, $this->version );
+		$this->upgrade_verified = false;
+		if ( '' !== $sql ) {
+			$this->upgrade_verified = true === \Intercessor\Database\Advisory_Lock::run(
+				'schema:' . $this->name,
+				5,
+				function () use ( $sql ): bool {
+					dbDelta( $sql );
+					if ( ! $this->matches_schema() || ! $this->complete_upgrade() ) {
+						return false;
+					}
+					update_option( $this->db_version_key, $this->version );
+					return $this->is_current_version();
+				}
+			);
 		}
+	}
+
+	public function is_current(): bool {
+		return false !== $this->upgrade_verified && $this->is_current_version();
+	}
+
+	private ?bool $upgrade_verified = null;
+
+	private function is_current_version(): bool {
+		return version_compare( $this->getVersion(), $this->version, '>=' );
+	}
+
+	/** Run table-specific migrations after dbDelta, while holding the schema lock. */
+	protected function complete_upgrade(): bool {
+		return true;
+	}
+
+	protected function ensure_generated_column( string $name, string $definition ): bool {
+		global $wpdb;
+
+		$sql = $wpdb->prepare( 'SHOW COLUMNS FROM %i WHERE Field = %s', $this->table_name, $name );
+		$column = $wpdb->get_row( $sql );
+		if ( $wpdb->last_error ) {
+			return false;
+		}
+		if ( ! $column ) {
+			// Definitions are fixed by the table classes.
+			if ( false === $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD COLUMN %i {$definition}", $this->table_name, $name ) ) ) {
+				return false;
+			}
+			$column = $wpdb->get_row( $sql );
+		}
+		return $column && str_contains( strtoupper( $column->Extra ), 'GENERATED' );
+	}
+
+	/** Return null for an absent index and false for a mismatch or SQL error. */
+	protected function has_unique_index( string $name, array $columns ): ?bool {
+		global $wpdb;
+
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SHOW INDEX FROM %i WHERE Key_name = %s', $this->table_name, $name ) );
+		if ( $wpdb->last_error ) {
+			return false;
+		}
+		if ( ! $rows ) {
+			return null;
+		}
+		$found = array();
+		foreach ( $rows as $row ) {
+			if ( 0 !== (int) $row->Non_unique || null !== $row->Sub_part ) {
+				return false;
+			}
+			$found[ (int) $row->Seq_in_index ] = $row->Column_name;
+		}
+		ksort( $found );
+		return $columns === array_values( $found );
+	}
+
+	protected function add_unique_index( string $name, array $columns ): bool {
+		global $wpdb;
+		$parts = implode( ', ', array_fill( 0, count( $columns ), '%i' ) );
+		$sql = $wpdb->prepare(
+			"ALTER TABLE %i ADD UNIQUE INDEX %i ({$parts})",
+			array_merge( array( $this->table_name, $name ), $columns )
+		);
+		return false !== $wpdb->query( $sql ) && true === $this->has_unique_index( $name, $columns );
+	}
+
+	private function matches_schema(): bool {
+		global $wpdb;
+
+		$columns = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', $this->table_name ) );
+		if ( array_diff( array_map( static fn( Column $column ): string => $column->name, $this->getSchema()->getColumns() ), $columns ) ) {
+			return false;
+		}
+
+		$found = array();
+		foreach ( $wpdb->get_results( $wpdb->prepare( 'SHOW INDEX FROM %i', $this->table_name ) ) as $index ) {
+			$found[ $index->Key_name ][ (int) $index->Seq_in_index ] = $index->Column_name;
+		}
+		foreach ( $this->get_indexes() as $key => $expected ) {
+			$parts = $found[ $key ] ?? array();
+			ksort( $parts );
+			if ( $expected !== array_values( $parts ) ) {
+				return false;
+			}
+		}
+
+		$engine = $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s',
+				$this->table_name
+			)
+		);
+		return 'InnoDB' === $engine;
+	}
+
+	/**
+	 * Override to add indexes whose column order is significant.
+	 *
+	 * @return array<string, list<string>>
+	 */
+	protected function additional_indexes(): array {
+		return array();
+	}
+
+	private function get_indexes(): array {
+		$indexes = $this->additional_indexes();
+		foreach ( $this->getSchema()->getColumns() as $column ) {
+			if ( $column->primary ) {
+				$indexes['PRIMARY'] = array( $column->name );
+			} elseif ( $column->isIndexed() ) {
+				$indexes[ $column->name ] = array( $column->name );
+			}
+		}
+
+		return $indexes;
 	}
 
 	/**
@@ -223,17 +352,14 @@ abstract class Table {
 		}
 
 		$columnDefs = [];
-		$keys       = [];
-
 		foreach ( $columns as $column ) {
 			$columnDefs[] = $column->getDefinition();
+		}
 
-			if ( $column->primary ) {
-				// dbDelta requires exactly two spaces before PRIMARY KEY.
-				$keys[] = "PRIMARY KEY  ({$column->name})";
-			} elseif ( $column->isIndexed() ) {
-				$keys[] = "KEY {$column->name} ({$column->name})";
-			}
+		$keys = array();
+		foreach ( $this->get_indexes() as $key => $parts ) {
+			$fields = implode( ',', $parts );
+			$keys[] = 'PRIMARY' === $key ? "PRIMARY KEY  ({$fields})" : "KEY {$key} ({$fields})";
 		}
 
 		$allDefs = array_merge( $columnDefs, $keys );
@@ -241,7 +367,7 @@ abstract class Table {
 
 		return "CREATE TABLE {$this->table_name} (\n"
 			. implode( ",\n", $allDefs ) . "\n"
-			. ") {$charset};\n";
+			. ") ENGINE=InnoDB {$charset};\n";
 	}
 
 	// -------------------------------------------------------------------------

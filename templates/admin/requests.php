@@ -113,6 +113,25 @@ defined( 'ABSPATH' ) || exit;
 		</div>
 	<?php endif; ?>
 
+	<?php if ( \Intercessor\Util\Prayer_Categories::enabled() ) : ?>
+		<?php $filters = \Intercessor\Http\Request::capture(); ?>
+		<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
+			<input type="hidden" name="page" value="intercessor-requests">
+			<input type="hidden" name="status_filter" value="<?php echo esc_attr( $filters->get_key( 'status_filter' ) ); ?>">
+			<input type="hidden" name="praise_filter" value="<?php echo esc_attr( $filters->get_key( 'praise_filter' ) ); ?>">
+			<label for="intercessor-category-filter"><?php esc_html_e( 'Category', 'intercessor' ); ?></label>
+			<select id="intercessor-category-filter" name="category_filter">
+				<option value=""><?php esc_html_e( 'All categories', 'intercessor' ); ?></option>
+				<?php foreach ( \Intercessor\Util\Prayer_Categories::all() as $id => $label ) : ?>
+					<option value="<?php echo esc_attr( $id ); ?>" <?php selected( $filters->get_key( 'category_filter' ), $id ); ?>>
+						<?php echo esc_html( $label ); ?>
+					</option>
+				<?php endforeach; ?>
+			</select>
+			<?php submit_button( __( 'Filter', 'intercessor' ), 'secondary', '', false ); ?>
+		</form>
+	<?php endif; ?>
+
 	<?php
 	/*
 	 * The list table form must POST to admin-post.php so the
@@ -228,6 +247,18 @@ document.addEventListener( 'DOMContentLoaded', function () {
 					</label>
 					<textarea id="ipr-add-content" name="content" rows="5" class="large-text" required></textarea>
 				</div>
+
+				<?php if ( \Intercessor\Util\Prayer_Categories::enabled() ) : ?>
+					<div class="intercessor-modal__field">
+						<label class="intercessor-modal__label" for="ipr-add-category"><?php esc_html_e( 'Category', 'intercessor' ); ?></label>
+						<select id="ipr-add-category" name="category" class="regular-text">
+							<option value=""><?php esc_html_e( 'None', 'intercessor' ); ?></option>
+							<?php foreach ( \Intercessor\Util\Prayer_Categories::all() as $id => $label ) : ?>
+								<option value="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</div>
+				<?php endif; ?>
 
 				<?php // ── Options row ──────────────────────────────────── ?>
 				<div class="intercessor-modal__row intercessor-modal__row--two">

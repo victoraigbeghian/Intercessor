@@ -13,6 +13,8 @@ namespace Intercessor\Database\Query;
 defined( 'ABSPATH' ) || exit;
 
 use Intercessor\BerlinDB\Query;
+use Intercessor\Database\Advisory_Lock;
+use Intercessor\Database\Transaction;
 use Intercessor\Database\Row\Requester;
 use Intercessor\Database\Schema\Requesters_Schema;
 use Intercessor\Database\Query\Prayer_Request_Query;
@@ -106,42 +108,139 @@ final class Requester_Query extends Query {
 	 * @param  string $last_name  Last name provided at submission time.
 	 * @return int|false          Requester primary key on success; false on DB error.
 	 */
-	public function find_or_create( string $email, string $first_name, string $last_name = '' ): int|false {
-		$existing = $this->get_items(
-			array(
-				'email'  => $email,
-				'number' => 1,
-			)
+	public function find_or_create( string $email, string $first_name, string $last_name = '', bool $link_registered_user = false ): int|false {
+		$email = trim( $email, ' ' );
+		if ( ! is_email( $email ) ) {
+			return false;
+		}
+		return self::with_email_lock(
+			$email,
+			fn() => $this->find_or_create_locked( $email, $first_name, $last_name, $link_registered_user )
 		);
+	}
 
-		if ( ! empty( $existing ) ) {
-			// A guest row that belongs to the person now logged in gets
-			// linked, so requests they made before registering show up in
-			// their history. Only when the email is their own account's:
-			// a logged-in user typing someone else's address must not
-			// acquire that person's requester row.
-			if ( ! $existing[0]->is_linked_to_user() && is_user_logged_in() ) {
-				$user = wp_get_current_user();
+	/**
+	 * Hold the identity lock until the caller's transaction has committed.
+	 *
+	 * @template T
+	 * @param string        $email     Requester email address.
+	 * @param callable(): T $operation Requester work, including any commit.
+	 * @return T|false
+	 */
+	public static function with_email_lock( string $email, callable $operation ): mixed {
+		return Advisory_Lock::run( 'requester:' . strtolower( trim( $email ) ), 5, $operation ) ?? false;
+	}
 
-				if ( 0 === strcasecmp( (string) $user->user_email, $email ) ) {
-					$this->link_to_user( $email, (int) $user->ID );
-				}
+	private function find_or_create_locked( string $email, string $first_name, string $last_name, bool $link_registered_user ): int|false {
+		$user = wp_get_current_user();
+		$is_owner = $user->exists() && 0 === strcasecmp( (string) $user->user_email, $email );
+		$user_id  = $is_owner ? (int) $user->ID : 0;
+		if ( ! $is_owner && $link_registered_user ) {
+			$registered = get_user_by( 'email', $email );
+			$user_id = $registered && 0 === strcasecmp( $registered->user_email, $email ) ? (int) $registered->ID : 0;
+		}
+
+		$linked = $user_id > 0 ? $this->find_by_wp_user( $user_id ) : null;
+		if ( $linked ) {
+			// Keep new requests on the existing account identity and use its
+			// current, matched WordPress contact address.
+			if ( 0 !== strcasecmp( $linked->email, $email ) && ! $this->update_item( $linked->id, array( 'email' => $email ) ) ) {
+				return false;
 			}
+			return $linked->id;
+		}
 
-			return $existing[0]->id;
+		$guest = $this->find_guest_by_email( $email );
+		if ( $guest ) {
+			if ( $is_owner && ! $this->link_to_user_locked( $email, $user_id ) ) {
+				return false;
+			}
+			return $guest->id;
 		}
 
 		$full_name = trim( $first_name . ' ' . $last_name );
-
 		return $this->add_item(
 			array(
 				'email'      => $email,
 				'first_name' => $first_name,
 				'last_name'  => $last_name,
 				'name'       => $full_name ?: $email,
-				'wp_user_id' => get_current_user_id(),
+				'wp_user_id' => $user_id,
 			)
 		);
+	}
+
+	public function find_guest_by_email( string $email ): ?Requester {
+		global $wpdb;
+		$key = hash( 'sha256', 'g:' . strtolower( trim( $email, ' ' ) ) );
+		$row = $wpdb->get_row(
+			$wpdb->prepare( 'SELECT * FROM %i WHERE requester_identity = UNHEX(%s)', $this->fq_table_name, $key )
+		);
+		return $row ? new Requester( $row ) : null;
+	}
+
+	/**
+	 * Find the guest mailbox identity and the account currently using that address.
+	 *
+	 * @return array<int, Requester> Records keyed by their IDs.
+	 */
+	public function get_contact_identities( string $email ): array {
+		$email = trim( $email, ' ' );
+		if ( ! is_email( $email ) ) {
+			return array();
+		}
+
+		$guest = $this->find_guest_by_email( $email );
+		$rows = $guest ? array( $guest->id => $guest ) : array();
+		$user = get_user_by( 'email', $email );
+		if ( $user && 0 === strcasecmp( $user->user_email, $email ) ) {
+			$linked = $this->find_by_wp_user( (int) $user->ID );
+			if ( $linked ) {
+				$rows[ $linked->id ] = $linked;
+			}
+		}
+		return $rows;
+	}
+
+	/** Check for legacy rows a privacy operator needs to review individually. */
+	public function needs_identity_review( string $email, int $user_id ): bool {
+		global $wpdb;
+		$address = strtolower( trim( $email, ' ' ) );
+		if ( ! is_email( $address ) ) {
+			return false;
+		}
+		return (bool) $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT id FROM %i WHERE identity_conflict = 1
+				 AND (BINARY LOWER(TRIM(email)) = %s OR (wp_user_id = %d AND wp_user_id > 0)) LIMIT 1',
+				$this->fq_table_name, $address, $user_id
+			)
+		);
+	}
+
+	/**
+	 * Release deleted accounts without combining their records with a guest.
+	 */
+	public function detach_user( int $user_id ): void {
+		if ( $user_id <= 0 ) {
+			return;
+		}
+		foreach ( $this->get_items( array( 'wp_user_id' => $user_id, 'number' => 0 ) ) as $row ) {
+			self::with_email_lock(
+				$row->email,
+				function () use ( $row, $user_id ): bool {
+					global $wpdb;
+					$conflict = $row->identity_conflict || $this->find_guest_by_email( $row->email );
+					return 1 === $wpdb->update(
+						$this->fq_table_name,
+						array( 'wp_user_id' => 0, 'identity_conflict' => (int) $conflict, 'date_modified' => gmdate( 'Y-m-d H:i:s' ) ),
+						array( 'id' => $row->id, 'wp_user_id' => $user_id ),
+						array( '%d', '%d', '%s' ),
+						array( '%d', '%d' )
+					);
+				}
+			);
+		}
 	}
 
 	/**
@@ -158,7 +257,18 @@ final class Requester_Query extends Query {
 	 * @return bool            True when a row was linked; false otherwise.
 	 */
 	public function link_to_user( string $email, int $user_id ): bool {
+		return self::with_email_lock( $email, fn(): bool => $this->link_to_user_locked( $email, $user_id ) );
+	}
+
+	private function link_to_user_locked( string $email, int $user_id ): bool {
+		global $wpdb;
+
 		if ( '' === $email || $user_id <= 0 ) {
+			return false;
+		}
+
+		$user = get_user_by( 'id', $user_id );
+		if ( ! $user || 0 !== strcasecmp( $user->user_email, $email ) ) {
 			return false;
 		}
 
@@ -166,19 +276,18 @@ final class Requester_Query extends Query {
 			return false;
 		}
 
-		$unlinked = $this->get_items(
-			array(
-				'email'      => $email,
-				'wp_user_id' => 0,
-				'number'     => 1,
-			)
-		);
-
-		if ( empty( $unlinked ) ) {
+		$unlinked = $this->find_guest_by_email( $email );
+		if ( ! $unlinked ) {
 			return false;
 		}
 
-		return $this->update_item( $unlinked[0]->id, array( 'wp_user_id' => $user_id ) );
+		return 1 === $wpdb->update(
+			$this->fq_table_name,
+			array( 'wp_user_id' => $user_id, 'date_modified' => gmdate( 'Y-m-d H:i:s' ) ),
+			array( 'id' => $unlinked->id, 'wp_user_id' => 0, 'identity_conflict' => 0 ),
+			array( '%d', '%s' ),
+			array( '%d', '%d', '%d' )
+		);
 	}
 
 	/**
@@ -195,6 +304,7 @@ final class Requester_Query extends Query {
 		$unlinked = $this->get_items(
 			array(
 				'wp_user_id' => 0,
+				'identity_conflict' => 0,
 				'number'     => 0,
 				'orderby'    => 'id',
 				'order'      => 'ASC',
@@ -225,9 +335,13 @@ final class Requester_Query extends Query {
 	 * @return Requester|null        Matching requester row, or null if not found.
 	 */
 	public function find_by_wp_user( int $userId ): ?Requester {
+		if ( $userId <= 0 ) {
+			return null;
+		}
 		$results = $this->get_items(
 			array(
 				'wp_user_id' => $userId,
+				'identity_conflict' => 0,
 				'number'     => 1,
 			)
 		);
@@ -260,23 +374,16 @@ final class Requester_Query extends Query {
 			return false;
 		}
 
-		$existing = $this->get_items(
-			array(
-				'email'  => $email,
-				'number' => 1,
-			)
-		);
+		$existing = $this->get_contact_identities( $email );
 
 		if ( empty( $existing ) ) {
 			return false;
 		}
 
-		$requester_id = (int) $existing[0]->id;
-
 		$prayer_query = new Prayer_Request_Query();
 		$matches      = $prayer_query->get_items(
 			array(
-				'requester_id' => $requester_id,
+				'requester_id' => array_keys( $existing ),
 				'subject'      => $subject,
 				'number'       => 1,
 			)
@@ -315,6 +422,7 @@ final class Requester_Query extends Query {
 				LEFT JOIN %i pr ON pr.requester_id = rq.id
 				WHERE pr.id IS NULL
 				AND rq.wp_user_id = 0
+				AND rq.identity_conflict = 0
 				AND rq.date_modified < %s
 				ORDER BY rq.id ASC
 				LIMIT %d',
@@ -326,5 +434,60 @@ final class Requester_Query extends Query {
 		);
 
 		return array_map( 'intval', (array) $ids );
+	}
+
+	/**
+	 * Lock an existing identity while creating or removing its dependents.
+	 * Call inside a transaction.
+	 */
+	public function lock_for_write( int $id ): ?Requester {
+		global $wpdb;
+		$row = $wpdb->get_row(
+			$wpdb->prepare( 'SELECT * FROM %i WHERE id = %d FOR UPDATE', $this->fq_table_name, $id )
+		);
+		return $row ? new Requester( $row ) : null;
+	}
+
+	/**
+	 * Erase an identity and its notes and consent. Privacy erasure requires
+	 * an orphaned requester. Staff may explicitly delete or detach requests.
+	 */
+	public function delete_with_related( int $id, string $requests = 'require_empty', ?string $guest_cutoff = null ): bool {
+		if ( ! in_array( $requests, array( 'require_empty', 'delete', 'detach' ), true ) ) {
+			return false;
+		}
+
+		return Transaction::run(
+			array( 'requesters', 'prayer_requests', 'requester_notes', 'requester_meta' ),
+			function () use ( $id, $requests, $guest_cutoff ): bool {
+				global $wpdb;
+
+				$requester = $this->lock_for_write( $id );
+				if ( ! $requester || ( null !== $guest_cutoff
+					&& ( $requester->wp_user_id > 0 || $requester->identity_conflict > 0 || $requester->date_modified >= $guest_cutoff ) ) ) {
+					return false;
+				}
+
+				$table = $wpdb->prefix . 'intercessor_prayer_requests';
+				$ids = $wpdb->get_col(
+					$wpdb->prepare( 'SELECT id FROM %i WHERE requester_id = %d ORDER BY id FOR UPDATE', $table, $id )
+				);
+				if ( $wpdb->last_error || ( $ids && 'require_empty' === $requests ) ) {
+					return false;
+				}
+
+				if ( $ids && 'delete' === $requests && count( $ids ) !== ( new Prayer_Request_Query() )->bulk_delete( $ids ) ) {
+					return false;
+				}
+				if ( $ids && 'detach' === $requests
+					&& false === $wpdb->update( $table, array( 'requester_id' => 0 ), array( 'requester_id' => $id ), array( '%d' ), array( '%d' ) ) ) {
+					return false;
+				}
+
+				return ( new Requester_Note_Query() )->delete_all_for_requester( $id )
+					&& ( new Requester_Meta_Query() )->delete_all_for_requester( $id )
+					&& $this->delete_item( $id );
+			}
+		);
 	}
 }

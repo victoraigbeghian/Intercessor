@@ -1,0 +1,23 @@
+{
+    "$schema": "https://schemas.wp.org/trunk/block.json",
+    "apiVersion": 3,
+    "name": "intercessor/prayer-team",
+    "version": "1.3.0",
+    "title": "Prayer Team Dashboard",
+    "category": "widgets",
+    "icon": "groups",
+    "description": "A page for your prayer team: their prayer activity, the requests to pray for, filters and an \"I prayed for this\" button. Visible only to logged-in prayer team members.",
+    "keywords": ["prayer", "team", "warrior", "dashboard", "intercessor"],
+    "textdomain": "intercessor",
+    "attributes": {},
+    "supports": {
+        "html": false,
+        "multiple": false,
+        "align": ["wide", "full"],
+        "spacing": {
+            "padding": true,
+            "margin": true
+        }
+    },
+    "editorScript": "file:./index.js"
+}

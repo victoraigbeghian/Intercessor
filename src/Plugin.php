@@ -72,6 +72,7 @@ final class Plugin {
 	 * @return void
 	 */
 	public function boot(): void {
+		add_action( 'plugins_loaded', array( Roles::class, 'remove_legacy_account_capability' ), 0 );
 		add_action( 'init', array( $this, 'init' ), 5 );
 	}
 
@@ -85,13 +86,19 @@ final class Plugin {
 	 * @return void
 	 */
 	public function init(): void {
-		// Runs first: cheaply detects an in-place version change and
-		// re-syncs role capabilities if needed, before anything else checks
-		// current_user_can() against them this request.
-		Upgrader::maybe_upgrade();
-
 		// Database tables are registered early so BerlinDB can install them.
-		Database\Table_Registry::register();
+		$database_ready = Database\Table_Registry::register();
+		// Enforce pending-account protection even while a table upgrade is retried.
+		Registration_Handler::register();
+		if ( ! $database_ready ) {
+			add_action( 'admin_notices', static function (): void {
+				if ( current_user_can( 'manage_options' ) ) {
+					echo '<div class="notice notice-error"><p>' . esc_html__( 'Intercessor is waiting for its database upgrade to complete. Reload to continue a batched upgrade. If the notice persists, check database compatibility, permissions, and the error log.', 'intercessor' ) . '</p></div>';
+				}
+			} );
+			return;
+		}
+		Upgrader::maybe_upgrade();
 
 		// Admin hooks are only needed in the admin area.
 		if ( is_admin() ) {
@@ -108,8 +115,5 @@ final class Plugin {
 		// Privacy tools: exporters, erasers, policy text, deleted users.
 		Privacy::register();
 
-		// Account registration: the email confirmation link, the login block
-		// for unconfirmed accounts, and confirmation by password reset.
-		Registration_Handler::register();
 	}
 }

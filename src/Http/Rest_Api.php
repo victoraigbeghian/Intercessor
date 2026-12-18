@@ -19,6 +19,8 @@ use Intercessor\Database\Query\Prayer_Request_Query;
 use Intercessor\Database\Query\Requester_Query;
 use Intercessor\Database\Row\Prayer_Note;
 use Intercessor\Database\Row\Prayer_Request;
+use Intercessor\Database\Row\Requester;
+use Intercessor\Roles;
 use Intercessor\Util\Consent;
 use Intercessor\Util\Notifier;
 use Intercessor\Util\Receipt_Code;
@@ -80,6 +82,17 @@ final class Rest_Api {
 	 */
 	public function register(): void {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
+		add_filter( 'rest_post_dispatch', array( $this, 'prevent_sensitive_caching' ), 10, 3 );
+	}
+
+	public function prevent_sensitive_caching( \WP_HTTP_Response $response, \WP_REST_Server $server, WP_REST_Request $request ): \WP_HTTP_Response {
+		$route = $request->get_route();
+		if ( str_starts_with( $route, '/' . self::NAMESPACE . '/' ) ) {
+			$response->header( 'Cache-Control', Private_Response::CACHE_CONTROL );
+			$response->header( 'Referrer-Policy', 'no-referrer' );
+		}
+
+		return $response;
 	}
 
 	/**
@@ -264,7 +277,7 @@ final class Rest_Api {
 		// A guest manages their own request with its receipt code. The code
 		// travels in the POST body, never the URL, and is the only
 		// credential: Receipt_Code::verify() checks it in the callback so a
-		// wrong code, an unknown request and a lock all answer alike.
+		// wrong code, expiry and throttling all answer alike.
 		register_rest_route(
 			self::NAMESPACE,
 			'/receipt/(?P<action>view|update|withdraw|answer)',
@@ -296,7 +309,9 @@ final class Rest_Api {
 	 * @return WP_REST_Response         200 with the request (view, update) or a message (withdraw); 404 for any code failure.
 	 */
 	public function handle_receipt( WP_REST_Request $request ): WP_REST_Response {
-		$prayer = Receipt_Code::verify( (string) $request->get_param( 'code' ) );
+		$body = $request->is_json_content_type() ? $request->get_json_params() : $request->get_body_params();
+		$code = $body['code'] ?? null;
+		$prayer = is_string( $code ) ? Receipt_Code::verify( $code ) : null;
 
 		if ( ! $prayer ) {
 			return new WP_REST_Response(
@@ -379,23 +394,15 @@ final class Rest_Api {
 		$page    = $request->get_param( 'page' );
 		$status  = $request->get_param( 'status' );
 
-		if ( ! current_user_can( 'edit_prayers' ) && $status !== 'approved' ) {
-			$status = 'approved';
-		}
-
-		// Private requests are never exposed publicly via the REST API.
-		if ( $status === 'private' && ! current_user_can( 'edit_prayers' ) ) {
-			$status = 'approved';
-		}
-
-		$items = $query->get_items( array(
-			'status'    => $status,
-			'is_public' => 1,
+		$args = array(
 			'number'    => $perPage,
 			'offset'    => ( $page - 1 ) * $perPage,
 			'orderby'   => 'date_created',
 			'order'     => 'DESC',
-		) );
+		);
+		$items = current_user_can( 'edit_prayers' )
+			? $query->get_items( $args + array( 'status' => $status ) )
+			: $query->get_public_approved( $args );
 
 		return new WP_REST_Response(
 			array_map( array( $this, 'prepare_request_item' ), $items ),
@@ -508,7 +515,12 @@ final class Rest_Api {
 		}
 
 		[ $is_anonymous, $is_private ] = Consent::share_flags( $share );
-		$is_private = $is_private && (bool) Settings::get( 'allow_private_requests', false );
+		if ( $is_private && ! Settings::get( 'allow_private_requests', false ) ) {
+			return new WP_REST_Response(
+				array( 'message' => __( 'Private prayer requests are currently unavailable.', 'intercessor' ) ),
+				422
+			);
+		}
 
 		$receipt_code = '';
 		$result       = Submission_Pipeline::run(
@@ -520,7 +532,8 @@ final class Rest_Api {
 			$is_anonymous,
 			$is_private,
 			$receipt_code,
-			$consent_records
+			$consent_records,
+			(string) ( $request->get_param( 'category' ) ?? '' )
 		);
 
 		// The pipeline returns a WP_Error on any failure, with an appropriate message and status code.
@@ -583,7 +596,7 @@ final class Rest_Api {
 	}
 
 	/**
-	 * Return all requester records (admin only).
+	 * Return a requester summary, with contact information limited by capability.
 	 *
 	 * @since  1.0.0
 	 * @param  WP_REST_Request $request REST request (no params).
@@ -593,7 +606,28 @@ final class Rest_Api {
 		$query = new Requester_Query();
 		$items = $query->get_items( array( 'orderby' => 'date_created', 'order' => 'DESC' ) );
 
-		return new WP_REST_Response( $items, 200 );
+		$can_see_contact = current_user_can( Roles::CAP_VIEW_SENSITIVE );
+		$data = array_map(
+			static function ( Requester $requester ) use ( $can_see_contact ): array {
+				$item = array(
+					'id'           => $requester->id,
+					'status'       => $requester->status,
+					'date_created' => $requester->date_created,
+				);
+				if ( $can_see_contact ) {
+					$item += array(
+						'name'       => $requester->get_display_name(),
+						'first_name' => $requester->first_name,
+						'last_name'  => $requester->last_name,
+						'email'      => $requester->email,
+					);
+				}
+				return $item;
+			},
+			$items
+		);
+
+		return new WP_REST_Response( $data, 200 );
 	}
 
 	/**
@@ -803,7 +837,7 @@ final class Rest_Api {
 			return true;
 		}
 
-		return $item->is_public() && $item->is_approved();
+		return $item->is_publicly_visible();
 	}
 
 	// -------------------------------------------------------------------------
@@ -829,6 +863,7 @@ final class Rest_Api {
 			'content'        => $item->content,
 			'status'         => $item->status,
 			'is_anonymous'   => (bool) $item->is_anonymous,
+			'category'       => \Intercessor\Util\Prayer_Categories::enabled() ? (string) ( $item->category ?? '' ) : '',
 			'date_created'   => $item->date_created,
 			'requester_id'   => $isAdmin ? (int) $item->requester_id : null,
 			'moderator_note' => $isAdmin ? $item->moderator_note     : null,
@@ -924,6 +959,7 @@ final class Rest_Api {
 			'email'        => array( 'type' => 'string',  'required' => true,  'sanitize_callback' => 'sanitize_email', 'validate_callback' => static fn( $value ) => (bool) is_email( (string) $value ) ),
 			'subject'      => array( 'type' => 'string',  'required' => true,  'sanitize_callback' => 'sanitize_text_field' ),
 			'content'      => array( 'type' => 'string',  'required' => true,  'sanitize_callback' => 'sanitize_textarea_field' ),
+			'category'     => array( 'type' => 'string',  'required' => false, 'default' => '', 'sanitize_callback' => 'sanitize_key' ),
 			// 1.2.0: public | anonymous | private. Required unless the caller can edit prayers.
 			'share'          => array( 'type' => 'string', 'required' => false, 'enum' => array( Consent::SHARE_PUBLIC, Consent::SHARE_ANONYMOUS, Consent::SHARE_PRIVATE ) ),
 			'accept_terms'   => array( 'type' => 'boolean', 'required' => false ),

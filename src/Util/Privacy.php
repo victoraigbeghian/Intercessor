@@ -18,7 +18,6 @@ use Intercessor\Admin\Settings;
 use Intercessor\Database\Query\Prayed_Count_Query;
 use Intercessor\Database\Query\Prayer_Note_Query;
 use Intercessor\Database\Query\Prayer_Request_Query;
-use Intercessor\Database\Query\Requester_Meta_Query;
 use Intercessor\Database\Query\Requester_Note_Query;
 use Intercessor\Database\Query\Requester_Query;
 use Intercessor\Database\Row\Prayer_Request;
@@ -114,24 +113,7 @@ final class Privacy {
 			return array();
 		}
 
-		$query = new Requester_Query();
-		$rows  = array();
-
-		foreach ( $query->get_items( array( 'email' => $email, 'number' => 0 ) ) as $row ) {
-			$rows[ (int) $row->id ] = $row;
-		}
-
-		$user = get_user_by( 'email', $email );
-
-		if ( $user ) {
-			$linked = $query->find_by_wp_user( (int) $user->ID );
-
-			if ( $linked ) {
-				$rows[ (int) $linked->id ] = $linked;
-			}
-		}
-
-		return $rows;
+		return ( new Requester_Query() )->get_contact_identities( $email );
 	}
 
 	/**
@@ -163,7 +145,7 @@ final class Privacy {
 	// ── Exporters ────────────────────────────────────────────────────────────
 
 	/**
-	 * Export the requester record, consent history and staff notes about the person.
+	 * Export the requester record, consent history and any individually reviewed staff notes.
 	 *
 	 * @since  1.2.0
 	 * @param  string $email Email address.
@@ -210,13 +192,20 @@ final class Privacy {
 				);
 			}
 
-			foreach ( ( new Requester_Note_Query() )->get_for_requester( (int) $requester->id ) as $note ) {
+			$notes = has_filter( 'intercessor_reviewed_privacy_note' )
+				? ( new Requester_Note_Query() )->get_for_requester( (int) $requester->id )
+				: array();
+			foreach ( $notes as $note ) {
+				$text = self::reviewed_note( $note->content, 'requester', (int) $note->id, $email );
+				if ( '' === $text ) {
+					continue;
+				}
 				$data[] = array(
 					'group_id'    => 'intercessor-requester-notes',
 					'group_label' => __( 'Notes about the prayer requester', 'intercessor' ),
 					'item_id'     => 'intercessor-requester-note-' . $note->id,
 					'data'        => array(
-						array( 'name' => __( 'Note', 'intercessor' ), 'value' => $note->content ),
+						array( 'name' => __( 'Note', 'intercessor' ), 'value' => $text ),
 						array( 'name' => __( 'Date (UTC)', 'intercessor' ), 'value' => $note->date_created ),
 					),
 				);
@@ -227,7 +216,7 @@ final class Privacy {
 	}
 
 	/**
-	 * Export the person's prayer requests, with their notes.
+	 * Export the person's prayer requests and any individually reviewed staff notes.
 	 *
 	 * @since  1.2.0
 	 * @param  string $email Email address.
@@ -259,6 +248,10 @@ final class Privacy {
 				array( 'name' => __( 'Last changed (UTC)', 'intercessor' ), 'value' => $request->date_modified ),
 			);
 
+			if ( '' !== $request->category ) {
+				$fields[] = array( 'name' => __( 'Category', 'intercessor' ), 'value' => Prayer_Categories::label( $request->category ) );
+			}
+
 			if ( $request->is_answered() ) {
 				$fields[] = array( 'name' => __( 'Marked answered (UTC)', 'intercessor' ), 'value' => gmdate( 'Y-m-d H:i:s', $request->answered_at ) );
 			}
@@ -267,15 +260,22 @@ final class Privacy {
 				$fields[] = array( 'name' => __( 'Praise report', 'intercessor' ), 'value' => $request->praise_report );
 			}
 
-			if ( $request->moderator_note !== '' ) {
-				$fields[] = array( 'name' => __( 'Moderator note', 'intercessor' ), 'value' => $request->moderator_note );
+			$moderator_note = self::reviewed_note( $request->moderator_note, 'moderator', $id, $email );
+			if ( '' !== $moderator_note ) {
+				$fields[] = array( 'name' => __( 'Moderator note', 'intercessor' ), 'value' => $moderator_note );
 			}
 
-			foreach ( $notes->get_for_request( $id ) as $i => $note ) {
+			$request_notes = has_filter( 'intercessor_reviewed_privacy_note' ) ? $notes->get_for_request( $id ) : array();
+			$note_number   = 0;
+			foreach ( $request_notes as $note ) {
+				$text = self::reviewed_note( $note->content, 'prayer', (int) $note->id, $email );
+				if ( '' === $text ) {
+					continue;
+				}
 				$fields[] = array(
 					/* translators: %d: note number */
-					'name'  => sprintf( __( 'Note %d', 'intercessor' ), $i + 1 ),
-					'value' => $note->content . ' (' . $note->date_created . ')',
+					'name'  => sprintf( __( 'Note %d', 'intercessor' ), ++$note_number ),
+					'value' => $text . ' (' . $note->date_created . ')',
 				);
 			}
 
@@ -288,6 +288,19 @@ final class Privacy {
 		}
 
 		return array( 'data' => $data, 'done' => count( $ids ) < self::PAGE_SIZE );
+	}
+
+	/**
+	 * Allow a site to supply a reviewed excerpt for this subject and record.
+	 * Staff notes can contain third-party information and are withheld by default.
+	 */
+	private static function reviewed_note( string $text, string $kind, int $id, string $email ): string {
+		if ( '' === $text ) {
+			return '';
+		}
+
+		$reviewed = apply_filters( 'intercessor_reviewed_privacy_note', '', $text, $kind, $id, $email );
+		return is_string( $reviewed ) ? trim( $reviewed ) : '';
 	}
 
 	/**
@@ -360,6 +373,12 @@ final class Privacy {
 		$removed    = false;
 		$retained   = false;
 		$messages   = array();
+		$address    = sanitize_email( $email );
+		$user       = get_user_by( 'email', $address );
+		if ( ( new Requester_Query() )->needs_identity_review( $address, $user ? (int) $user->ID : 0 ) ) {
+			$retained   = true;
+			$messages[] = __( 'An ambiguous legacy requester identity requires manual review before erasure.', 'intercessor' );
+		}
 
 		// Retained requests stay in the table and always sort before the
 		// rows not yet looked at, so skipping that many reaches the rest.
@@ -401,8 +420,11 @@ final class Privacy {
 				}
 
 				if ( $count < count( $to_drop ) ) {
-					// Rows that would not delete count as kept, so the loop moves on.
-					$kept = array_merge( $kept, array_slice( $to_drop, 0, count( $to_drop ) - $count ) );
+					foreach ( $to_drop as $id ) {
+						if ( $query->get_item( $id ) ) {
+							$kept[] = $id;
+						}
+					}
 				}
 			}
 
@@ -426,11 +448,8 @@ final class Privacy {
 		}
 
 		if ( $done ) {
-			$note_query = new Requester_Note_Query();
-			$meta_query = new Requester_Meta_Query();
-			$rq_query   = new Requester_Query();
-
-			foreach ( $requesters as $requester_id => $requester ) {
+			$rq_query = new Requester_Query();
+			foreach ( array_keys( $requesters ) as $requester_id ) {
 				$has_requests = ! empty( $query->get_items( array( 'requester_id' => $requester_id, 'number' => 1 ) ) );
 
 				if ( $has_requests ) {
@@ -439,15 +458,13 @@ final class Privacy {
 					continue;
 				}
 
-				$note_query->delete_all_for_requester( $requester_id );
-				$meta_query->delete_all_for_requester( $requester_id );
-
-				if ( $rq_query->delete_item( $requester_id ) ) {
+				if ( $rq_query->delete_with_related( $requester_id ) ) {
 					$removed = true;
+				} else {
+					$retained   = true;
+					$messages[] = __( 'A requester record could not be erased. Please retry.', 'intercessor' );
 				}
 			}
-
-			$user = get_user_by( 'email', sanitize_email( $email ) );
 
 			if ( $user && self::detach_prayers( (int) $user->ID ) > 0 ) {
 				$removed = true;
@@ -507,13 +524,7 @@ final class Privacy {
 			return;
 		}
 
-		$query     = new Requester_Query();
-		$requester = $query->find_by_wp_user( $user_id );
-
-		if ( $requester ) {
-			$query->update_item( (int) $requester->id, array( 'wp_user_id' => 0 ) );
-		}
-
+		( new Requester_Query() )->detach_user( $user_id );
 		self::detach_prayers( $user_id );
 	}
 
@@ -656,10 +667,10 @@ final class Privacy {
 
 		$parts[] = __( 'We send you emails about your request: a confirmation with a code you can use to view, change or withdraw it, and messages when it is approved or updated. If you choose to create an account, we email you a link to confirm it.', 'intercessor' );
 
-		$parts[] = __( 'When visitors click "I prayed", we count it. For visitors who are not logged in we store only a key made from their IP address and browser with a secret that changes every day, so it cannot be traced back to them.', 'intercessor' );
+		$parts[] = __( 'When visitors click "I prayed", we count it. For visitors who are not logged in, we store a pseudonymous key made from their IP address and browser with a secret that changes daily.', 'intercessor' );
 
 		if ( Recaptcha::is_enabled_for_form() || Recaptcha::is_enabled_for_history() ) {
-			$parts[] = __( 'Our prayer request form is protected by Google reCAPTCHA. Google receives information about your device and how you use the form; see the Google Privacy Policy and Terms of Service.', 'intercessor' );
+			$parts[] = __( 'We use Google reCAPTCHA on enabled prayer form or history pages. The visitor’s browser connects to Google and Google receives device and usage information. For verification, our server sends Google a response token, the site secret and the visitor’s IP address when available.', 'intercessor' );
 		}
 
 		if ( Retention_Cleaner::is_enabled() ) {
@@ -669,12 +680,12 @@ final class Privacy {
 			$parts[] = in_array( 'approved', $statuses, true )
 				? sprintf(
 					/* translators: %d: number of months */
-					_n( 'Prayer requests are deleted automatically %d month after they were last changed.', 'Prayer requests are deleted automatically %d months after they were last changed.', $months, 'intercessor' ),
+					_n( 'The scheduled cleanup can delete eligible prayer requests %d month after their last change.', 'The scheduled cleanup can delete eligible prayer requests %d months after their last change.', $months, 'intercessor' ),
 					$months
 				)
 				: sprintf(
 					/* translators: %d: number of months */
-					_n( 'Prayer requests that are no longer shown, such as rejected or archived requests, are deleted automatically %d month after they were last changed. Other requests are kept until you or we delete them.', 'Prayer requests that are no longer shown, such as rejected or archived requests, are deleted automatically %d months after they were last changed. Other requests are kept until you or we delete them.', $months, 'intercessor' ),
+					_n( 'The scheduled cleanup can delete eligible requests, such as rejected or archived requests, %d month after their last change.', 'The scheduled cleanup can delete eligible requests, such as rejected or archived requests, %d months after their last change.', $months, 'intercessor' ),
 					$months
 				);
 		} else {

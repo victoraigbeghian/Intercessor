@@ -28,7 +28,8 @@ $intercessor_settings = get_option( 'intercessor_settings', array() );
 delete_option( 'intercessor_version' );
 delete_option( 'intercessor_settings' );
 delete_option( 'intercessor_retention_last_run' );
-delete_option( 'intercessor_receipt_key' );
+delete_option( 'intercessor_setup_state' );
+delete_transient( 'intercessor_activation_redirect' );
 
 // Remove per-table schema version options written by the BerlinDB Table layer.
 delete_option( 'intercessor_prayer_requests_db_version' );
@@ -82,6 +83,8 @@ remove_role( 'requester' );
 
 // Drop tables only when the site owner explicitly opted in.
 if ( ! empty( $intercessor_settings['delete_data_on_uninstall'] ) ) {
+	delete_option( 'intercessor_receipt_key' );
+	delete_option( 'intercessor_audience_version' );
 	// Drop in reverse dependency order: child tables before parent tables.
 	$intercessor_tables = array(
 		$wpdb->prefix . 'intercessor_prayed_counts',

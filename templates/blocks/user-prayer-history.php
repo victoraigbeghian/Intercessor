@@ -2,14 +2,16 @@
 /**
  * Front-end template: User Prayer History block.
  *
- * Displays all prayer requests belonging to the currently logged-in user,
+ * Displays one page of prayer requests belonging to the currently logged-in user,
  * with inline edit and delete actions. Rendered by Prayer_History_Block::render()
  * when the user is authenticated and a requester record exists for them.
  *
  * Variables provided by Prayer_History_Block::render():
  *
  * @var \Intercessor\Database\Row\Prayer_Request[] $items          User's prayer requests (all statuses).
- * @var \Intercessor\Database\Query\Prayed_Count_Query $countQuery Prayed-count query instance.
+ * @var array<int, int> $totals Prayer counts for the page by request ID.
+ * @var array           $page History items and navigation boundaries.
+ * @var string          $pagination_url Current page URL without history cursors.
  *
  * @package Intercessor
  * @since   1.1.0
@@ -57,6 +59,7 @@ $status_label = static function ( string $status ): string {
 				<?php esc_html_e( 'Your Prayer Requests', 'intercessor' ); ?>
 			</h2>
 			<span class="intercessor-user-history__count">
+				<span class="screen-reader-text"><?php esc_html_e( 'Requests on this page:', 'intercessor' ); ?></span>
 				<?php echo absint( count( $items ) ); ?>
 			</span>
 		</div>
@@ -66,7 +69,8 @@ $status_label = static function ( string $status ): string {
 		<div class="intercessor-user-history__list">
 
 			<?php foreach ( $items as $item ) :
-				$prayed_total = $countQuery->get_total_for_request( $item->id );
+				$panel_id     = wp_unique_id( 'ipr-' );
+				$prayed_total = $totals[ $item->id ] ?? 0;
 				$can_answer   = 'rejected' !== $item->status;
 				$praise_label = \Intercessor\Util\Answered_Prayer::praise_status_label( $item );
 				$item_date    = $item->date_created
@@ -129,16 +133,16 @@ $status_label = static function ( string $status ): string {
 					<?php if ( $can_answer ) : ?>
 					<?php // ── Answered form (hidden until opened) ────────────── ?>
 					<div class="ipr-answer-panel intercessor-user-history__edit-form" hidden>
-						<form class="ipr-answer-form">
+						<form class="ipr-answer-form" method="post">
 							<input type="hidden" name="request_id" value="<?php echo absint( $item->id ); ?>" />
 							<input type="hidden" name="answered" value="1" />
 
 							<div class="intercessor-user-history__edit-field">
-								<label for="ipr-praise-<?php echo absint( $item->id ); ?>">
+								<label for="<?php echo esc_attr( $panel_id . '-praise' ); ?>">
 									<?php esc_html_e( 'Praise report (optional)', 'intercessor' ); ?>
 								</label>
 								<textarea
-									id="ipr-praise-<?php echo absint( $item->id ); ?>"
+									id="<?php echo esc_attr( $panel_id . '-praise' ); ?>"
 									name="praise_report"
 									class="intercessor-input"
 									rows="4"
@@ -166,16 +170,16 @@ $status_label = static function ( string $status ): string {
 
 					<?php // ── Inline edit form (hidden until Edit is clicked) ── ?>
 					<div class="ipr-edit-form intercessor-user-history__edit-form" hidden>
-						<form class="ipr-update-form">
+						<form class="ipr-update-form" method="post">
 							<input type="hidden" name="request_id" value="<?php echo absint( $item->id ); ?>" />
 
 							<div class="intercessor-user-history__edit-field">
-								<label for="ipr-subject-<?php echo absint( $item->id ); ?>">
+								<label for="<?php echo esc_attr( $panel_id . '-subject' ); ?>">
 									<?php esc_html_e( 'Subject', 'intercessor' ); ?>
 								</label>
 								<input
 									type="text"
-									id="ipr-subject-<?php echo absint( $item->id ); ?>"
+									id="<?php echo esc_attr( $panel_id . '-subject' ); ?>"
 									name="subject"
 									class="intercessor-input"
 									value="<?php echo esc_attr( $item->subject ); ?>"
@@ -184,11 +188,11 @@ $status_label = static function ( string $status ): string {
 							</div>
 
 							<div class="intercessor-user-history__edit-field">
-								<label for="ipr-content-<?php echo absint( $item->id ); ?>">
+								<label for="<?php echo esc_attr( $panel_id . '-content' ); ?>">
 									<?php esc_html_e( 'Prayer Request', 'intercessor' ); ?>
 								</label>
 								<textarea
-									id="ipr-content-<?php echo absint( $item->id ); ?>"
+									id="<?php echo esc_attr( $panel_id . '-content' ); ?>"
 									name="content"
 									class="intercessor-input"
 									rows="4"
@@ -248,6 +252,21 @@ $status_label = static function ( string $status ): string {
 			<?php endforeach; ?>
 
 		</div>
+
+		<?php if ( $page['newer'] || $page['older'] ) : ?>
+			<nav class="intercessor-pagination intercessor-user-history__pagination" aria-label="<?php esc_attr_e( 'Prayer history pages', 'intercessor' ); ?>">
+				<?php if ( $page['newer'] ) : ?>
+					<a rel="prev" href="<?php echo esc_url( add_query_arg( 'ipr_history_after', $page['newer'], $pagination_url ) ); ?>">
+						<?php esc_html_e( 'Newer requests', 'intercessor' ); ?>
+					</a>
+				<?php endif; ?>
+				<?php if ( $page['older'] ) : ?>
+					<a rel="next" href="<?php echo esc_url( add_query_arg( 'ipr_history_before', $page['older'], $pagination_url ) ); ?>">
+						<?php esc_html_e( 'Older requests', 'intercessor' ); ?>
+					</a>
+				<?php endif; ?>
+			</nav>
+		<?php endif; ?>
 
 	<?php endif; ?>
 

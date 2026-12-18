@@ -12,20 +12,21 @@
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template-scoped variables.
 
 defined( 'ABSPATH' ) || exit;
+$receipt_input_id = wp_unique_id( 'intercessor-receipt-code-' );
 ?>
 <div class="intercessor-manage-request wp-block-intercessor-manage-request" data-intercessor-manage>
 
-	<form class="intercessor-manage-request__lookup" novalidate>
+	<form class="intercessor-manage-request__lookup" method="post">
 		<p class="intercessor-manage-request__intro">
 			<?php esc_html_e( 'Enter the receipt code you were given when you submitted your prayer request. You can then see its status, change it, mark it as answered and share a praise report, or withdraw it.', 'intercessor' ); ?>
 		</p>
 		<div class="intercessor-field">
-			<label for="intercessor-receipt-code"><?php esc_html_e( 'Receipt code', 'intercessor' ); ?></label>
-			<input type="text" id="intercessor-receipt-code" name="code"
+			<label for="<?php echo esc_attr( $receipt_input_id ); ?>"><?php esc_html_e( 'Receipt code', 'intercessor' ); ?></label>
+			<input type="text" id="<?php echo esc_attr( $receipt_input_id ); ?>" name="code"
 			       autocomplete="off" autocapitalize="off" spellcheck="false"
 			       placeholder="IR-1234-…" required>
 		</div>
-		<button type="submit" class="intercessor-submit"><?php esc_html_e( 'Find my request', 'intercessor' ); ?></button>
+		<button type="submit" class="intercessor-submit" disabled><?php esc_html_e( 'Find my request', 'intercessor' ); ?></button>
 	</form>
 
 	<div class="intercessor-manage-request__messages" aria-live="polite"></div>

@@ -124,8 +124,9 @@ final class Requester_List_Table extends WP_List_Table {
 			'order'   => strtoupper( Request::capture()->get_key( 'order' ) ) === 'ASC' ? 'ASC' : 'DESC',
 		);
 
-		$this->items = $this->query->get_items( $args );
-		$total       = $this->query->count_items( array() );
+		$scope = Request::capture()->get_bool( 'identity_review' ) ? array( 'identity_conflict' => 1 ) : array();
+		$this->items = $this->query->get_items( $args + $scope );
+		$total       = $this->query->count_items( $scope );
 
 		$this->set_pagination_args(
 			array(
@@ -151,6 +152,23 @@ final class Requester_List_Table extends WP_List_Table {
 	 */
 	protected function column_default( $item, $column_name ) {
 		return esc_html( $item->$column_name ?? '' );
+	}
+
+	protected function get_views(): array {
+		$url = admin_url( 'admin.php?page=intercessor-requesters' );
+		$reviewing = Request::capture()->get_bool( 'identity_review' );
+		return array(
+			'all' => sprintf(
+				'<a href="%s"%s>%s</a>',
+				esc_url( $url ), $reviewing ? '' : ' class="current" aria-current="page"', esc_html__( 'All', 'intercessor' )
+			),
+			'identity_review' => sprintf(
+				'<a href="%s"%s>%s</a>',
+				esc_url( add_query_arg( 'identity_review', '1', $url ) ),
+				$reviewing ? ' class="current" aria-current="page"' : '',
+				esc_html__( 'Needs identity review', 'intercessor' )
+			),
+		);
 	}
 
 	/**
@@ -208,7 +226,9 @@ final class Requester_List_Table extends WP_List_Table {
 			)
 		);
 
+		$review = $item->identity_conflict ? '<br><span>' . esc_html__( 'Needs identity review', 'intercessor' ) . '</span>' : '';
 		return '<strong><a href="' . esc_url( $detail_url ) . '">' . $display . '</a></strong>'
+			. $review
 			. $sub
 			. $row_actions;
 	}

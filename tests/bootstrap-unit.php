@@ -20,7 +20,11 @@ if ( ! defined( 'INTERCESSOR_DIR' ) ) {
 	define( 'INTERCESSOR_DIR', dirname( __DIR__ ) . '/' );
 }
 if ( ! defined( 'INTERCESSOR_VERSION' ) ) {
-	define( 'INTERCESSOR_VERSION', '1.0.0' );
+	$entrypoint = file_get_contents( INTERCESSOR_DIR . 'intercessor.php' );
+	if ( false === $entrypoint || 1 !== preg_match( "/^define\(\s*'INTERCESSOR_VERSION',\s*'([^']+)'\s*\);/m", $entrypoint, $version ) ) {
+		throw new RuntimeException( 'Cannot determine the Intercessor version for unit tests.' );
+	}
+	define( 'INTERCESSOR_VERSION', $version[1] );
 }
 
 // Load WordPress function stubs first so they are available before any

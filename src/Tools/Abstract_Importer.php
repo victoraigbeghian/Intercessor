@@ -83,6 +83,10 @@ abstract class Abstract_Importer {
 	 */
 	abstract protected function required_columns(): array;
 
+	protected function normalise_header( string $header ): string {
+		return trim( $header );
+	}
+
 	/**
 	 * Process a single data row from the CSV.
 	 *
@@ -292,13 +296,13 @@ abstract class Abstract_Importer {
 		}
 
 		// First row = headers.
-		$raw_headers = fgetcsv( $handle );
+		$raw_headers = fgetcsv( $handle, 0, ',', '"', '' );
 		if ( ! is_array( $raw_headers ) ) {
 			fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 			wp_die( esc_html__( 'The CSV file is empty or unreadable.', 'intercessor' ) );
 		}
 
-		$headers = array_map( 'trim', $raw_headers );
+		$headers = array_map( fn( $header ): string => $this->normalise_header( (string) $header ), $raw_headers );
 
 		// Validate that all required columns exist.
 		$required = $this->required_columns();
@@ -318,7 +322,7 @@ abstract class Abstract_Importer {
 
 		$rows = array();
 
-		while ( ( $values = fgetcsv( $handle ) ) !== false ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition
+		while ( ( $values = fgetcsv( $handle, 0, ',', '"', '' ) ) !== false ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition
 			if ( count( $values ) !== count( $headers ) ) {
 				continue; // Skip malformed rows silently.
 			}

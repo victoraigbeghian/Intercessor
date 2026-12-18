@@ -107,38 +107,7 @@ final class Admin_Add_Request_Handler {
 		// ── 5. Find or create requester ────────────────────────────────────
 		$requester_query = new Requester_Query();
 
-		if ( 'self' === $for_type ) {
-			// Adding for themselves — use the standard pipeline method which
-			// correctly links the current WP user to the requester record.
-			$requester_id = $requester_query->find_or_create( $email, $first_name, $last_name );
-		} else {
-			// Adding for someone else — find existing requester by email or
-			// create a new one. Never link the current admin's WP user ID;
-			// instead check whether the email belongs to a registered WP user
-			// and use their ID, falling back to 0 for non-users.
-			$existing = $requester_query->get_items(
-				array(
-					'email'  => $email,
-					'number' => 1,
-				)
-			);
-
-			if ( ! empty( $existing ) ) {
-				$requester_id = $existing[0]->id;
-			} else {
-				$wp_user      = get_user_by( 'email', $email );
-				$full_name    = trim( $first_name . ' ' . $last_name );
-				$requester_id = $requester_query->add_item(
-					array(
-						'email'      => $email,
-						'first_name' => $first_name,
-						'last_name'  => $last_name,
-						'name'       => $full_name ?: $email,
-						'wp_user_id' => $wp_user ? $wp_user->ID : 0,
-					)
-				);
-			}
-		}
+		$requester_id = $requester_query->find_or_create( $email, $first_name, $last_name, 'self' !== $for_type );
 
 		if ( ! $requester_id ) {
 			wp_safe_redirect( add_query_arg( 'error', '1', $list_url ) );
@@ -155,6 +124,8 @@ final class Admin_Add_Request_Handler {
 				'status'       => $status,
 				'is_anonymous' => $is_anonymous ? 1 : 0,
 				'is_public'    => $is_private ? 0 : 1,
+				'is_team_only' => (int) $is_private,
+				'category'     => \Intercessor\Util\Prayer_Categories::sanitize( \Intercessor\Http\Request::capture()->get_string( 'category' ) ),
 			)
 		);
 

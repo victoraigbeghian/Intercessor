@@ -148,15 +148,18 @@ class Answered_PrayerTest extends WP_UnitTestCase {
 		$this->assertSame( 'Pending text', rest_get_server()->dispatch( $request )->get_data()['praise_report'] );
 	}
 
-	public function test_prayer_wall_shows_badge_and_report(): void {
+	public function test_prayer_wall_disables_the_button_and_discloses_approved_praise(): void {
 		Answered_Prayer::update( $this->row(), true );
 		$html = do_blocks( '<!-- wp:intercessor/prayer-wall /-->' );
 
-		$this->assertStringContainsString( 'intercessor-answered-badge', $html );
-		$this->assertStringContainsString( 'This prayer request has been answered!', $html );
+		$this->assertMatchesRegularExpression( '/<button\b[^>]*\bdisabled\b[^>]*>/s', $html );
+		$this->assertStringContainsString( 'Prayer request answered', $html );
+		$this->assertStringNotContainsString( 'View praise report', $html );
 
 		Answered_Prayer::update( $this->row(), true, 'Got the <b>job</b>', true );
 		$html = do_blocks( '<!-- wp:intercessor/prayer-wall /-->' );
+		$this->assertStringContainsString( '<details class="intercessor-answered">', $html );
+		$this->assertStringContainsString( '<summary>View praise report</summary>', $html );
 		$this->assertStringContainsString( 'Got the job', $html );
 		$this->assertStringNotContainsString( '<b>job</b>', $html );
 	}

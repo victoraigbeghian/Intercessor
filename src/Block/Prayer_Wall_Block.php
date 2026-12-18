@@ -14,7 +14,9 @@ defined( 'ABSPATH' ) || exit;
 
 use Intercessor\Admin\Settings;
 use Intercessor\Database\Query\Prayer_Request_Query;
+use Intercessor\Database\Query\Prayed_Count_Query;
 use Intercessor\Database\Query\Requester_Query;
+use Intercessor\Http\Private_Response;
 use Intercessor\Http\Request;
 
 /**
@@ -41,6 +43,8 @@ final class Prayer_Wall_Block {
 			'showDate'   => array( 'type' => 'boolean', 'default' => true ),
 			'showAuthor' => array( 'type' => 'boolean', 'default' => true ),
 			'status'     => array( 'type' => 'string',  'default' => 'approved' ),
+			'answeredOnly' => array( 'type' => 'boolean', 'default' => false ),
+			'categoryFilter' => array( 'type' => 'string', 'default' => '' ),
 		);
 	}
 
@@ -49,8 +53,7 @@ final class Prayer_Wall_Block {
 	 *
 	 * Block attributes are merged with the corresponding plugin settings so
 	 * editor-configured values take precedence over global defaults. The
-	 * $paged, $maxPages, $items, $requesterQuery, $showDate, and $showAuthor
-	 * variables are extracted into the template scope via the require statement.
+	 * Includes requester display names and prayer totals for the current page.
 	 *
 	 * @since  1.0.0
 	 * @param  array<string, mixed> $attributes Block attributes from the block editor.
@@ -58,10 +61,15 @@ final class Prayer_Wall_Block {
 	 * @return string                           Rendered HTML string.
 	 */
 	public function render( array $attributes, string $content ): string {
-		$limit      = absint( $attributes['limit']      ?? Settings::get( 'requests_per_page', 10 ) );
+		$limit      = min( 100, max( 1, absint( $attributes['limit'] ?? Settings::get( 'requests_per_page', 10 ) ) ) );
 		$showDate   = (bool) ( $attributes['showDate']   ?? Settings::get( 'show_date', true ) );
 		$showAuthor = (bool) ( $attributes['showAuthor'] ?? Settings::get( 'show_requester_name', true ) );
-		$status = sanitize_key( $attributes['status'] ?? 'approved' );
+		$answered_only = ! empty( $attributes['answeredOnly'] );
+		$showCategory = \Intercessor\Util\Prayer_Categories::enabled();
+		$category_filter = $showCategory ? \Intercessor\Util\Prayer_Categories::stored_id( (string) ( $attributes['categoryFilter'] ?? '' ) ) : '';
+		if ( is_user_logged_in() ) {
+			Private_Response::protect_page();
+		}
 
 		// Ensure the data-carrier handle exists (may not be registered when the
 		// block lives in a reusable block, FSE template, or query loop).
@@ -83,12 +91,6 @@ final class Prayer_Wall_Block {
 		wp_enqueue_script( 'intercessor-prayer-wall' );
 		wp_enqueue_style( 'intercessor-public' );
 
-		// 'private' requests are never shown publicly regardless of the
-		// block attribute — force back to 'approved' for non-admin callers.
-		if ( $status === 'private' && ! current_user_can( 'edit_prayers' ) ) {
-			$status = 'approved';
-		}
-
 		$paged = max( 1, get_query_var( 'intercessor_page', 1 ) );
 		$ipage = Request::capture()->get_int( 'ipage' );
 		if ( $ipage > 0 ) {
@@ -96,21 +98,34 @@ final class Prayer_Wall_Block {
 		}
 
 		$query = new Prayer_Request_Query();
-		$items = $query->get_items(
-			array(
-				'status'    => $status,
-				'is_public' => 1,
+		$filters = '' === $category_filter ? array() : array( 'category' => $category_filter );
+		$items = $query->get_public_approved(
+			$filters + array(
 				'number'    => $limit,
 				'offset'    => ( $paged - 1 ) * $limit,
 				'orderby'   => 'date_created',
 				'order'     => 'DESC',
+				'answered'  => $answered_only,
 			)
 		);
 
-		$total    = $query->count_items( array( 'status' => $status, 'is_public' => 1 ) );
+		$total    = $query->count_public_approved( $answered_only, $category_filter );
 		$maxPages = (int) ceil( $total / $limit );
 
-		$requesterQuery = new Requester_Query();
+		$author_ids = array();
+		foreach ( $items as $item ) {
+			if ( $showAuthor && ! $item->is_anonymous() && $item->requester_id > 0 ) {
+				$author_ids[ $item->requester_id ] = $item->requester_id;
+			}
+		}
+
+		$author_names = array();
+		if ( $author_ids ) {
+			foreach ( ( new Requester_Query() )->get_items( array( 'id' => array_values( $author_ids ), 'number' => 0 ) ) as $author ) {
+				$author_names[ $author->id ] = $author->get_display_name();
+			}
+		}
+		$prayer_totals = ( new Prayed_Count_Query() )->get_totals_for_requests( array_column( $items, 'id' ) );
 
 		ob_start();
 		require INTERCESSOR_DIR . 'templates/blocks/prayer-wall.php';

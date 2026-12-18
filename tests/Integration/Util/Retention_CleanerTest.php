@@ -30,6 +30,12 @@ class Retention_CleanerTest extends WP_UnitTestCase {
 		$this->assertSame( array(), ( new Retention_Cleaner() )->run() );
 	}
 
+	public function test_enabled_cleanup_reports_a_missing_schedule(): void {
+		update_option( 'intercessor_settings', array( 'retention_enabled' => '1' ) );
+		Retention_Cleaner::unschedule();
+		$this->assertStringContainsString( 'no run is scheduled', Retention_Cleaner::last_run_summary() );
+	}
+
 	public function test_deletes_only_expired_requests_in_chosen_statuses(): void {
 		$rq    = new Requester_Query();
 		$guest = (int) $rq->add_item( array( 'first_name' => 'G', 'email' => 'g@example.org', 'date_modified' => '2020-01-01 00:00:00' ) );
