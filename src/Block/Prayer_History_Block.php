@@ -14,6 +14,8 @@ defined( 'ABSPATH' ) || exit;
 use Intercessor\Database\Query\Prayer_Request_Query;
 use Intercessor\Database\Query\Prayed_Count_Query;
 use Intercessor\Database\Query\Requester_Query;
+use Intercessor\Http\Request;
+use Intercessor\Http\Private_Response;
 
 /**
  * Server-side render callback for the intercessor/prayer-history Gutenberg block.
@@ -33,6 +35,30 @@ final class Prayer_History_Block {
 	}
 
 	public function render( array $attributes, string $content ): string {
+		Private_Response::protect_page();
+		$history = $this->render_history();
+		// Older pages may already contain the individual receipt block.
+		if ( has_block( 'intercessor/manage-request' ) ) {
+			return $history;
+		}
+		$receipt = ( new Manage_Request_Block() )->render();
+		if ( ! is_user_logged_in() ) {
+			return '<div class="intercessor-request-access">'
+				. $history
+				. '<section class="intercessor-guest-prompt">'
+				. '<div class="intercessor-guest-prompt__intro"><h2 class="intercessor-guest-prompt__title">'
+				. esc_html__( 'Guest request lookup', 'intercessor' )
+				. '</h2></div><div class="intercessor-guest-prompt__receipt">'
+				. $receipt
+				. '</div></section></div>';
+		}
+
+		return $history . '<details class="intercessor-receipt-access">'
+			. '<summary>' . esc_html__( 'Use a receipt code', 'intercessor' ) . '</summary>'
+			. $receipt . '</details>';
+	}
+
+	private function render_history(): string {
 		// ── Assets ────────────────────────────────────────────────────────
 		if ( ! wp_script_is( 'intercessor-public', 'registered' ) ) {
 			wp_register_script( 'intercessor-public', '', array(), INTERCESSOR_VERSION, true );
@@ -94,16 +120,14 @@ final class Prayer_History_Block {
 				. '</p></div>';
 		}
 
-		// ── Fetch all requests (all statuses, newest first) ────────────────
-		$prayer_query = new Prayer_Request_Query();
-		$items        = $prayer_query->get_items( array(
-			'requester_id' => $requester->id,
-			'orderby'      => 'date_created',
-			'order'        => 'DESC',
-			'number'       => 100,
-		) );
-
-		$countQuery = new Prayed_Count_Query();
+		// Read one page of requests owned by this requester.
+		$request = Request::capture();
+		$older = $request->get_int( 'ipr_history_before' );
+		$newer = $request->get_int( 'ipr_history_after' );
+		$page = ( new Prayer_Request_Query() )->get_history_page( $requester->id, $older ?: $newer, ! $older && $newer > 0 );
+		$items = $page['items'];
+		$totals = ( new Prayed_Count_Query() )->get_totals_for_requests( array_column( $items, 'id' ) );
+		$pagination_url = remove_query_arg( array( 'ipr_history_before', 'ipr_history_after' ) );
 
 		ob_start();
 		require INTERCESSOR_DIR . 'templates/blocks/user-prayer-history.php';
@@ -120,7 +144,11 @@ final class Prayer_History_Block {
 		$login_form   = wp_login_form( array(
 			'echo'           => false,
 			'redirect'       => $current_url,
-			'form_id'        => 'intercessor-history-loginform',
+			'form_id'        => wp_unique_id( 'intercessor-history-loginform-' ),
+			'id_username'    => wp_unique_id( 'intercessor-history-login-' ),
+			'id_password'    => wp_unique_id( 'intercessor-history-password-' ),
+			'id_remember'    => wp_unique_id( 'intercessor-history-remember-' ),
+			'id_submit'      => wp_unique_id( 'intercessor-history-submit-' ),
 			'label_username' => esc_html__( 'Username or Email Address', 'intercessor' ),
 			'label_password' => esc_html__( 'Password', 'intercessor' ),
 			'label_remember' => esc_html__( 'Remember Me', 'intercessor' ),
@@ -136,15 +164,14 @@ final class Prayer_History_Block {
 
 		ob_start();
 		?>
-		<div class="intercessor-guest-prompt wp-block-intercessor-prayer-history">
+		<section class="intercessor-guest-prompt wp-block-intercessor-prayer-history">
 
 			<div class="intercessor-guest-prompt__intro">
-				<span class="intercessor-guest-prompt__icon" aria-hidden="true"></span>
 				<h2 class="intercessor-guest-prompt__title">
-					<?php esc_html_e( 'Your Prayer History', 'intercessor' ); ?>
+					<?php esc_html_e( 'Sign in', 'intercessor' ); ?>
 				</h2>
 				<p class="intercessor-guest-prompt__message">
-					<?php esc_html_e( 'Log in to view, edit, or manage your prayer requests.', 'intercessor' ); ?>
+					<?php esc_html_e( 'View and manage your prayer requests.', 'intercessor' ); ?>
 				</p>
 			</div>
 
@@ -156,18 +183,12 @@ final class Prayer_History_Block {
 			<?php if ( get_option( 'users_can_register' ) ) : ?>
 				<div class="intercessor-guest-prompt__register">
 					<p>
-						<?php
-						printf(
-							/* translators: %s: link to registration page */
-							wp_kses( esc_html__( "Don't have an account? <a href=\"%s\">Register here</a>.", 'intercessor' ), array( 'a' => array( 'href' => array() ) ) ),
-							esc_url( $register_url )
-						);
-						?>
+						<a href="<?php echo esc_url( $register_url ); ?>"><?php esc_html_e( 'Create an account', 'intercessor' ); ?></a>
 					</p>
 				</div>
 			<?php endif; ?>
 
-		</div>
+		</section>
 		<?php
 		return ob_get_clean() ?: '';
 	}

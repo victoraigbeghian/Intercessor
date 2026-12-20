@@ -15,6 +15,7 @@ defined( 'ABSPATH' ) || exit;
 use Intercessor\BerlinDB\Query;
 use Intercessor\Database\Row\Prayed_Count;
 use Intercessor\Database\Schema\Prayed_Counts_Schema;
+use Intercessor\Database\Transaction;
 
 /**
  * Provides CRUD and domain-specific query methods for the prayed_counts table.
@@ -108,38 +109,82 @@ final class Prayed_Count_Query extends Query {
 	 * @param  int    $prayer_id Primary key of the prayer request being prayed for.
 	 * @param  int    $user_id          WordPress user ID; pass 0 for guest visitors.
 	 * @param  string $anonymous_key    Hashed guest fingerprint; empty for logged-in users.
+	 * @param  bool   $public_only     Require a public, approved, unanswered request at write time.
 	 * @return bool                    True on success (insert or update), false on failure.
 	 */
-	public function record_prayer( int $prayer_id, int $user_id = 0, string $anonymous_key = '' ): bool {
-		$existing = $this->find_by_actor( $prayer_id, $user_id, $anonymous_key );
+	public function record_prayer( int $prayer_id, int $user_id = 0, string $anonymous_key = '', bool $public_only = false ): bool {
+		global $wpdb;
 
-		if ( $existing !== null ) {
-			return $this->update_item( $existing->id, array( 'count' => $existing->count + 1 ) );
+		$anonymous_key = $user_id > 0 ? '' : $anonymous_key;
+		if ( $prayer_id <= 0 || $user_id < 0 || ( 0 === $user_id && '' === trim( $anonymous_key ) ) || strlen( $anonymous_key ) > 64 ) {
+			return false;
+		}
+		return true === Transaction::run(
+			array( 'prayer_requests', 'prayed_counts' ),
+			function () use ( $wpdb, $prayer_id, $user_id, $anonymous_key, $public_only ): bool {
+				// Lock the parent first, in the same order used by permanent deletion.
+				$sql = 'SELECT id FROM %i WHERE id = %d';
+				if ( $public_only ) {
+					$sql .= " AND status = 'approved' AND is_public = 1 AND is_team_only = 0 AND answered_at = 0";
+				}
+				$parent = $wpdb->get_var(
+					$wpdb->prepare(
+						$sql . ' FOR UPDATE',
+						$wpdb->prefix . 'intercessor_prayer_requests',
+						$prayer_id
+					)
+				);
+				if ( null === $parent ) {
+					return false;
+				}
+
+				$now = gmdate( 'Y-m-d H:i:s' );
+				return false !== $wpdb->query(
+					$wpdb->prepare(
+						'INSERT INTO %i (prayer_request_id, user_id, anonymous_key, `count`, date_created, date_modified)
+						 VALUES (%d, %d, %s, 1, %s, %s)
+						 ON DUPLICATE KEY UPDATE `count` = `count` + 1, date_modified = %s',
+						$this->fq_table_name, $prayer_id, $user_id, $anonymous_key, $now, $now, $now
+					)
+				);
+			}
+		);
+	}
+
+	/** Yield aggregates ordered by request ID within the actor-row boundary. */
+	public function iterate_aggregated_batches(): \Generator {
+		global $wpdb;
+
+		$through = $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(id) FROM %i', $this->fq_table_name ) );
+		if ( $wpdb->last_error ) {
+			throw new \RuntimeException( 'Could not read the prayer-count export boundary.' );
 		}
 
-		$newId = $this->add_item(
-			array(
-				'prayer_request_id' => $prayer_id,
-				'user_id'           => $user_id,
-				'anonymous_key'     => $anonymous_key,
-				'count'             => 1,
-			)
-		);
-
-		return $newId !== false;
+		$after = -1;
+		while ( $through ) {
+			$batch = $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT prayer_request_id, SUM(`count`) AS total FROM %i
+					 WHERE prayer_request_id > %d AND id <= %d
+					 GROUP BY prayer_request_id ORDER BY prayer_request_id ASC LIMIT 100',
+					$this->fq_table_name,
+					$after,
+					$through
+				)
+			);
+			if ( $wpdb->last_error ) {
+				throw new \RuntimeException( 'Could not read a prayer-count export batch.' );
+			}
+			if ( ! $batch ) {
+				break;
+			}
+			$after = (int) end( $batch )->prayer_request_id;
+			yield $batch;
+		}
 	}
 
 	/**
 	 * Return the aggregate total of all prayers recorded for a single request.
-	 *
-	 * Executes a SUM(count) query spanning all actors (both authenticated users
-	 * and anonymous visitors) and returns 0 when no rows exist.
-	 *
-	 * @since  1.0.0
-	 *
-	 * @param  int $prayer_id Primary key of the prayer request.
-	 * 
-	 * @return int            Summed prayer interaction count.
 	 */
 	public function get_total_for_request( int $prayer_id ): int {
 		global $wpdb;
@@ -154,6 +199,96 @@ final class Prayed_Count_Query extends Query {
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		return (int) $wpdb->get_var( $query );
+	}
+
+	/**
+	 * Return counts for the requests displayed on a page, indexed by request ID.
+	 *
+	 * @param list<int> $request_ids Prayer request IDs.
+	 * @return array<int, int>
+	 */
+	public function get_totals_for_requests( array $request_ids ): array {
+		global $wpdb;
+
+		if ( empty( $request_ids ) ) {
+			return array();
+		}
+
+		$placeholders = implode( ', ', array_fill( 0, count( $request_ids ), '%d' ) );
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT prayer_request_id, SUM(`count`) AS total FROM %i
+				 WHERE prayer_request_id IN ({$placeholders}) GROUP BY prayer_request_id",
+				array_merge( array( $this->fq_table_name ), $request_ids )
+			)
+		);
+		$totals = array();
+		foreach ( $rows as $row ) {
+			$totals[ (int) $row->prayer_request_id ] = (int) $row->total;
+		}
+		return $totals;
+	}
+
+	/**
+	 * One member's prayer activity (1.3.0).
+	 *
+	 * @param  int    $user_id   WordPress user ID.
+	 * @param  string $since_gmt Start of "today", as a GMT datetime string.
+	 * @return array{total:int, requests:int, today:int} Prayers recorded, requests prayed for, requests prayed for since $since_gmt.
+	 */
+	public function get_user_summary( int $user_id, string $since_gmt ): array {
+		global $wpdb;
+
+		if ( $user_id <= 0 ) {
+			return array( 'total' => 0, 'requests' => 0, 'today' => 0 );
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT COALESCE(SUM(`count`), 0) AS total, COUNT(*) AS requests, COALESCE(SUM(date_modified >= %s), 0) AS today
+				 FROM %i WHERE user_id = %d',
+				$since_gmt,
+				$this->fq_table_name,
+				$user_id
+			)
+		);
+
+		return array(
+			'total'    => $row ? (int) $row->total : 0,
+			'requests' => $row ? (int) $row->requests : 0,
+			'today'    => $row ? (int) $row->today : 0,
+		);
+	}
+
+	/**
+	 * When a member last prayed for each of the given requests (1.3.0).
+	 *
+	 * @param  int       $user_id     WordPress user ID.
+	 * @param  list<int> $request_ids Prayer request IDs.
+	 * @return array<int, string> Request ID => GMT datetime of the last prayer; requests never prayed for are absent.
+	 */
+	public function get_user_last_prayed( int $user_id, array $request_ids ): array {
+		global $wpdb;
+
+		if ( $user_id <= 0 || empty( $request_ids ) ) {
+			return array();
+		}
+
+		$placeholders = implode( ', ', array_fill( 0, count( $request_ids ), '%d' ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT prayer_request_id, date_modified FROM %i WHERE user_id = %d AND prayer_request_id IN ({$placeholders})",
+				array_merge( array( $this->fq_table_name, $user_id ), array_map( 'intval', $request_ids ) )
+			)
+		);
+
+		$out = array();
+		foreach ( (array) $rows as $row ) {
+			$out[ (int) $row->prayer_request_id ] = (string) $row->date_modified;
+		}
+		return $out;
 	}
 
 	/**
@@ -241,20 +376,15 @@ final class Prayed_Count_Query extends Query {
 	 * @return Prayed_Count|null               Existing row, or null when not found.
 	 */
 	public function find_by_actor( int $prayer_id, int $user_id, string $anonymous_key ): ?Prayed_Count {
-		$args = array(
-			'prayer_request_id' => $prayer_id,
-			'number'            => 1,
+		global $wpdb;
+
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT * FROM %i WHERE prayer_request_id = %d AND user_id = %d AND guest_actor = %s',
+				$this->fq_table_name, $prayer_id, $user_id, $user_id > 0 ? '' : $anonymous_key
+			)
 		);
-
-		if ( $user_id > 0 ) {
-			$args['user_id'] = $user_id;
-		} else {
-			$args['anonymous_key'] = $anonymous_key;
-		}
-
-		$results = $this->get_items( $args );
-
-		return $results[0] ?? null;
+		return $row ? new Prayed_Count( $row ) : null;
 	}
 
 	/**

@@ -15,7 +15,7 @@ use Intercessor\Util\Receipt_Code;
 use WP_UnitTestCase;
 
 /**
- * Issue, verify, lock and revoke codes against the real prayer_requests table.
+ * Issue, verify, expire and revoke codes against the prayer_requests table.
  */
 class Receipt_CodeTest extends WP_UnitTestCase {
 
@@ -47,6 +47,7 @@ class Receipt_CodeTest extends WP_UnitTestCase {
 		$this->assertContains( 'receipt_hash', $columns );
 		$this->assertContains( 'receipt_failures', $columns );
 		$this->assertContains( 'receipt_locked_until', $columns );
+		$this->assertContains( 'receipt_expires_at', $columns );
 	}
 
 	public function test_issue_stores_only_a_hash_and_verify_finds_the_request(): void {
@@ -61,27 +62,53 @@ class Receipt_CodeTest extends WP_UnitTestCase {
 		$this->assertSame( $this->request_id, Receipt_Code::verify( $code )->id );
 	}
 
-	public function test_wrong_code_is_refused_and_counted_without_touching_date_modified(): void {
+	public function test_wrong_code_is_refused_without_writing_to_the_request(): void {
 		Receipt_Code::issue( $this->request_id );
 		$before = $this->query->get_item( $this->request_id )->date_modified;
 
 		$this->assertNull( Receipt_Code::verify( 'IR-' . $this->request_id . '-' . str_repeat( 'A', 22 ) ) );
 
 		$row = $this->query->get_item( $this->request_id );
-		$this->assertSame( 1, $row->receipt_failures );
+		$this->assertSame( 0, $row->receipt_failures );
 		$this->assertSame( $before, $row->date_modified );
 	}
 
-	public function test_ten_wrong_codes_lock_the_request(): void {
+	public function test_invalid_attempts_do_not_lock_the_request(): void {
 		$code  = Receipt_Code::issue( $this->request_id );
 		$wrong = 'IR-' . $this->request_id . '-' . str_repeat( 'B', 22 );
 
-		for ( $i = 0; $i < Receipt_Code::MAX_FAILURES; $i++ ) {
-			Receipt_Code::verify( $wrong );
+		for ( $i = 0; $i < 10; $i++ ) {
+			$this->assertNull( Receipt_Code::verify( $wrong ) );
 		}
 
-		$this->assertGreaterThan( time(), $this->query->get_item( $this->request_id )->receipt_locked_until );
-		$this->assertNull( Receipt_Code::verify( $code ), 'A locked request refuses even the right code.' );
+		$this->assertSame( 0, $this->query->get_item( $this->request_id )->receipt_locked_until );
+		$this->assertSame( $this->request_id, Receipt_Code::verify( $code )->id );
+	}
+
+	public function test_expired_codes_are_refused_and_legacy_codes_keep_working(): void {
+		$code = Receipt_Code::issue( $this->request_id );
+		$this->assertGreaterThan( time(), $this->query->get_item( $this->request_id )->receipt_expires_at );
+
+		$this->query->update_item( $this->request_id, array( 'receipt_expires_at' => time() - 1 ) );
+		$this->assertNull( Receipt_Code::verify( $code ) );
+
+		$this->query->update_item( $this->request_id, array( 'receipt_expires_at' => 0 ) );
+		$this->assertSame( $this->request_id, Receipt_Code::verify( $code )->id );
+	}
+
+	public function test_a_stale_option_read_cannot_replace_the_persisted_receipt_key(): void {
+		$persisted = str_repeat( 'a', 64 );
+		update_option( Receipt_Code::KEY_OPTION, $persisted, false );
+		$option_filter = 'pre_option_' . Receipt_Code::KEY_OPTION;
+		add_filter( $option_filter, '__return_empty_string' );
+		try {
+			$code = Receipt_Code::issue( $this->request_id );
+		} finally {
+			remove_filter( $option_filter, '__return_empty_string' );
+		}
+
+		$this->assertSame( $persisted, get_option( Receipt_Code::KEY_OPTION ) );
+		$this->assertSame( $this->request_id, Receipt_Code::verify( $code )->id );
 	}
 
 	public function test_revoke_and_reissue(): void {

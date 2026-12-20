@@ -67,25 +67,26 @@ $show_private_option = (bool) Settings::get( 'allow_private_requests', false );
 
 	<div class="intercessor-form-messages" aria-live="polite"></div>
 
-	<form class="intercessor-form" novalidate>
+	<?php $form_id = wp_unique_id( 'intercessor-form-' ); ?>
+	<form class="intercessor-form" method="post">
 
 		<div class="intercessor-field-row">
 			<div class="intercessor-field">
-				<label for="intercessor-first-name">
+				<label for="<?php echo esc_attr( $form_id . '-first-name' ); ?>">
 					<?php esc_html_e( 'First Name', 'intercessor' ); ?>
 					<span aria-hidden="true">*</span>
 				</label>
-				<input type="text" id="intercessor-first-name" name="first_name"
+				<input type="text" id="<?php echo esc_attr( $form_id . '-first-name' ); ?>" name="first_name"
 					   required autocomplete="given-name" maxlength="100"
 					   value="<?php echo esc_attr( $first_name_value ); ?>"
 					   <?php echo $is_logged_in ? 'readonly' : ''; ?>>
 			</div>
 
 			<div class="intercessor-field">
-				<label for="intercessor-last-name">
+				<label for="<?php echo esc_attr( $form_id . '-last-name' ); ?>">
 					<?php esc_html_e( 'Last Name', 'intercessor' ); ?>
 				</label>
-				<input type="text" id="intercessor-last-name" name="last_name"
+				<input type="text" id="<?php echo esc_attr( $form_id . '-last-name' ); ?>" name="last_name"
 					   autocomplete="family-name" maxlength="100"
 					   value="<?php echo esc_attr( $last_name_value ); ?>"
 					   <?php echo $is_logged_in ? 'readonly' : ''; ?>>
@@ -93,31 +94,47 @@ $show_private_option = (bool) Settings::get( 'allow_private_requests', false );
 		</div>
 
 		<div class="intercessor-field">
-			<label for="intercessor-email">
+			<label for="<?php echo esc_attr( $form_id . '-email' ); ?>">
 				<?php esc_html_e( 'Email Address', 'intercessor' ); ?>
 				<span aria-hidden="true">*</span>
 			</label>
-			<input type="email" id="intercessor-email" name="requester_email"
+			<input type="email" id="<?php echo esc_attr( $form_id . '-email' ); ?>" name="requester_email"
 				   required autocomplete="email" maxlength="255"
 				   value="<?php echo esc_attr( $email_value ); ?>"
 				   <?php echo $is_logged_in ? 'readonly' : ''; ?>>
 		</div>
 
 		<div class="intercessor-field">
-			<label for="intercessor-subject">
+			<label for="<?php echo esc_attr( $form_id . '-subject' ); ?>">
 				<?php esc_html_e( 'Subject', 'intercessor' ); ?>
 				<span aria-hidden="true">*</span>
 			</label>
-			<input type="text" id="intercessor-subject" name="subject"
+			<input type="text" id="<?php echo esc_attr( $form_id . '-subject' ); ?>" name="subject"
 				   required maxlength="255">
 		</div>
 
+		<?php if ( \Intercessor\Util\Prayer_Categories::enabled() ) : ?>
 		<div class="intercessor-field">
-			<label for="intercessor-content">
+			<label for="<?php echo esc_attr( $form_id . '-category' ); ?>">
+				<?php esc_html_e( 'Category', 'intercessor' ); ?>
+			</label>
+			<div class="intercessor-form-select">
+				<select id="<?php echo esc_attr( $form_id . '-category' ); ?>" name="category">
+					<option value=""><?php esc_html_e( 'Choose a category (optional)', 'intercessor' ); ?></option>
+					<?php foreach ( \Intercessor\Util\Prayer_Categories::all() as $cat_slug => $cat_label ) : ?>
+						<option value="<?php echo esc_attr( $cat_slug ); ?>"><?php echo esc_html( $cat_label ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</div>
+		</div>
+		<?php endif; ?>
+
+		<div class="intercessor-field">
+			<label for="<?php echo esc_attr( $form_id . '-content' ); ?>">
 				<?php esc_html_e( 'Prayer Request', 'intercessor' ); ?>
 				<span aria-hidden="true">*</span>
 			</label>
-			<textarea id="intercessor-content" name="content" rows="6" required></textarea>
+			<textarea id="<?php echo esc_attr( $form_id . '-content' ); ?>" name="content" rows="6" required></textarea>
 		</div>
 
 		<?php
@@ -139,12 +156,14 @@ $show_private_option = (bool) Settings::get( 'allow_private_requests', false );
 					<?php esc_html_e( 'How may we share your prayer request?', 'intercessor' ); ?>
 					<span aria-hidden="true">*</span>
 				</label>
-				<select id="<?php echo esc_attr( $share_select_id ); ?>" name="share" class="intercessor-input" required>
-					<option value=""><?php esc_html_e( 'Please choose…', 'intercessor' ); ?></option>
-					<?php foreach ( $share_options as $share_value => $share_label ) : ?>
-						<option value="<?php echo esc_attr( $share_value ); ?>"><?php echo esc_html( $share_label ); ?></option>
-					<?php endforeach; ?>
-				</select>
+				<div class="intercessor-form-select">
+					<select id="<?php echo esc_attr( $share_select_id ); ?>" name="share" class="intercessor-input" required>
+						<option value=""><?php esc_html_e( 'Please choose…', 'intercessor' ); ?></option>
+						<?php foreach ( $share_options as $share_value => $share_label ) : ?>
+							<option value="<?php echo esc_attr( $share_value ); ?>"><?php echo esc_html( $share_label ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</div>
 			</div>
 		<?php else : ?>
 			<fieldset class="intercessor-field intercessor-field--share">
@@ -179,25 +198,25 @@ $show_private_option = (bool) Settings::get( 'allow_private_requests', false );
 		<div class="intercessor-field intercessor-field--checkbox intercessor-field--register-toggle">
 			<label>
 				<input type="checkbox" name="create_account" value="1"
-				       id="intercessor-create-account"
-				       aria-controls="intercessor-register-fields"
+				       id="<?php echo esc_attr( $form_id . '-create-account' ); ?>"
+				       aria-controls="<?php echo esc_attr( $form_id . '-register-fields' ); ?>"
 				       aria-expanded="false">
 				<?php esc_html_e( 'Create an account?', 'intercessor' ); ?>
 			</label>
 		</div>
 
-		<div id="intercessor-register-fields"
+		<div id="<?php echo esc_attr( $form_id . '-register-fields' ); ?>" data-intercessor-register-fields
 		     class="intercessor-register-fields"
 		     aria-hidden="true"
 		     hidden>
 
 			<?php if ( $need_username ) : ?>
 			<div class="intercessor-field">
-				<label for="intercessor-username">
+				<label for="<?php echo esc_attr( $form_id . '-username' ); ?>">
 					<?php esc_html_e( 'Username', 'intercessor' ); ?>
 					<span aria-hidden="true">*</span>
 				</label>
-				<input type="text" id="intercessor-username" name="username"
+				<input type="text" id="<?php echo esc_attr( $form_id . '-username' ); ?>" name="username"
 				       autocomplete="username" maxlength="60"
 				       placeholder="<?php esc_attr_e( 'Choose a username', 'intercessor' ); ?>">
 			</div>
@@ -261,15 +280,16 @@ $show_private_option = (bool) Settings::get( 'allow_private_requests', false );
 		endif;
 		?>
 
-		<?php wp_nonce_field( 'intercessor_submit_request', 'nonce' ); ?>
+		<input type="hidden" name="nonce" value="<?php echo esc_attr( wp_create_nonce( 'intercessor_submit' ) ); ?>">
 		<input type="hidden" name="source_url" value="<?php echo esc_url( home_url( add_query_arg( array() ) ) ); ?>">
 
 		<div class="intercessor-field">
-			<button type="submit" class="intercessor-submit wp-element-button">
+			<button type="submit" class="intercessor-submit wp-element-button" disabled>
 				<?php echo esc_html( $submitLabel ); ?>
 			</button>
 		</div>
 
 	</form>
+	<noscript><p><?php esc_html_e( 'Submitting a prayer request requires JavaScript. Enable it and reload the page.', 'intercessor' ); ?></p></noscript>
 
 </div>

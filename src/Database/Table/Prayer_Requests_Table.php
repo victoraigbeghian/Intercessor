@@ -40,7 +40,7 @@ final class Prayer_Requests_Table extends Table {
 	 * @since 1.0.0
 	 * @var   string
 	 */
-	protected string $version = '1.0.3';
+	protected string $version = '1.0.6';
 
 	/**
 	 * Fully-qualified Schema subclass that defines the column set.
@@ -51,21 +51,14 @@ final class Prayer_Requests_Table extends Table {
 	protected string $schema = Prayer_Requests_Schema::class;
 
 	/**
-	 * Run schema migrations and call dbDelta via parent.
-	 *
-	 * IMPORTANT: parent::upgrade() MUST be called so dbDelta runs and the
-	 * schema version is persisted in the options table.
-	 *
-	 * @since  1.0.0
-	 * @return void
+	 * Index the public wall, requester history and retention scans.
 	 */
-	public function upgrade(): void {
-		// Add future ALTER TABLE migrations here before the parent call.
-		// Example:
-		// if ( version_compare( $this->get_version(), '1.1.0', '<' ) ) {
-		//     global $wpdb;
-		//     $wpdb->query( "ALTER TABLE {$this->table_name} ADD COLUMN ..." );
-		// }
-		parent::upgrade();
+	protected function additional_indexes(): array {
+		return array(
+			'public_wall'    => array( 'status', 'is_public', 'is_team_only', 'date_created', 'id' ),
+			'requester_date' => array( 'requester_id', 'date_created' ),
+			'retention_date' => array( 'status', 'date_modified', 'id' ),
+			'category_status' => array( 'category', 'status', 'id' ),
+		);
 	}
 }

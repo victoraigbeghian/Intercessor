@@ -79,10 +79,22 @@ class Receipt_RoutesTest extends WP_UnitTestCase {
 		$this->assertSame( 404, $this->post( 'view', array( 'code' => $this->code ) )->get_status() );
 	}
 
-	public function test_code_in_query_string_is_not_accepted_as_a_url_route(): void {
-		$request = new WP_REST_Request( 'GET', '/intercessor/v1/receipt/view' );
+	public function test_code_in_query_string_is_not_accepted_even_on_a_post(): void {
+		$request = new WP_REST_Request( 'POST', '/intercessor/v1/receipt/view' );
 		$request->set_query_params( array( 'code' => $this->code ) );
 
-		$this->assertNotSame( 200, rest_get_server()->dispatch( $request )->get_status() );
+		$this->assertSame( 404, rest_get_server()->dispatch( $request )->get_status() );
+	}
+
+	public function test_json_post_body_uses_the_receipt_and_is_private(): void {
+		$request = new WP_REST_Request( 'POST', '/intercessor/v1/receipt/view' );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body( wp_json_encode( array( 'code' => $this->code ) ) );
+		$server = rest_get_server();
+		$result = apply_filters( 'rest_post_dispatch', $server->dispatch( $request ), $server, $request );
+
+		$this->assertSame( 200, $result->get_status() );
+		$this->assertSame( 'private, no-store, max-age=0', $result->get_headers()['Cache-Control'] );
+		$this->assertSame( 'no-referrer', $result->get_headers()['Referrer-Policy'] );
 	}
 }

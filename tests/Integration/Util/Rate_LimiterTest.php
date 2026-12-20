@@ -102,6 +102,19 @@ class Rate_LimiterTest extends WP_UnitTestCase {
 		$this->assertFalse( Rate_Limiter::is_allowed( $email ) );
 	}
 
+	public function test_guest_and_account_history_share_the_email_submission_limit(): void {
+		$email = 'limit@example.org';
+		$user = self::factory()->user->create( array( 'user_email' => $email ) );
+		$guest = $this->requester_query->add_item( array( 'email' => $email ) );
+		$account = $this->requester_query->add_item( array( 'email' => $email, 'wp_user_id' => $user ) );
+		$this->prayer_query->add_item( array( 'requester_id' => $guest, 'subject' => 'Guest fixture' ) );
+		$this->prayer_query->add_item( array( 'requester_id' => $account, 'subject' => 'Account fixture' ) );
+
+		update_option( 'intercessor_settings', array( 'max_requests_per_day' => 2 ) );
+		$this->assertFalse( Rate_Limiter::is_allowed( strtoupper( $email ) ) );
+		$this->assertTrue( $this->requester_query->has_duplicate_subject( $email, 'Account fixture' ) );
+	}
+
 	// -------------------------------------------------------------------------
 	// get_limit()
 	// -------------------------------------------------------------------------

@@ -243,18 +243,22 @@ final class Consent {
 	 * @param  int                              $requester_id Requester ID.
 	 * @param  int                              $request_id   Prayer request ID.
 	 * @param  array<int, array<string, string>> $records     From collect().
-	 * @return void
+	 * @return bool Whether all consent records were stored.
 	 */
-	public static function record( int $requester_id, int $request_id, array $records ): void {
-		if ( $requester_id <= 0 || empty( $records ) ) {
-			return;
+	public static function record( int $requester_id, int $request_id, array $records ): bool {
+		if ( empty( $records ) ) {
+			return true;
 		}
 
 		$query = new Requester_Meta_Query();
 
 		foreach ( $records as $record ) {
-			$query->add_meta( $requester_id, self::META_KEY, $record, $request_id );
+			if ( ! $query->add_meta( $requester_id, self::META_KEY, $record, $request_id ) ) {
+				return false;
+			}
 		}
+
+		return true;
 	}
 
 	/**

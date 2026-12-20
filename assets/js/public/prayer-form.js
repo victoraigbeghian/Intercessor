@@ -1,20 +1,37 @@
-( function () {
+document.querySelectorAll( '[data-intercessor-form]' ).forEach( function ( wrap ) {
 	'use strict';
-
-	const wrap   = document.querySelector( '[data-intercessor-form]' );
-	if ( ! wrap ) return;
 
 	const form   = wrap.querySelector( '.intercessor-form' );
 	const msgs   = wrap.querySelector( '.intercessor-form-messages' );
 	const config = window.intercessorForm      || {};
 	const rc     = window.intercessorRecaptcha || {};
 	const labels = config.messages || {};
+	const btn    = form && form.querySelector( '.intercessor-submit' );
+	if ( ! btn || ! msgs || ! config.ajaxUrl ) return;
+	msgs.tabIndex = -1;
+
+	const captchaWidget = form.querySelector( '.intercessor-recaptcha-widget' );
+	let captchaId;
+	if ( captchaWidget ) {
+		const renderCaptcha = function () {
+			if ( typeof grecaptcha !== 'undefined' ) {
+				grecaptcha.ready( function () {
+					captchaId = grecaptcha.render( captchaWidget, { sitekey: captchaWidget.dataset.sitekey } );
+				} );
+			}
+		};
+		if ( typeof grecaptcha === 'undefined' ) {
+			window.addEventListener( 'load', renderCaptcha, { once: true } );
+		} else {
+			renderCaptcha();
+		}
+	}
 
 	// ── Registration fieldset toggle ──────────────────────────────────────
 	// Declared at outer scope so the submit handler's success branch can also
 	// collapse the panel after a successful submission.
-	const createChk = form ? form.querySelector( '#intercessor-create-account' ) : null;
-	const regFields = form ? form.querySelector( '#intercessor-register-fields' ) : null;
+	const createChk = form.querySelector( '[name="create_account"]' );
+	const regFields = form.querySelector( '[data-intercessor-register-fields]' );
 
 	if ( createChk && regFields ) {
 		const usernameInput  = regFields.querySelector( '[name="username"]' );
@@ -36,8 +53,11 @@
 	}
 
 	function showMessage( text, type ) {
-		msgs.innerHTML = '<div class="intercessor-alert intercessor-alert--' + type + '">' +
-			text.replace( /</g, '&lt;' ) + '</div>';
+		const notice = document.createElement( 'div' );
+		notice.className = 'intercessor-alert intercessor-alert--' + type;
+		notice.textContent = text;
+		msgs.textContent = '';
+		msgs.appendChild( notice );
 	}
 
 	/**
@@ -50,6 +70,7 @@
 
 		const title = document.createElement( 'p' );
 		title.className = 'intercessor-receipt__title';
+		title.tabIndex = -1;
 		title.textContent = labels.receiptTitle || 'Your receipt code';
 
 		const row = document.createElement( 'div' );
@@ -95,6 +116,7 @@
 		}
 
 		msgs.appendChild( box );
+		title.focus();
 	}
 
 	/**
@@ -118,22 +140,18 @@
 	form.addEventListener( 'submit', async function ( e ) {
 		e.preventDefault();
 
-		const btn = form.querySelector( '.intercessor-submit' );
+		if ( btn.disabled ) return;
 		btn.disabled = true;
-		msgs.innerHTML = '';
+		msgs.textContent = '';
 
 		const data = new FormData( form );
-		data.append( 'action', config.action || 'intercessor_submit_request' );
-		data.append( 'nonce',  config.nonce  || '' );
-
-		// Inject reCAPTCHA v3 token before submitting.
-		if ( config.recaptchaActive && config.recaptchaV === 'v3' ) {
-			const token = await getV3Token();
-			data.set( 'g-recaptcha-response', token );
-		}
+		data.set( 'action', config.action || 'intercessor_submit_request' );
 
 		try {
-			const res  = await fetch( config.ajaxUrl || '/wp-admin/admin-ajax.php', {
+			if ( config.recaptchaActive && config.recaptchaV === 'v3' ) {
+				data.set( 'g-recaptcha-response', await getV3Token() );
+			}
+			const res  = await fetch( config.ajaxUrl, {
 				method : 'POST',
 				body   : data,
 			} );
@@ -146,25 +164,26 @@
 					createChk.checked = false;
 					createChk.dispatchEvent( new Event( 'change' ) );
 				}
-				// Reset reCAPTCHA v2 widget so it can be used again.
-				if ( config.recaptchaActive && config.recaptchaV === 'v2' &&
-					 typeof grecaptcha !== 'undefined' ) {
-					grecaptcha.reset();
-				}
 				showMessage( json.data.message, 'success' );
 				if ( json.data.receipt_code ) {
 					showReceipt( json.data.receipt_code, json.data.manage_url || '' );
+				} else {
+					msgs.focus();
 				}
 			} else {
 				showMessage(
 					( json.data && json.data.message ) || labels.error || 'An error occurred.',
 					'error'
 				);
+				msgs.focus();
 			}
 		} catch ( err ) {
 			showMessage( labels.networkError || 'Network error. Please try again.', 'error' );
+			msgs.focus();
 		} finally {
 			btn.disabled = false;
+			if ( captchaId !== undefined ) grecaptcha.reset( captchaId );
 		}
 	} );
-} () );
+	btn.disabled = false;
+} );

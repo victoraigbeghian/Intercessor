@@ -38,6 +38,7 @@ final class Block_Loader {
 	 */
 	public function register(): void {
 		add_action( 'init', array( $this, 'register_blocks' ) );
+		( new Block_Patterns() )->register();
 	}
 
 	/**
@@ -52,6 +53,7 @@ final class Block_Loader {
 			'prayer-wall'    => Prayer_Wall_Block::class,
 			'prayer-history' => Prayer_History_Block::class,
 			'manage-request' => Manage_Request_Block::class,
+			'prayer-team'    => Prayer_Team_Block::class,
 		);
 
 		foreach ( $blocks as $name => $class ) {
@@ -72,6 +74,13 @@ final class Block_Loader {
 
 			if ( ! $result || is_wp_error( $result ) ) {
 				$this->register_fallback( $name, $class );
+			} elseif ( 'prayer-wall' === $name && isset( $result->editor_script_handles[0] ) ) {
+				$categories = \Intercessor\Util\Prayer_Categories::enabled() ? \Intercessor\Util\Prayer_Categories::all() : array();
+				wp_add_inline_script(
+					$result->editor_script_handles[0],
+					'window.intercessorPrayerCategories = ' . wp_json_encode( (object) $categories, JSON_HEX_TAG ) . ';',
+					'before'
+				);
 			}
 		}
 	}

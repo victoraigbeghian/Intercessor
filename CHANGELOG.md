@@ -1,5 +1,24 @@
 # Changelog
 
+## v1.3.0 (2026)
+
+### Added
+
+* Ministry Setup creates or reuses the prayer form, Prayer Wall, and Prayer Dashboard. It can also create the optional Prayer Team page. Gutenberg patterns provide a starting point for each ministry page.
+* The frontend Prayer Team page gives authorized volunteers a paginated queue and a way to record prayers. Request categories and plain-text notification templates can be configured in settings.
+
+### Changed
+
+* Prayer Dashboard places account sign-in and guest receipt lookup side by side on larger screens and stacks them on mobile. Setup reuses existing prayer history pages. Published receipt pages and issued receipt codes continue to work.
+* Answered requests remain on the Prayer Wall. The prayer action gives way to an answered status, and approved praise reports open from an expandable panel.
+* Prayer form text fields and dropdowns share responsive styling, keyboard focus indicators, and high-contrast support.
+* Personal prayer history is paginated, and bulk CSV exports stream records in batches.
+
+### Privacy and data integrity
+
+* Applied private-audience restrictions consistently across request views and actions. Updated privacy exports and erasure to handle recorded consent and reviewed notes.
+* Added database constraints and migration checks for requester identities and prayer totals. Existing duplicate rows are reconciled during schema upgrades.
+
 ## v1.2.0 (2026)
 
 ### Security

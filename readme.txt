@@ -2,13 +2,13 @@
 Contributors:      shepherd365
 Tags:              prayer request, church, ministry, testimony, notification
 Requires at least: 6.3
-Tested up to:      7.1
+Tested up to:      7.1.5
 Requires PHP:      8.0
-Stable tag:        1.2.0
+Stable tag:        1.3.0
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
-Collect, moderate and share prayer requests on your church website, with privacy controls, a prayer wall and email notifications.
+Collect and manage prayer requests for your church with a prayer wall, privacy controls, and receipt codes for guests.
 
 == Description ==
 
@@ -63,14 +63,18 @@ Intercessor has been actively used on our website for several years, serving as 
 
 * **CSV exports** — prayer requests, requesters, prayed counts, and plugin settings.
 * **REST API** — 9 endpoints covering requests, requesters, history, and notes.
-* **Six database tables** — all data stored locally; nothing sent to external services except reCAPTCHA.
+* **Seven database tables** — plugin records live in the WordPress database.
 * **No external dependencies** — the custom-table data layer ships inside the plugin; no Composer required on the server.
 
 == Installation ==
 
+Open **Intercessor → Ministry setup** to publish or reuse the request form, Prayer Wall, and **Prayer Dashboard**. The dashboard shows a signed-in user's own history and accepts receipt codes for guest submissions. Setup identifies an existing dashboard by its prayer history block and keeps its URL, so existing receipt links still work. Answered requests stay on the Prayer Wall and approved praise reports open from **View praise report**. The wizard can send a test email and links to the moderation, privacy, and notification settings.
+
+Choose **Prayer Team** in Ministry setup to create a dashboard for your signed-in prayer team. Assign the Prayer Warrior role to team members. Categories are opt-in under **Settings → General**. If you customize the list, keep each category ID when renaming its label. Edit plain-text notification subjects and messages under **Settings → Notifications**. Leave a field blank to keep the standard text. The plugin includes receipt codes and management links automatically.
+
 1. Upload the `intercessor` folder to `/wp-content/plugins/`.
 2. Activate the plugin from the **Plugins** screen in WordPress.
-3. Six database tables are created automatically on activation.
+3. Seven database tables are created automatically on activation.
 4. Go to **Intercessor → Settings** to configure approval rules, notifications, reCAPTCHA, and roles.
 5. Add the **Prayer Form** block to any page to start accepting prayer requests.
 
@@ -82,7 +86,7 @@ No. The editor scripts are pre-compiled and included in the plugin. Simply activ
 
 = Where are prayer requests stored? =
 
-All data is stored in your WordPress database in six dedicated tables prefixed with `{prefix}intercessor_`. No data is sent to external services except Google reCAPTCHA verification (when enabled).
+Intercessor stores plugin records in seven dedicated WordPress tables prefixed with `{prefix}intercessor_`. Account registration also uses the standard WordPress user tables. Notifications and confirmations use the site's WordPress mail delivery setup. Depending on the enabled notifications, the mail provider may receive names, email addresses, prayer subjects and receipt codes. The optional reCAPTCHA integration is described below.
 
 = Can visitors submit prayer requests without logging in? =
 
@@ -110,7 +114,25 @@ Public read endpoints (listing approved requests, viewing history) are open. All
 
 = Can I export all data before uninstalling? =
 
-Yes. Use **Intercessor → Tools** to download CSV exports of all data before removing the plugin. Enable **Delete All Data on Uninstall** in **Settings → Advanced** if you want the tables dropped on removal.
+Use **Intercessor → Tools** to download the available CSV exports. Settings CSVs contain saved, registered settings, excluding passwords and secret keys. Detailed prayer-count CSVs exclude guest identifiers. Enable **Delete All Data on Uninstall** in **Settings → Advanced** to remove the plugin tables and invalidate all receipt codes.
+
+= How are large reports and prayer histories displayed? =
+
+The Prayer History block shows up to 20 of your requests per page. Use Older requests and Newer requests to move through your history.
+
+Bulk CSV downloads read records in batches. The aggregated prayer-count CSV is ordered by prayer request ID. The detailed prayer-count CSV is ordered by actor record ID. A download has a fixed upper record boundary and can reflect edits or deletions that happen while it runs.
+
+= What happens to duplicate data during a database upgrade? =
+
+The database must support InnoDB and indexed stored generated columns. Before adding uniqueness constraints, Intercessor reconciles existing duplicates in batches. Equivalent requester rows retain their prayer requests, staff notes and consent records. Equivalent prayer-count rows retain their total and first and last interaction dates.
+
+An address on its own does not establish that different records belong to the same person. Requester groups with conflicting details or ambiguous account links stay separate and appear under **Intercessor → Requesters → Needs identity review**. These rows remain available to authorized staff and are excluded from automatic account matching and personal data disclosure. Review the underlying records before assigning an identity, exporting information, or erasing it.
+
+= How are guest receipts and personal data exports handled? =
+
+New or reissued receipt codes expire after 90 days. Codes from earlier versions continue to work until reissued, revoked or the request is deleted. Keep a receipt code private. Keeping the tables on uninstall preserves the ability to verify existing codes after reinstalling.
+
+WordPress personal-data exports include the subject's submitted request text and consent records. Staff notes may contain information about other people. Review them as part of the site's privacy request process before releasing any applicable material. A site integration can supply reviewed excerpts with the `intercessor_reviewed_privacy_note` filter, scoped to the requester email, note type and record ID.
 
 == Screenshots ==
 
@@ -139,6 +161,15 @@ The Gutenberg block editor scripts in `assets/js/blocks/` are built from their u
 Other JavaScript files in `assets/js/public/` and `assets/js/admin/` are hand-written and shipped unminified.
 
 == Changelog ==
+
+= 1.3.0 =
+* Added Ministry Setup and Gutenberg page patterns. The wizard creates a Prayer Dashboard or reuses the site's existing prayer history page.
+* The Prayer Dashboard brings signed-in request history and guest receipt lookup together. Existing Manage My Request pages and receipt links still work.
+* Added an optional frontend Prayer Team dashboard, request categories, and editable plain-text notification templates.
+* Updated prayer form fields and menus to share the same responsive styling and keyboard focus treatment.
+* Answered requests stay on the Prayer Wall and show the answered status in place of the prayer button. Approved praise reports can be expanded.
+* Prayer history loads in pages and bulk CSV downloads stream in batches.
+* Strengthened private request handling and data integrity, including database uniqueness checks and cleanup of duplicate requester and prayer-count records.
 
 = 1.2.0 =
 * New: answered prayers and praise reports are now possible. Requesters can mark a request as answered and share a praise report from Prayer History, or with their receipt code on the Manage My Request page; moderators can too, from the request screen. Answered requests show an "Answered" badge and the praise report on the Prayer Wall. Praise reports are reviewed before they are shown, unless Auto-Approve is on.
@@ -227,6 +258,9 @@ Other JavaScript files in `assets/js/public/` and `assets/js/admin/` are hand-wr
 
 == Upgrade Notice ==
 
+= 1.3.0 =
+Ministry Setup can create or reuse your Prayer Dashboard. Existing prayer history and receipt URLs continue to work after upgrading.
+
 = 1.2.0 =
 Privacy release. The form asks how each request may be shared and records consent; private requests wait for moderation. Guests get a receipt code: create the Manage My Request page under Settings > General. Review the suggested privacy policy text. REST clients must send `share`.
 
@@ -244,7 +278,7 @@ Prayer Warriors now have read-only access to approved and private Prayer Request
 This plugin optionally integrates with Google reCAPTCHA to protect the prayer request submission form from spam and automated submissions. This integration is entirely optional and disabled by default. It can be enabled and configured under Settings → reCAPTCHA.
 
 **What data is sent and when:**
-When reCAPTCHA is enabled, the visitor's browser loads the reCAPTCHA script from Google's servers when the prayer form page is viewed. On form submission, a reCAPTCHA token is sent from the visitor's browser to Google's verification API (`https://www.google.com/recaptcha/api/siteverify`) to validate the submission. No prayer request data is sent to Google — only the reCAPTCHA response token and your site's secret key.
+When reCAPTCHA is enabled, the visitor's browser loads Google's script on the enabled prayer form or history page and connects directly to Google. For verification, the WordPress server sends Google's `siteverify` API the response token, the site secret and the visitor's IP address when available. Prayer request text is kept out of the verification payload.
 
 **Service provider:**
 Google reCAPTCHA is provided by Google LLC.

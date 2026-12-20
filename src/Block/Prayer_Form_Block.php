@@ -53,6 +53,9 @@ final class Prayer_Form_Block {
 	 * @return string                           Rendered HTML string.
 	 */
 	public function render( array $attributes, string $content ): string {
+		if ( is_user_logged_in() ) {
+			\Intercessor\Http\Private_Response::protect_page();
+		}
 		$allow_anonymous = Settings::get( 'allow_anonymous', true );
 		$show_anon       = $allow_anonymous && ( $attributes['showAnonymousOption'] ?? true );
 		$share_dropdown  = ! empty( $attributes['shareAsDropdown'] ); // 1.2.0
@@ -87,7 +90,6 @@ final class Prayer_Form_Block {
 		// cause of the "Security check failed" error on form submission.
 		$formConfig = wp_json_encode( array(
 			'ajaxUrl'            => admin_url( 'admin-ajax.php' ),
-			'nonce'              => wp_create_nonce( 'intercessor_submit' ),
 			'action'             => 'intercessor_submit_request',
 			'recaptchaActive'    => $recaptchaEnabled,
 			'recaptchaV'         => $recaptchaEnabled ? Recaptcha::get_version() : '',

@@ -58,17 +58,8 @@ abstract class Abstract_Exporter {
 	 */
 	abstract protected function get_headers(): array;
 
-	/**
-	 * Return all data rows to be written to the CSV file.
-	 *
-	 * Each element must be an array of scalar values in exactly the same
-	 * order as the headers returned by getHeaders(). fputcsv handles all
-	 * quoting and escaping.
-	 *
-	 * @since  1.0.0
-	 * @return array<int, array<int, scalar>> Indexed list of scalar value arrays.
-	 */
-	abstract protected function get_rows(): array;
+	/** Yield scalar rows in the same column order as get_headers(). */
+	abstract protected function get_rows_stream(): \Generator;
 
 	// -------------------------------------------------------------------------
 	// Nonce and capability helpers
@@ -205,7 +196,9 @@ abstract class Abstract_Exporter {
 		}
 
 		while ( ob_get_level() > 0 ) {
-			ob_end_clean();
+			if ( ! ob_end_clean() ) {
+				wp_die( esc_html__( 'Cannot export CSV: the output buffer could not be cleared.', 'intercessor' ) );
+			}
 		}
 
 		$filename = sanitize_file_name( $this->get_filename() );
@@ -223,17 +216,26 @@ abstract class Abstract_Exporter {
 			wp_die( esc_html__( 'Could not open output stream for CSV export.', 'intercessor' ) );
 		}
 
-		// Excel UTF-8 BOM.
-		fprintf( $output, '%s', "\xEF\xBB\xBF" );
-
-		fputcsv( $output, $this->get_headers() );
-
-		// STREAMING: avoids loading full dataset into memory
-		foreach ( $this->get_rows_stream() as $row ) {
-			fputcsv( $output, array_map( array( self::class, 'neutralise_formula' ), $row ) );
+		try {
+			$this->write_csv( $output );
+		} finally {
+			fclose( $output );
 		}
 
 		exit;
+	}
+
+	/** @param resource $output Writable CSV stream. */
+	protected function write_csv( $output ): void {
+		// Excel UTF-8 BOM.
+		if ( false === fwrite( $output, "\xEF\xBB\xBF" ) || false === fputcsv( $output, $this->get_headers(), ',', '"', '' ) ) {
+			throw new \RuntimeException( 'Could not write the CSV header.' );
+		}
+		foreach ( $this->get_rows_stream() as $row ) {
+			if ( false === fputcsv( $output, array_map( array( self::class, 'neutralise_formula' ), $row ), ',', '"', '' ) ) {
+				throw new \RuntimeException( 'Could not write a CSV row.' );
+			}
+		}
 	}
 
 	/**
@@ -251,38 +253,31 @@ abstract class Abstract_Exporter {
 	 * @return mixed        The value, prefixed with an apostrophe when it could be read as a formula.
 	 */
 	public static function neutralise_formula( $value ) {
-		if ( is_string( $value ) && 1 === preg_match( '/^[=+\-@\t\r]/', $value ) ) {
+		if ( is_string( $value ) && 1 === preg_match( '/^(?:[\t\r\n]|[\p{Z}\p{C}\s]*[=+\-@＝＋－＠])/u', $value ) ) {
 			return "'" . $value;
 		}
 
 		return $value;
 	}
 
-	/**
-	 * Return a generator that yields one CSV row at a time.
-	 *
-	 * The default implementation retrieves all rows from get_rows() — the
-	 * method every concrete exporter actually implements — and yields them
-	 * one by one. This is the method stream_csv() calls, so it MUST route
-	 * through get_rows() by default or a subclass's get_rows() is silently
-	 * never invoked.
-	 *
-	 * Declared protected (not private) so a subclass whose result set is too
-	 * large to build in memory (e.g. exporting hundreds of thousands of rows)
-	 * can override this method with a true LIMIT/OFFSET streaming query. No
-	 * current exporter needs that — they already call get_items() with
-	 * 'number' => 0, which loads the full set into memory before get_rows()
-	 * even returns — so the passthrough below is correct for all of them
-	 * today.
-	 *
-	 * @since  1.0.0
-	 * @since  1.0.2 Fixed to actually call get_rows() (previously ignored
-	 *               get_rows() entirely and queried the prayer_requests
-	 *               table directly regardless of which exporter was running).
-	 * @return \Generator Yields arrays of scalar values for each CSV row.
-	 */
-	protected function get_rows_stream(): \Generator {
-		yield from $this->get_rows();
+	/** Resolve only the account names required for a batch. */
+	protected function get_usernames( array $user_ids ): array {
+		global $wpdb;
+		$user_ids = array_values( array_unique( array_filter( $user_ids ) ) );
+		if ( ! $user_ids ) {
+			return array();
+		}
+		$placeholders = implode( ', ', array_fill( 0, count( $user_ids ), '%d' ) );
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT ID, user_login FROM %i WHERE ID IN ({$placeholders})",
+				array_merge( array( $wpdb->users ), $user_ids )
+			)
+		);
+		if ( $wpdb->last_error ) {
+			throw new \RuntimeException( 'Could not read accounts for a CSV batch.' );
+		}
+		return array_column( $rows, 'user_login', 'ID' );
 	}
 
 	// -------------------------------------------------------------------------

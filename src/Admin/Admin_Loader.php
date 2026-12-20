@@ -73,6 +73,9 @@ final class Admin_Loader {
 
 		// Dashboard widget.
 		( new Dashboard_Widget() )->register();
+		( new Setup_Wizard() )->register();
+		add_action( 'intercessor_settings_field_email_preview', array( \Intercessor\Util\Email_Templates::class, 'render_preview' ) );
+		add_action( 'admin_post_' . Category_Handler::ACTION, array( Category_Handler::class, 'handle' ) );
 
 		add_action( 'admin_menu',            array( $this, 'add_menu_pages' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
@@ -447,13 +450,14 @@ final class Admin_Loader {
 	 * @return void
 	 */
 	public function handle_admin_record_prayer(): void {
-		if ( ! current_user_can( 'edit_prayers' ) && ! current_user_can( 'read_private_prayers' ) ) {
+		$can_edit = current_user_can( 'edit_prayers' );
+		if ( ! $can_edit && ! current_user_can( 'read_private_prayers' ) ) {
 			wp_send_json_error( array( 'message' => __( 'You do not have permission to perform this action.', 'intercessor' ) ), 403 );
 		}
 
 		$req = Request::capture();
 
-		if ( ! $req->verify_nonce( 'intercessor_admin_record_prayer', 'nonce' ) ) {
+		if ( ! $req->is_post() || ! $req->verify_nonce( 'intercessor_admin_record_prayer', 'nonce' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Security check failed.', 'intercessor' ) ), 403 );
 		}
 
@@ -466,10 +470,10 @@ final class Admin_Loader {
 		$prayerQuery = new \Intercessor\Database\Query\Prayer_Request_Query();
 		$request     = $prayerQuery->get_item( $requestId );
 
-		// No is_public()/is_approved() gate here — managers and prayer
-		// warriors may record a prayer on a request in any status,
-		// including 'private', which the public handler always rejects.
-		if ( ! $request ) {
+		// Managers can use the admin action for all statuses. Warriors only
+		// record prayers for requests that appear in their queues.
+		if ( ! $request || ( ! $can_edit && ( ! \Intercessor\Database\Table_Registry::is_audience_ready()
+			|| ! in_array( $request->status, \Intercessor\Database\Query\Prayer_Request_Query::WARRIOR_STATUSES, true ) ) ) ) {
 			wp_send_json_error( array( 'message' => __( 'Prayer request not found.', 'intercessor' ) ), 404 );
 		}
 
@@ -635,27 +639,15 @@ final class Admin_Loader {
 			exit;
 		}
 
-		// Optionally delete all associated data first.
-		if ( $delete_prayers ) {
-			$pr_query   = new \Intercessor\Database\Query\Prayer_Request_Query();
-			$note_query = new \Intercessor\Database\Query\Prayer_Note_Query();
-			$hist_query = new \Intercessor\Database\Query\Prayer_History_Query();
-			$cnt_query  = new \Intercessor\Database\Query\Prayed_Count_Query();
-
-			$prayers = $pr_query->get_items( array( 'requester_id' => $requester_id, 'number' => 0 ) );
-			foreach ( $prayers as $prayer ) {
-				$note_query->delete_all_for_request( $prayer->id );
-				$hist_query->delete_all_for_request( $prayer->id );
-				$cnt_query->delete_all_for_request( $prayer->id );
-				$pr_query->delete_item( $prayer->id );
-			}
+		if ( ! $rq_query->delete_with_related( $requester_id, $delete_prayers ? 'delete' : 'detach' ) ) {
+			wp_safe_redirect(
+				add_query_arg(
+					array( 'page' => 'intercessor-requesters', 'requester_id' => $requester_id, 'tab' => 'delete', 'requester_error' => '1' ),
+					admin_url( 'admin.php' )
+				)
+			);
+			exit;
 		}
-
-		// Always delete requester notes regardless of the delete_prayers flag.
-		( new \Intercessor\Database\Query\Requester_Note_Query() )->delete_all_for_requester( $requester_id );
-
-		// Consent records go with the requester (1.2.0).
-		( new \Intercessor\Database\Query\Requester_Meta_Query() )->delete_all_for_requester( $requester_id );
 
 		// Clean up any pending registration meta on the linked WP user.
 		if ( $requester->wp_user_id > 0 ) {
@@ -664,9 +656,6 @@ final class Admin_Loader {
 			delete_user_meta( $requester->wp_user_id, Registration_Handler::META_EXPIRY );
 			delete_user_meta( $requester->wp_user_id, Registration_Handler::META_SOURCE_URL );
 		}
-
-		// Delete the requester row itself.
-		$rq_query->delete_item( $requester_id );
 
 		wp_safe_redirect(
 			add_query_arg(

@@ -75,12 +75,19 @@ final class Display_Page {
 	 * @return void
 	 */
 	public function register_settings(): void {
-		$registry        = new Registry( $this->get_schema() );
+		$registry        = $this->get_registry();
 		$repository      = new Repository( self::OPTION_KEY );
 		$sanitizer       = new Sanitizer( $registry );
 		$this->renderer  = new Renderer( $registry, $repository, $sanitizer );
 
 		$this->renderer->init();
+	}
+
+	/**
+	 * Share the settings schema with tools without registering page hooks.
+	 */
+	public function get_registry(): Registry {
+		return new Registry( $this->get_schema() );
 	}
 
 	/**
@@ -150,7 +157,7 @@ final class Display_Page {
 	 * @return string HTML (printed through wp_kses_post()).
 	 */
 	private function manage_page_desc(): string {
-		$desc = esc_html__( 'Guests who submit a prayer request get a receipt code to view, edit or withdraw it. The confirmation email links to this page, which must contain the "Manage My Request" block.', 'intercessor' );
+		$desc = esc_html__( 'Confirmation emails link to the page where guests can use their receipt codes. Select a page containing My Prayer Requests, or keep a legacy Manage My Request page. Automatic selection prefers My Prayer Requests.', 'intercessor' );
 
 		// The checks below query the database, so they run only on this
 		// settings screen (the schema is built on every admin request).
@@ -265,7 +272,7 @@ final class Display_Page {
 					'fields' => [
 						[
 							'id'      => 'receipt_manage_page',
-							'label'   => esc_html__( 'Manage My Request Page', 'intercessor' ),
+							'label'   => esc_html__( 'Receipt Link Page', 'intercessor' ),
 							'desc'    => $this->manage_page_desc(),
 							'type'    => 'select',
 							'default' => '0',
@@ -273,6 +280,7 @@ final class Display_Page {
 						],
 					],
 				],
+				'categories' => \Intercessor\Util\Prayer_Categories::schema_section(),
 				'site_terms' => [
 					'title'  => esc_html__( 'Site Terms', 'intercessor' ),
 					'fields' => [
@@ -410,6 +418,7 @@ final class Display_Page {
 						],
 					],
 				],
+				'email_templates' => \Intercessor\Util\Email_Templates::schema_section(),
 				'cron_notifications' => [
 					'title'  => esc_html__( 'Prayer-Count Notifications (Scheduled)', 'intercessor' ),
 					'fields' => [

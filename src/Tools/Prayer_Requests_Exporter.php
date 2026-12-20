@@ -70,6 +70,7 @@ final class Prayer_Requests_Exporter extends Abstract_Exporter {
 			__( 'Answered',       'intercessor' ),
 			__( 'Praise Report',  'intercessor' ),
 			__( 'Praise Report Status', 'intercessor' ),
+			'Category ID',
 		);
 
 		if ( Settings::get( 'export_include_content', true ) ) {
@@ -80,75 +81,52 @@ final class Prayer_Requests_Exporter extends Abstract_Exporter {
 	}
 
 	/**
-	 * Fetch all prayer requests matching the configured status filter and build CSV rows.
+	 * Stream request rows without buffering the full result.
 	 *
-	 * Respects both the 'export_status_filter' and 'export_include_content'
-	 * settings. Resolves each requester's name and email via a secondary query,
-	 * replacing both with appropriate values for anonymous submissions.
-	 * All requests are fetched without a row limit (number = 0).
-	 *
-	 * @since  1.0.0
-	 * @return array<int, array<int, scalar>> Indexed list of CSV row value arrays.
+	 * @return \Generator<int, array<int, scalar>>
 	 */
-	protected function get_rows(): array {
-		$prayerQuery    = new Prayer_Request_Query();
-		$requesterQuery = new Requester_Query();
+	protected function get_rows_stream(): \Generator {
+		$requests = new Prayer_Request_Query();
+		$requesters = new Requester_Query();
+		$status = Settings::get( 'export_status_filter', '' );
+		$filters = '' !== $status && 'all' !== $status ? array( 'status' => $status ) : array();
+		$include_content = (bool) Settings::get( 'export_include_content', true );
+		$include_private = self::can_export_private();
 
-		$statusFilter = Settings::get( 'export_status_filter', '' );
-
-		$args = array( 'number' => 0, 'orderby' => 'id', 'order' => 'ASC' );
-
-		if ( $statusFilter !== '' && $statusFilter !== 'all' ) {
-			$args['status'] = $statusFilter;
-		}
-
-		$requests       = $prayerQuery->get_items( $args );
-		$includeContent = Settings::get( 'export_include_content', true );
-		$includePrivate = self::can_export_private();
-		$rows           = array();
-
-		foreach ( $requests as $request ) {
-			if ( ! $includePrivate && $request->is_private() ) {
-				continue;
-			}
-
-			$requesterName  = '';
-			$requesterEmail = '';
-
-			if ( ! $request->is_anonymous() && $request->requester_id > 0 ) {
-				$requester = $requesterQuery->get_item( $request->requester_id );
-				if ( $requester ) {
-					$requesterName  = $requester->get_display_name();
-					$requesterEmail = $requester->email;
+		foreach ( $requests->iterate_batches( $filters, 50 ) as $batch ) {
+			$visible = array_filter( $batch, static fn( $request ): bool => $include_private || ! $request->is_private() );
+			$ids = array();
+			foreach ( $visible as $request ) {
+				if ( ! $request->is_anonymous() && $request->requester_id > 0 ) {
+					$ids[ $request->requester_id ] = $request->requester_id;
 				}
-			} else {
-				$requesterName = __( '[Anonymous]', 'intercessor' );
 			}
+			$contacts = $requesters->get_items_by_ids( $ids );
 
-			$row = array(
-				$request->id,
-				$request->subject,
-				$request->status,
-			);
-
-			if ( $includeContent ) {
-				$row[] = wp_strip_all_tags( $request->content );
+			foreach ( $visible as $request ) {
+				$anonymous = $request->is_anonymous();
+				$contact = $anonymous ? null : ( $contacts[ $request->requester_id ] ?? null );
+				$row = array( $request->id, $request->subject, $request->status );
+				if ( $include_content ) {
+					$row[] = wp_strip_all_tags( $request->content );
+				}
+				yield array_merge(
+					$row,
+					array(
+						$anonymous || $request->requester_id <= 0 ? __( '[Anonymous]', 'intercessor' ) : ( $contact ? $contact->get_display_name() : '' ),
+						$contact ? $contact->email : '',
+						$anonymous ? __( 'Yes', 'intercessor' ) : __( 'No', 'intercessor' ),
+						$request->is_public() ? __( 'Yes', 'intercessor' ) : __( 'No', 'intercessor' ),
+						$request->moderator_note,
+						$request->date_created,
+						$request->date_modified,
+						$request->is_answered() ? gmdate( 'Y-m-d H:i:s', $request->answered_at ) : '',
+						$include_content ? $request->praise_report : '',
+						$request->praise_status,
+						$request->category,
+					)
+				);
 			}
-
-			$row[] = $requesterName;
-			$row[] = $requesterEmail;
-			$row[] = $request->is_anonymous() ? __( 'Yes', 'intercessor' ) : __( 'No', 'intercessor' );
-			$row[] = $request->is_public()    ? __( 'Yes', 'intercessor' ) : __( 'No', 'intercessor' );
-			$row[] = $request->moderator_note;
-			$row[] = $request->date_created;
-			$row[] = $request->date_modified;
-			$row[] = $request->is_answered() ? gmdate( 'Y-m-d H:i:s', $request->answered_at ) : '';
-			$row[] = $includeContent ? $request->praise_report : '';
-			$row[] = $request->praise_status;
-
-			$rows[] = $row;
 		}
-
-		return $rows;
 	}
 }

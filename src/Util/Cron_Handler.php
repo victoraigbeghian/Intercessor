@@ -359,7 +359,7 @@ final class Cron_Handler {
 
 			$requester = $req_query->get_item( $request->requester_id );
 
-			if ( ! $requester || empty( $requester->email ) ) {
+			if ( ! $requester || $requester->identity_conflict || empty( $requester->email ) ) {
 				continue;
 			}
 

@@ -56,6 +56,8 @@ if ( $requester_id > 0 ) {
 		</div>
 	<?php endif; ?>
 
+	<?php $table->views(); ?>
+
 	<form method="get">
 		<input type="hidden" name="page" value="intercessor-requesters">
 		<?php $table->display(); ?>

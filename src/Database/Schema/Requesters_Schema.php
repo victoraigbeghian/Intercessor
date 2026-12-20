@@ -34,6 +34,12 @@ final class Requesters_Schema extends Schema {
 	 */
 	public array $columns = array(
 		array(
+			'name'    => 'identity_conflict',
+			'type'    => 'tinyint',
+			'length'  => '1',
+			'default' => '0',
+		),
+		array(
 			'name'     => 'id',
 			'type'     => 'bigint',
 			'length'   => '20',

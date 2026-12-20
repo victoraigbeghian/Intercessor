@@ -105,3 +105,10 @@ if ( ! function_exists( 'delete_option' ) ) {
 		return true;
 	}
 }
+
+if ( ! function_exists( 'wp_unique_id' ) ) {
+	function wp_unique_id( string $prefix = '' ): string {
+		static $id = 0;
+		return $prefix . ++$id;
+	}
+}
