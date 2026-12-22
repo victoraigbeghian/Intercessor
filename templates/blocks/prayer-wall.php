@@ -5,7 +5,8 @@
  * Variables provided by Prayer_Wall_Block::render():
  *
  * @var \Intercessor\Database\Row\Prayer_Request[] $items          Prayer request rows.
- * @var \Intercessor\Database\Query\Requester_Query $requesterQuery Query instance for name lookups.
+ * @var array<int, string> $author_names Display names indexed by requester ID.
+ * @var array<int, int>    $prayer_totals Totals indexed by request ID.
  * @var bool   $showDate     Whether to display the submission date.
  * @var bool   $showAuthor   Whether to display the requester name.
  * @var int    $paged        Current page number.
@@ -22,10 +23,8 @@ declare(strict_types=1);
 defined( 'ABSPATH' ) || exit;
 
 use Intercessor\Admin\Settings;
-use Intercessor\Database\Query\Prayed_Count_Query;
 
 $dateFormat  = Settings::get( 'date_format' ) ?: get_option( 'date_format' );
-$countQuery  = new Prayed_Count_Query();
 
 // Pass the prayer-wall interaction config via wp_add_inline_script().
 // Guard with a flag so multiple Prayer_Wall blocks on one page only
@@ -62,18 +61,17 @@ if ( ! defined( 'INTERCESSOR_PRAY_CONFIG_PRINTED' ) ) {
 			<?php foreach ( $items as $item ) :
 				$displayName = '';
 				if ( $showAuthor && ! $item->is_anonymous() && $item->requester_id > 0 ) {
-					$requester   = $requesterQuery->get_item( $item->requester_id );
-					$displayName = $requester ? esc_html( $requester->get_display_name() ) : '';
+					$displayName = esc_html( $author_names[ $item->requester_id ] ?? '' );
 				}
-				$prayedTotal = $countQuery->get_total_for_request( $item->id );
+				$prayedTotal = $prayer_totals[ $item->id ] ?? 0;
+				$answered = $item->is_answered();
+				$praise = $item->published_praise();
 			?>
-				<li class="intercessor-request-item intercessor-status-<?php echo esc_attr( $item->status ); ?><?php echo $item->is_answered() ? ' intercessor-request-item--answered' : ''; ?>">
+				<li class="intercessor-request-item intercessor-status-<?php echo esc_attr( $item->status ); ?><?php echo $answered ? ' intercessor-request-item--answered' : ''; ?>">
 
 					<h3 class="intercessor-request-subject">
 						<?php echo esc_html( $item->subject ); ?>
-						<?php if ( $item->is_answered() ) : ?>
-							<span class="intercessor-answered-badge"><?php esc_html_e( 'Answered', 'intercessor' ); ?></span>
-						<?php endif; ?>
+
 					</h3>
 
 					<div class="intercessor-request-meta">
@@ -90,6 +88,9 @@ if ( ! defined( 'INTERCESSOR_PRAY_CONFIG_PRINTED' ) ) {
 								<?php endif; ?>
 							</span>
 						<?php endif; ?>
+						<?php if ( ! empty( $showCategory ) && '' !== $item->category ) : ?>
+							<span class="intercessor-request-category"><?php echo esc_html( \Intercessor\Util\Prayer_Categories::label( $item->category ) ); ?></span>
+						<?php endif; ?>
 
 						<?php if ( $showDate && $item->date_created ) : ?>
 							<time class="intercessor-request-date"
@@ -103,36 +104,37 @@ if ( ! defined( 'INTERCESSOR_PRAY_CONFIG_PRINTED' ) ) {
 						<?php echo wp_kses_post( wpautop( $item->content ) ); ?>
 					</div>
 
-					<?php // ── Answered prayer (1.2.0) ───────────────────────── ?>
-					<?php if ( $item->is_answered() ) :
-						$praise = $item->published_praise();
-					?>
-						<div class="intercessor-answered">
-							<?php if ( '' !== $praise ) : ?>
-								<p class="intercessor-answered__title"><?php esc_html_e( 'Praise report', 'intercessor' ); ?></p>
-								<?php echo wp_kses_post( wpautop( esc_html( $praise ) ) ); ?>
-							<?php else : ?>
-								<p><?php echo esc_html( \Intercessor\Util\Answered_Prayer::default_message() ); ?></p>
-							<?php endif; ?>
-						</div>
-					<?php endif; ?>
-
-					<?php // ── "I prayed for this" button ───────────────── ?>
 					<div class="intercessor-pray-action">
 						<button
+							type="button"
 							class="intercessor-pray-btn"
-							data-request-id="<?php echo absint( $item->id ); ?>"
-							aria-label="<?php esc_attr_e( 'I prayed for this request', 'intercessor' ); ?>"
+							<?php if ( $answered ) : ?>
+								disabled
+							<?php else : ?>
+								data-request-id="<?php echo absint( $item->id ); ?>"
+								aria-label="<?php esc_attr_e( 'I prayed for this request', 'intercessor' ); ?>"
+							<?php endif; ?>
 						>
 							<span class="intercessor-pray-icon ipr-icon ipr-icon-praying" aria-hidden="true"></span>
 							<span class="intercessor-pray-label">
-								<?php esc_html_e( 'I prayed for this', 'intercessor' ); ?>
+								<?php if ( $answered ) : ?>
+									<?php esc_html_e( 'Prayer request answered', 'intercessor' ); ?>
+								<?php else : ?>
+									<?php esc_html_e( 'I prayed for this', 'intercessor' ); ?>
+								<?php endif; ?>
 							</span>
 							<span class="intercessor-pray-count" aria-label="<?php esc_attr_e( 'prayers', 'intercessor' ); ?>">
 								<?php echo absint( $prayedTotal ); ?>
 							</span>
 						</button>
 					</div>
+
+					<?php if ( '' !== $praise ) : ?>
+						<details class="intercessor-answered">
+							<summary><?php esc_html_e( 'View praise report', 'intercessor' ); ?></summary>
+							<?php echo wp_kses_post( wpautop( esc_html( $praise ) ) ); ?>
+						</details>
+					<?php endif; ?>
 
 				</li>
 			<?php endforeach; ?>

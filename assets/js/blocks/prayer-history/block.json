@@ -3,10 +3,10 @@
     "apiVersion": 3,
     "name": "intercessor/prayer-history",
     "version": "1.0.0",
-    "title": "Prayer History",
+    "title": "My Prayer Requests",
     "category": "widgets",
     "icon": "backup",
-    "description": "Display the status timeline for a prayer request.",
+    "description": "Let signed-in users view their prayer history and guests manage a request with a receipt code.",
     "keywords": ["prayer", "history", "timeline", "status", "intercessor"],
     "textdomain": "intercessor",
     "attributes": {

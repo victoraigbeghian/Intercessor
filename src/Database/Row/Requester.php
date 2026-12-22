@@ -57,6 +57,9 @@ final class Requester extends Row {
 	 */
 	public int $wp_user_id = 0;
 
+	/** Legacy identity excluded from automatic linking and privacy matches. */
+	public int $identity_conflict = 0;
+
 	/**
 	 * First name of the requester (since v1.0.2).
 	 *
@@ -128,6 +131,7 @@ final class Requester extends Row {
 
 		$this->id         = (int) $this->id;
 		$this->wp_user_id = (int) $this->wp_user_id;
+		$this->identity_conflict = (int) $this->identity_conflict;
 	}
 
 	/**
@@ -137,7 +141,7 @@ final class Requester extends Row {
 	 * @return bool True when wp_user_id is greater than zero.
 	 */
 	public function is_linked_to_user(): bool {
-		return $this->wp_user_id > 0;
+		return $this->wp_user_id > 0 && 0 === $this->identity_conflict;
 	}
 
 	/**

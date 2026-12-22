@@ -18,6 +18,7 @@ define( 'ABSPATH', rtrim( $intercessor_core_dir, '/\\' ) . '/' );
 
 define( 'WP_DEFAULT_THEME', 'default' );
 define( 'WP_DEBUG', true );
+define( 'WP_HTTP_BLOCK_EXTERNAL', true );
 
 define( 'DB_NAME', getenv( 'WP_TESTS_DB_NAME' ) ?: 'wordpress_tests' );
 define( 'DB_USER', getenv( 'WP_TESTS_DB_USER' ) ?: 'root' );

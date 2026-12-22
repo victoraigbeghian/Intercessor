@@ -18,28 +18,33 @@ registerBlockType( metadata.name, {
             className: 'intercessor-prayer-wall-editor',
         } );
 
-        const { limit, showDate, showAuthor, status } = attributes;
+        const { limit, showDate, showAuthor, answeredOnly, categoryFilter } = attributes;
+        const categories = Object.entries( window.intercessorPrayerCategories || {} );
+        if ( categoryFilter && ! categories.some( ( [ id ] ) => id === categoryFilter ) ) {
+            categories.push( [ categoryFilter, categoryFilter ] );
+        }
 
         return (
             <>
                 <InspectorControls>
                     <PanelBody title={ __( 'Wall Settings', 'intercessor' ) }>
+                        { categories.length > 0 && (
+                            <SelectControl
+                                label={ __( 'Show category', 'intercessor' ) }
+                                value={ categoryFilter }
+                                options={ [
+                                    { label: __( 'All categories', 'intercessor' ), value: '' },
+                                    ...categories.map( ( [ value, label ] ) => ( { value, label } ) ),
+                                ] }
+                                onChange={ ( value ) => setAttributes( { categoryFilter: value } ) }
+                            />
+                        ) }
                         <RangeControl
                             label={ __( 'Items per Page', 'intercessor' ) }
                             value={ limit }
                             onChange={ ( val ) => setAttributes( { limit: val } ) }
                             min={ 1 }
                             max={ 50 }
-                        />
-                        <SelectControl
-                            label={ __( 'Show Requests with Status', 'intercessor' ) }
-                            value={ status }
-                            options={ [
-                                { label: __( 'Approved', 'intercessor' ), value: 'approved' },
-                                { label: __( 'Pending (admin only)', 'intercessor' ), value: 'pending' },
-                                { label: __( 'All', 'intercessor' ), value: 'all' },
-                            ] }
-                            onChange={ ( val ) => setAttributes( { status: val } ) }
                         />
                         <ToggleControl
                             label={ __( 'Show Submission Date', 'intercessor' ) }
@@ -51,6 +56,11 @@ registerBlockType( metadata.name, {
                             checked={ showAuthor }
                             onChange={ ( val ) => setAttributes( { showAuthor: val } ) }
                         />
+                        <ToggleControl
+                            label={ __( 'Show answered requests only', 'intercessor' ) }
+                            checked={ answeredOnly }
+                            onChange={ ( val ) => setAttributes( { answeredOnly: val } ) }
+                        />
                     </PanelBody>
                 </InspectorControls>
 
@@ -60,7 +70,7 @@ registerBlockType( metadata.name, {
                             { __( '📋 Prayer Wall', 'intercessor' ) }
                         </p>
                         <p className="intercessor-editor-hint">
-                            { __(
+                            { answeredOnly ? __( 'Displays answered prayer requests approved for the Prayer Wall.', 'intercessor' ) : __(
                                 'Displays the most recent approved prayer requests.',
                                 'intercessor'
                             ) }

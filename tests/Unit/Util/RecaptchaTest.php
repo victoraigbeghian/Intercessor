@@ -155,7 +155,8 @@ class RecaptchaTest extends TestCase {
 			'recaptcha_version'    => 'v2',
 		] );
 		$html = Recaptcha::widget_html();
-		$this->assertStringContainsString( 'g-recaptcha', $html );
+		$this->assertStringContainsString( 'intercessor-recaptcha-widget', $html );
+		$this->assertStringNotContainsString( 'id=', $html );
 		$this->assertStringContainsString( 'my_site_key', $html );
 	}
 

@@ -173,7 +173,7 @@ final class Registration_Handler {
 		$token  = self::generate_token();
 		$expiry = time() + self::TOKEN_TTL;
 
-		update_user_meta( $user_id, self::META_TOKEN,      $token );
+		update_user_meta( $user_id, self::META_TOKEN,      self::token_digest( $token ) );
 		update_user_meta( $user_id, self::META_EXPIRY,     (string) $expiry );
 
 		// Store the source page URL (posted by the form) so the confirmation
@@ -226,46 +226,86 @@ final class Registration_Handler {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$token = sanitize_text_field( wp_unslash( $_GET['intercessor_confirm_email'] ) );
 
-		if ( strlen( $token ) !== 64 || ! ctype_xdigit( $token ) ) {
-			self::redirect_after_confirm( 'invalid', '' );
+		\Intercessor\Http\Private_Response::protect_page();
+		$result = self::consume_confirmation( $token );
+		if ( 'confirmed' !== $result['status'] ) {
+			self::redirect_after_confirm( $result['status'], $result['source_url'] );
 			return;
 		}
-
-		// Find the user by token.
-		$users = get_users( array(
-			'meta_key'   => self::META_TOKEN, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-			'meta_value' => $token,           // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
-			'number'     => 1,
-			'fields'     => 'ids',
-		) );
-
-		if ( empty( $users ) ) {
-			self::redirect_after_confirm( 'invalid', '' );
-			return;
-		}
-
-		$user_id    = (int) $users[0];
-		$expiry     = (int) get_user_meta( $user_id, self::META_EXPIRY,     true );
-		$source_url = (string) get_user_meta( $user_id, self::META_SOURCE_URL, true );
-
-		if ( $expiry < time() ) {
-			self::cleanup_token_meta( $user_id );
-			self::redirect_after_confirm( 'expired', $source_url );
-			return;
-		}
-
-		self::mark_confirmed( $user_id );
 
 		// The account has a random password nobody knows. Send the person
 		// who just proved they own the address straight on to choose one.
-		$set_password_url = self::set_password_url( $user_id, $source_url );
+		$set_password_url = self::set_password_url( $result['user_id'], $result['source_url'] );
 
 		if ( $set_password_url !== '' ) {
 			wp_safe_redirect( $set_password_url );
 			exit;
 		}
 
-		self::redirect_after_confirm( 'confirmed', $source_url );
+		self::redirect_after_confirm( 'confirmed', $result['source_url'] );
+	}
+
+	/**
+	 * Consume a pending confirmation once. Legacy tokens remain valid
+	 * until their original expiry, and are removed when used or rotated.
+	 *
+	 * @return array{status: string, user_id: int, source_url: string}
+	 */
+	public static function consume_confirmation( string $token ): array {
+		global $wpdb;
+
+		$invalid = array( 'status' => 'invalid', 'user_id' => 0, 'source_url' => '' );
+		if ( strlen( $token ) !== 64 || ! ctype_xdigit( $token ) ) {
+			return $invalid;
+		}
+
+		$digest = self::token_digest( $token );
+		$users  = get_users(
+			array(
+				'meta_query' => array(
+					array( 'key' => self::META_TOKEN, 'value' => array( $digest, $token ), 'compare' => 'IN' ),
+				),
+				'number' => 1,
+				'fields' => 'ids',
+			)
+		);
+		$user_id = (int) ( $users[0] ?? 0 );
+		if ( ! $user_id || ! self::is_pending( $user_id ) ) {
+			return $invalid;
+		}
+
+		$stored = (string) get_user_meta( $user_id, self::META_TOKEN, true );
+		if ( ! hash_equals( $stored, $digest ) && ! hash_equals( $stored, $token ) ) {
+			return $invalid;
+		}
+
+		$expired    = (int) get_user_meta( $user_id, self::META_EXPIRY, true ) <= time();
+		$source_url = (string) get_user_meta( $user_id, self::META_SOURCE_URL, true );
+
+		// Compare and delete in the same statement so concurrent clicks or
+		// resends cannot consume a replacement token or reuse this one.
+		$deleted = $wpdb->query(
+			$wpdb->prepare(
+				'DELETE FROM %i WHERE user_id = %d AND meta_key = %s AND BINARY meta_value = %s',
+				$wpdb->usermeta, $user_id, self::META_TOKEN, $stored
+			)
+		);
+		if ( ! $deleted ) {
+			return $invalid;
+		}
+		wp_cache_delete( $user_id, 'user_meta' );
+		wp_cache_set_users_last_changed();
+
+		if ( $expired ) {
+			return array( 'status' => 'expired', 'user_id' => 0, 'source_url' => $source_url );
+		}
+
+		self::mark_confirmed( $user_id );
+		return array( 'status' => 'confirmed', 'user_id' => $user_id, 'source_url' => $source_url );
+	}
+
+	private static function token_digest( string $token ): string {
+		return 'sha256:' . hash( 'sha256', $token );
 	}
 
 	/**
@@ -581,10 +621,14 @@ final class Registration_Handler {
 	 * @return void
 	 */
 	public static function resend_confirmation( int $user_id, string $email, string $first_name ): void {
+		if ( ! self::is_pending( $user_id ) ) {
+			return;
+		}
+
 		$token  = self::generate_token();
 		$expiry = time() + self::TOKEN_TTL;
 
-		update_user_meta( $user_id, self::META_TOKEN,  $token );
+		update_user_meta( $user_id, self::META_TOKEN,  self::token_digest( $token ) );
 		update_user_meta( $user_id, self::META_EXPIRY, (string) $expiry );
 
 		self::send_confirmation_email( $user_id, $email, $first_name, $token );

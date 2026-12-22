@@ -321,6 +321,11 @@ final class Requester_View {
 		}
 		?>
 		
+		<?php if ( $r->identity_conflict ) : ?>
+			<div class="notice notice-warning"><p>
+				<?php esc_html_e( 'This legacy requester needs identity review. Verify who the records belong to before sharing or erasing them.', 'intercessor' ); ?>
+			</p></div>
+		<?php endif; ?>
 		<?php if ( $reg_resent ) : ?>
 			<div class="notice notice-success is-dismissible"><p>
 				<?php esc_html_e( 'Confirmation email resent.', 'intercessor' ); ?>

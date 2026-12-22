@@ -15,6 +15,8 @@ defined( 'ABSPATH' ) || exit;
 use Intercessor\BerlinDB\Query;
 use Intercessor\Database\Row\Prayer_Request;
 use Intercessor\Database\Schema\Prayer_Requests_Schema;
+use Intercessor\Database\Table_Registry;
+use Intercessor\Database\Transaction;
 
 /**
  * Provides CRUD and domain-specific query methods for the prayer_requests table.
@@ -35,12 +37,83 @@ use Intercessor\Database\Schema\Prayer_Requests_Schema;
 final class Prayer_Request_Query extends Query {
 
 	/**
+	 * Get counts for one batch of requester IDs.
+	 *
+	 * @param int[] $ids Requester IDs.
+	 * @return array<int, int>
+	 */
+	public function count_by_requester( array $ids ): array {
+		global $wpdb;
+		if ( ! $ids ) {
+			return array();
+		}
+		$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT requester_id, COUNT(*) AS total FROM %i
+				 WHERE requester_id IN ({$placeholders}) GROUP BY requester_id",
+				array_merge( array( $this->fq_table_name ), $ids )
+			)
+		);
+		if ( $wpdb->last_error ) {
+			throw new \RuntimeException( 'Could not count the requests in an export batch.' );
+		}
+		return array_map( 'intval', array_column( $rows, 'total', 'requester_id' ) );
+	}
+
+	/**
+	 * Read one page of a requester's own history, newest first.
+	 *
+	 * @return array{items: Prayer_Request[], newer: int, older: int}
+	 */
+	public function get_history_page( int $requester_id, int $boundary_id = 0, bool $toward_newer = false ): array {
+		global $wpdb;
+
+		if ( $requester_id <= 0 ) {
+			return array( 'items' => array(), 'newer' => 0, 'older' => 0 );
+		}
+
+		$size = 20;
+		$anchor = $boundary_id > 0
+			? ( $this->get_items( array( 'requester_id' => $requester_id, 'id' => $boundary_id, 'number' => 1 ) )[0] ?? null )
+			: null;
+
+		$sql = 'SELECT * FROM %i WHERE requester_id = %d';
+		$args = array( $this->fq_table_name, $requester_id );
+		$ascending = $anchor && $toward_newer;
+		if ( $anchor ) {
+			$comparison = $ascending ? '>' : '<';
+			$sql .= " AND (date_created {$comparison} %s OR (date_created = %s AND id {$comparison} %d))";
+			array_push( $args, $anchor->date_created, $anchor->date_created, $anchor->id );
+		}
+		$sql .= $ascending ? ' ORDER BY date_created ASC, id ASC LIMIT %d' : ' ORDER BY date_created DESC, id DESC LIMIT %d';
+		$args[] = $size + 1;
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $args ) );
+
+		// If records disappeared between clicks, return to a navigable page.
+		if ( ! $rows && $anchor && ! $wpdb->last_error ) {
+			return $this->get_history_page( $requester_id );
+		}
+		$has_more = count( $rows ) > $size;
+		$items = array_map( array( $this, 'shapeItem' ), array_slice( $rows, 0, $size ) );
+		if ( $ascending ) {
+			$items = array_reverse( $items );
+		}
+		return array(
+			'items' => $items,
+			'newer' => ( $ascending ? $has_more : (bool) $anchor ) ? ( $items[0]->id ?? 0 ) : 0,
+			'older' => ( $ascending || $has_more ) && $items ? end( $items )->id : 0,
+		);
+	}
+
+	/**
 	 * The complete set of valid prayer_requests.status values.
 	 *
 	 * @since 1.0.2
 	 * @var   string[]
 	 */
 	public const VALID_STATUSES = array( 'pending', 'approved', 'rejected', 'archived', 'private' );
+	public const WARRIOR_STATUSES = array( 'approved', 'private' );
 
 	/**
 	 * Shared prefix for all Intercessor table names.
@@ -179,8 +252,6 @@ final class Prayer_Request_Query extends Query {
 	 * @param  array<string, mixed> $args {
 	 *     Optional. Override arguments merged on top of defaults.
 	 *
-	 *     @type string $status    Request status filter. Default 'approved'.
-	 *     @type int    $is_public Visibility flag filter. Default 1.
 	 *     @type string $orderby   Column to sort by. Default 'date_created'.
 	 *     @type string $order     Sort direction, 'ASC' or 'DESC'. Default 'DESC'.
 	 *     @type int    $number    Maximum rows to return. Default 20.
@@ -189,14 +260,37 @@ final class Prayer_Request_Query extends Query {
 	 * @return PrayerRequest[] Array of hydrated PrayerRequest row objects.
 	 */
 	public function get_public_approved( array $args = [] ): array {
-		$defaults = array(
-			'status'    => 'approved',
-			'is_public' => 1,
+		if ( ! Table_Registry::is_audience_ready() ) {
+			return array();
+		}
+
+		$args = array_merge( array(
 			'orderby'   => 'date_created',
 			'order'     => 'DESC',
-		);
+		), $args, self::public_scope() );
 
-		return $this->get_items( array_merge( $defaults, $args ) );
+		return $this->get_items( $args );
+	}
+
+	public function count_public_approved( bool $answered_only = false, string $category = '' ): int {
+		$filters = self::public_scope() + array( 'answered' => $answered_only );
+		if ( '' !== $category ) {
+			$filters['category'] = $category;
+		}
+		return Table_Registry::is_audience_ready()
+			? $this->count_items( $filters )
+			: 0;
+	}
+
+	protected function buildWhere( array $args, array $conditions = [] ): array {
+		if ( ! empty( $args['answered'] ) ) {
+			$conditions[] = '`answered_at` > 0';
+		}
+		return parent::buildWhere( $args, $conditions );
+	}
+
+	private static function public_scope(): array {
+		return array( 'status' => 'approved', 'is_public' => 1, 'is_team_only' => 0 );
 	}
 
 	/**
@@ -230,55 +324,100 @@ final class Prayer_Request_Query extends Query {
 	 * @return bool              True when the update succeeded; false otherwise.
 	 */
 	public function update_status( int $id, string $newStatus, string $note = '' ): bool {
-		$item = $this->get_item( $id );
-
-		if ( ! $item ) {
+		if ( ! Table_Registry::is_audience_ready() || ! in_array( $newStatus, self::VALID_STATUSES, true ) ) {
 			return false;
 		}
 
-		$newStatus = self::resolve_status( $item, $newStatus );
-		$fields    = array( 'status' => $newStatus );
+		return Transaction::run(
+			array( 'prayer_requests', 'prayer_history' ),
+			function () use ( $id, $newStatus, $note ): bool {
+				$item = $this->get_item_for_update( $id );
+				return $item && $this->write_transition( $item, $newStatus, $note );
+			}
+		);
+	}
 
-		// is_public = 0 records that the request is to be kept private. A
-		// private request is submitted as pending with is_public = 0 (1.2.0),
-		// and the flag must survive moderation so approval can make it
-		// private (resolve_status()). So:
-		//  - moving to private always clears it;
-		//  - only a moderator's explicit move from private to approved sets
-		//    it again, which publishes the request;
-		//  - every other move (pending, rejected, archived) leaves it as is.
+	/**
+	 * Save content and requeue moderation as a single write with its history.
+	 */
+	public function requeue_edit( int $id, array $changes, string $note ): bool {
+		if ( ! Table_Registry::is_audience_ready() ) {
+			return false;
+		}
+
+		$changes = array_intersect_key( $changes, array( 'subject' => true, 'content' => true, 'moderator_note' => true ) );
+		return Transaction::run(
+			array( 'prayer_requests', 'prayer_history' ),
+			function () use ( $id, $changes, $note ): bool {
+				$item = $this->get_item_for_update( $id );
+				return $item && $this->write_transition( $item, 'pending', $note, $changes, false );
+			}
+		);
+	}
+
+	private function write_transition( Prayer_Request $item, string $requested, string $note, array $changes = array(), bool $record_unchanged = true ): bool {
+		$newStatus = self::resolve_status( $item, $requested );
+		$fields    = array( 'status' => $newStatus ) + $changes;
 		if ( 'private' === $newStatus ) {
 			$fields['is_public'] = 0;
 		} elseif ( 'approved' === $newStatus && 'private' === $item->status ) {
 			$fields['is_public'] = 1;
 		}
 
-		$updated = $this->update_item( $id, $fields );
-
-		if ( $updated ) {
-			$historyQuery = new Prayer_History_Query();
-			$historyQuery->add_item(
-				array(
-					'prayer_request_id' => $id,
-					'old_status'        => $item->status,
-					'new_status'        => $newStatus,
-					'actor_user_id'     => get_current_user_id(),
-					'note'              => $note,
-				)
-			);
+		if ( ! $this->update_item( $item->id, $fields ) ) {
+			return false;
 		}
 
-		return $updated;
+		if ( ! $record_unchanged && $newStatus === $item->status ) {
+			return true;
+		}
+
+		return (bool) ( new Prayer_History_Query() )->add_item(
+			array(
+				'prayer_request_id' => $item->id,
+				'old_status'        => $item->status,
+				'new_status'        => $newStatus,
+				'actor_user_id'     => get_current_user_id(),
+				'note'              => $note,
+			)
+		);
+	}
+
+	/**
+	 * Update a guest receipt without changing the request's content timestamp.
+	 */
+	public function write_receipt( int $id, string $hash, int $expires ): bool {
+		global $wpdb;
+
+		$changed = $wpdb->update(
+			$this->fq_table_name,
+			array(
+				'receipt_hash'         => $hash,
+				'receipt_expires_at'   => $expires,
+				'receipt_failures'     => 0,
+				'receipt_locked_until' => 0,
+			),
+			array( 'id' => $id ),
+			array( '%s', '%d', '%d', '%d' ),
+			array( '%d' )
+		);
+		return 1 === $changed || ( 0 === $changed && '' === $hash && (bool) $this->get_item( $id ) );
+	}
+
+	private function get_item_for_update( int $id ): ?Prayer_Request {
+		global $wpdb;
+		$row = $wpdb->get_row(
+			$wpdb->prepare( 'SELECT * FROM %i WHERE id = %d FOR UPDATE', $this->fq_table_name, $id )
+		);
+		return $row ? new Prayer_Request( $row ) : null;
 	}
 
 	/**
 	 * The status a requested status change really produces.
 	 *
-	 * Approving a request that is to be kept private (is_public = 0) makes
-	 * it private, not approved: a requester's wish for privacy is honoured
-	 * by every approval path (single, bulk, REST, auto-approve). Moving a
-	 * request that is already private to approved is a moderator's
-	 * deliberate choice to publish it and is left alone.
+	 * Honor the requester's audience even if the request has already been
+	 * reviewed. A staff-only moderation hold on a public submission can
+	 * still be lifted through individual approval.
 	 *
 	 * @since  1.2.0
 	 * @param  Prayer_Request $item      Request as it is now.
@@ -286,7 +425,8 @@ final class Prayer_Request_Query extends Query {
 	 * @return string                    Status to store.
 	 */
 	public static function resolve_status( Prayer_Request $item, string $requested ): string {
-		if ( 'approved' === $requested && ! $item->is_private_status() && ! $item->is_public() ) {
+		if ( 'approved' === $requested
+			&& ( $item->is_team_only() || ( ! $item->is_private_status() && ! $item->is_public() ) ) ) {
 			return 'private';
 		}
 
@@ -361,8 +501,9 @@ final class Prayer_Request_Query extends Query {
 	 */
 	public function bulk_delete( array $ids ): int {
 		$historyQuery = new Prayer_History_Query();
-		$noteQuery    = new \Intercessor\Database\Query\Prayer_Note_Query();
-		$countQuery   = new \Intercessor\Database\Query\Prayed_Count_Query();
+		$noteQuery    = new Prayer_Note_Query();
+		$countQuery   = new Prayed_Count_Query();
+		$metaQuery    = new Requester_Meta_Query();
 
 		$deleted = 0;
 
@@ -373,12 +514,18 @@ final class Prayer_Request_Query extends Query {
 				continue;
 			}
 
-			// Delete child records before the parent to avoid orphans.
-			$historyQuery->delete_all_for_request( $id );
-			$noteQuery->delete_all_for_request( $id );
-			$countQuery->delete_all_for_request( $id );
-
-			if ( $this->delete_item( $id ) ) {
+			$result = Transaction::run(
+				array( 'prayer_requests', 'prayer_history', 'prayer_notes', 'prayed_counts', 'requester_meta' ),
+				function () use ( $id, $historyQuery, $noteQuery, $countQuery, $metaQuery ): bool {
+					return $this->get_item_for_update( $id )
+						&& $historyQuery->delete_all_for_request( $id )
+						&& $noteQuery->delete_all_for_request( $id )
+						&& $countQuery->delete_all_for_request( $id )
+						&& $metaQuery->delete_all_for_request( $id )
+						&& $this->delete_item( $id );
+				}
+			);
+			if ( $result ) {
 				$deleted++;
 			}
 		}

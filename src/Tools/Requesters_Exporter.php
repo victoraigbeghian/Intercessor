@@ -21,10 +21,7 @@ use Intercessor\Database\Query\Prayer_Request_Query;
  * Column set: ID, Name, Email, Status, WP User ID, WP Username,
  * Total Requests, Date Registered, Date Modified.
  *
- * For each requester, a count_items() call determines how many prayer
- * requests are linked to their ID. WordPress usernames are resolved via
- * get_user_by() for accounts still present in the users table; deleted
- * accounts display '[deleted]'.
+ * Request totals and WordPress usernames are loaded once per batch.
  *
  * @since   1.0.0
  * @package Intercessor
@@ -64,54 +61,32 @@ final class Requesters_Exporter extends Abstract_Exporter {
 	}
 
 	/**
-	 * Fetch all requesters and build CSV rows.
+	 * Stream requester rows with one grouped request count per batch.
 	 *
-	 * Fetches all requester rows without a limit, then for each row performs
-	 * a count_items() query on the prayer_requests table and a get_user_by()
-	 * lookup for linked WordPress accounts. Both secondary lookups run per
-	 * row; export time scales linearly with the number of requesters.
-	 *
-	 * @since  1.0.0
-	 * @return array<int, array<int, scalar>> Indexed list of CSV row value arrays.
+	 * @return \Generator<int, array<int, scalar>>
 	 */
-	protected function get_rows(): array {
-		$requesterQuery = new Requester_Query();
-		$prayerQuery    = new Prayer_Request_Query();
+	protected function get_rows_stream(): \Generator {
+		$requesters = new Requester_Query();
+		$requests = new Prayer_Request_Query();
 
-		$requesters = $requesterQuery->get_items(
-			array(
-				'number'  => 0,
-				'orderby' => 'id',
-				'order'   => 'ASC',
-			)
-		);
-
-		$rows = array();
-
-		foreach ( $requesters as $requester ) {
-			$wpUsername = '';
-			if ( $requester->wp_user_id > 0 ) {
-				$wpUser     = get_user_by( 'id', $requester->wp_user_id );
-				$wpUsername = $wpUser ? $wpUser->user_login : __( '[deleted]', 'intercessor' );
+		foreach ( $requesters->iterate_batches() as $batch ) {
+			$counts = $requests->count_by_requester( array_column( $batch, 'id' ) );
+			$usernames = $this->get_usernames( array_column( $batch, 'wp_user_id' ) );
+			foreach ( $batch as $requester ) {
+				yield array(
+					$requester->id,
+					$requester->get_first_name(),
+					$requester->get_last_name(),
+					$requester->get_display_name(),
+					$requester->email,
+					$requester->status,
+					$requester->wp_user_id > 0 ? $requester->wp_user_id : '',
+					$requester->wp_user_id > 0 ? ( $usernames[ $requester->wp_user_id ] ?? __( '[deleted]', 'intercessor' ) ) : '',
+					$counts[ $requester->id ] ?? 0,
+					$requester->date_created,
+					$requester->date_modified,
+				);
 			}
-
-			$requestCount = $prayerQuery->count_items( array( 'requester_id' => $requester->id ) );
-
-			$rows[] = array(
-				$requester->id,
-				$requester->get_first_name(),
-				$requester->get_last_name(),
-				$requester->get_display_name(),
-				$requester->email,
-				$requester->status,
-				$requester->wp_user_id > 0 ? $requester->wp_user_id : '',
-				$wpUsername,
-				$requestCount,
-				$requester->date_created,
-				$requester->date_modified,
-			);
 		}
-
-		return $rows;
 	}
 }

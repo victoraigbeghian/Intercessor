@@ -49,6 +49,39 @@ class Prayed_Count_QueryTest extends WP_UnitTestCase {
 		$this->assertTrue( $result );
 	}
 
+	public function test_record_prayer_keeps_actor_rows_distinct_and_refuses_a_missing_parent(): void {
+		$this->assertTrue( $this->query->record_prayer( $this->request_id, 5, 'unused' ) );
+		$this->assertTrue( $this->query->record_prayer( $this->request_id, 5 ) );
+		$this->assertTrue( $this->query->record_prayer( $this->request_id, 0, 'synthetic-guest' ) );
+
+		$this->assertSame( 2, $this->query->find_by_actor( $this->request_id, 5, '' )->count );
+		$this->assertSame( 1, $this->query->find_by_actor( $this->request_id, 0, 'synthetic-guest' )->count );
+		$this->assertCount( 2, $this->query->get_for_request( $this->request_id ) );
+		$this->assertFalse( $this->query->record_prayer( $this->request_id + 100000 ) );
+		$this->assertSame(
+			array( $this->request_id => 3 ),
+			$this->query->get_totals_for_requests( array( $this->request_id, $this->request_id + 100000 ) )
+		);
+	}
+
+	public function test_database_rejects_duplicate_actor_rows_even_for_direct_inserts(): void {
+		global $wpdb;
+		$this->assertTrue( $this->query->record_prayer( $this->request_id, 8 ) );
+		$this->assertTrue( $this->query->record_prayer( $this->request_id, 0, 'synthetic-key' ) );
+		$this->assertFalse( $this->query->record_prayer( $this->request_id ) );
+
+		$table = $wpdb->prefix . 'intercessor_prayed_counts';
+		$previous = $wpdb->suppress_errors( true );
+		try {
+			$this->assertFalse( $wpdb->insert( $table, array( 'prayer_request_id' => $this->request_id, 'user_id' => 8, 'anonymous_key' => 'unused' ) ) );
+			$this->assertFalse( $wpdb->insert( $table, array( 'prayer_request_id' => $this->request_id, 'user_id' => 0, 'anonymous_key' => 'synthetic-key' ) ) );
+		} finally {
+			$wpdb->suppress_errors( $previous );
+		}
+		$this->assertTrue( $this->query->record_prayer( $this->request_id, 0, 'SYNTHETIC-KEY' ) );
+		$this->assertSame( 3, $this->query->get_total_for_request( $this->request_id ) );
+	}
+
 	public function test_record_prayer_returns_true_for_anonymous(): void {
 		$result = $this->query->record_prayer( $this->request_id, 0, 'fp_abc123' );
 		$this->assertTrue( $result );
@@ -57,6 +90,20 @@ class Prayed_Count_QueryTest extends WP_UnitTestCase {
 	// -------------------------------------------------------------------------
 	// get_total_for_request()
 	// -------------------------------------------------------------------------
+
+	public function test_public_count_write_refuses_answered_and_team_only_requests(): void {
+		$requests = new \Intercessor\Database\Query\Prayer_Request_Query();
+		$id = $requests->add_item( array( 'subject' => 'Public counter fixture', 'content' => 'Synthetic', 'status' => 'approved' ) );
+		$counts = new \Intercessor\Database\Query\Prayed_Count_Query();
+		$this->assertTrue( $counts->record_prayer( $id, 0, 'synthetic-counter', true ) );
+		$requests->update_item( $id, array( 'answered_at' => time() ) );
+		$this->assertFalse( $counts->record_prayer( $id, 0, 'synthetic-counter', true ) );
+		$this->assertSame( 1, $counts->get_total_for_request( $id ) );
+		$this->assertTrue( $counts->record_prayer( $id, 0, 'synthetic-counter' ) );
+		$requests->update_item( $id, array( 'answered_at' => 0, 'is_team_only' => 1, 'is_public' => 0 ) );
+		$this->assertFalse( $counts->record_prayer( $id, 0, 'synthetic-counter', true ) );
+		$this->assertSame( 2, $counts->get_total_for_request( $id ) );
+	}
 
 	public function test_get_total_returns_zero_before_any_prayers(): void {
 		$this->assertSame( 0, $this->query->get_total_for_request( $this->request_id ) );

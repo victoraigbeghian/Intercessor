@@ -11,18 +11,19 @@
  *
  * @package Intercessor
  */
-( function () {
+document.querySelectorAll( '[data-intercessor-manage]' ).forEach( function ( wrap, index ) {
 	'use strict';
-
-	const wrap = document.querySelector( '[data-intercessor-manage]' );
-	if ( ! wrap ) return;
 
 	const cfg    = window.intercessorManage || {};
 	const t      = cfg.i18n || {};
 	const lookup = wrap.querySelector( '.intercessor-manage-request__lookup' );
+	if ( ! lookup || ! cfg.restUrl ) return;
 	const input  = lookup.querySelector( 'input[name="code"]' );
 	const msgs   = wrap.querySelector( '.intercessor-manage-request__messages' );
 	const result = wrap.querySelector( '.intercessor-manage-request__result' );
+	const lookupButton = lookup.querySelector( 'button[type="submit"]' );
+	if ( ! input || ! msgs || ! result || ! lookupButton ) return;
+	msgs.tabIndex = -1;
 
 	let code = '';
 
@@ -35,7 +36,10 @@
 
 	function showMessage( text, type ) {
 		msgs.textContent = '';
-		if ( text ) msgs.appendChild( el( 'div', 'intercessor-alert intercessor-alert--' + type, text ) );
+		if ( text ) {
+			msgs.appendChild( el( 'div', 'intercessor-alert intercessor-alert--' + type, text ) );
+			if ( type === 'error' ) msgs.focus();
+		}
 	}
 
 	async function call( action, body ) {
@@ -63,7 +67,9 @@
 		lookup.hidden = true;
 
 		const card = el( 'article', 'intercessor-manage-request__card' );
-		card.appendChild( el( 'h3', 'intercessor-manage-request__subject', req.subject ) );
+		const heading = el( 'h3', 'intercessor-manage-request__subject', req.subject );
+		heading.tabIndex = -1;
+		card.appendChild( heading );
 
 		const meta = el( 'dl', 'intercessor-manage-request__meta' );
 		[
@@ -107,18 +113,20 @@
 		other.addEventListener( 'click', function () { showMessage( '', '' ); reset(); } );
 
 		result.appendChild( card );
+		heading.focus();
 	}
 
 	function renderEdit( req ) {
 		result.textContent = '';
 
 		const form = el( 'form', 'intercessor-manage-request__edit' );
+		form.method = 'post';
 
 		const subjField = el( 'div', 'intercessor-field' );
 		const subjLabel = el( 'label', '', t.subject || 'Subject' );
 		const subject   = el( 'input' );
 		subject.type = 'text';
-		subject.id = subjLabel.htmlFor = 'intercessor-manage-subject';
+		subject.id = subjLabel.htmlFor = input.id + '-subject';
 		subject.value = req.subject;
 		subject.maxLength = 255;
 		subject.required = true;
@@ -128,7 +136,7 @@
 		const bodyField = el( 'div', 'intercessor-field' );
 		const bodyLabel = el( 'label', '', t.request || 'Prayer request' );
 		const content   = el( 'textarea' );
-		content.id = bodyLabel.htmlFor = 'intercessor-manage-content';
+		content.id = bodyLabel.htmlFor = input.id + '-content';
 		content.rows = 6;
 		content.value = req.content;
 		content.required = true;
@@ -173,10 +181,11 @@
 		result.textContent = '';
 
 		const form  = el( 'form', 'intercessor-manage-request__edit' );
+		form.method = 'post';
 		const field = el( 'div', 'intercessor-field' );
 		const label = el( 'label', '', t.praiseLabel || 'Praise report (optional)' );
 		const area  = el( 'textarea' );
-		area.id = label.htmlFor = 'intercessor-manage-praise';
+		area.id = label.htmlFor = input.id + '-praise';
 		area.rows = 5;
 		area.maxLength = t.praiseMax || 5000;
 		area.value = req.praise_report || '';
@@ -241,10 +250,10 @@
 	}
 
 	async function find( value ) {
+		if ( lookupButton.disabled ) return;
 		code = value.trim();
 		if ( ! code ) return;
-		const btn = lookup.querySelector( 'button[type="submit"]' );
-		btn.disabled = true;
+		lookupButton.disabled = true;
 		showMessage( '', '' );
 		try {
 			const r = await call( 'view' );
@@ -258,7 +267,7 @@
 			code = '';
 			showMessage( t.networkError, 'error' );
 		} finally {
-			btn.disabled = false;
+			lookupButton.disabled = false;
 		}
 	}
 
@@ -266,15 +275,21 @@
 		e.preventDefault();
 		find( input.value );
 	} );
+	lookupButton.disabled = false;
 
 	// Code from the emailed link: read it, then drop it from the address bar.
 	const match = /^#receipt=([^&]+)/.exec( window.location.hash );
-	if ( match ) {
-		const fromLink = decodeURIComponent( match[ 1 ] );
+	if ( index === 0 && match ) {
 		if ( window.history && window.history.replaceState ) {
 			window.history.replaceState( null, '', window.location.pathname + window.location.search );
 		}
-		input.value = fromLink;
-		find( fromLink );
+		try {
+			const disclosure = wrap.closest( 'details.intercessor-receipt-access' );
+			if ( disclosure ) disclosure.open = true;
+			input.value = decodeURIComponent( match[ 1 ] );
+			find( input.value );
+		} catch ( err ) {
+			showMessage( t.error || 'An error occurred. Please try again.', 'error' );
+		}
 	}
-} () );
+} );

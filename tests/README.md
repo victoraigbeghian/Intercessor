@@ -23,7 +23,7 @@ tests/
 │   ├── Http/
 │   │   └── RequestTest.php     Input access, typed accessors, nonce, unslashing
 │   ├── Tools/
-│   │   └── Settings_ExporterTest.php  Boolean normalisation (Yes/No logic)
+│   │   └── Csv_ExporterTest.php       Spreadsheet field handling
 │   └── Util/
 │       ├── AutoloaderTest.php       PSR-4 namespace→file mapping
 │       ├── Profanity_FilterTest.php Word boundary matching, cache, build_moderator_note

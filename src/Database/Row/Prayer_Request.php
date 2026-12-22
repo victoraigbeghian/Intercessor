@@ -102,6 +102,9 @@ final class Prayer_Request extends Row {
 	 */
 	public int $is_public = 1;
 
+	/** @var int Whether sharing is restricted to the prayer team. */
+	public int $is_team_only = 0;
+
 	/**
 	 * Internal moderator note attached to the request.
 	 *
@@ -117,6 +120,7 @@ final class Prayer_Request extends Row {
 	 * @var   string
 	 */
 	public string $receipt_hash = '';
+	public int $receipt_expires_at = 0;
 
 	/**
 	 * Wrong receipt codes tried since the last success or lock.
@@ -158,6 +162,9 @@ final class Prayer_Request extends Row {
 	 */
 	public string $praise_status = '';
 
+	/** @var string Category slug (1.3.0); '' = none. See Util\Prayer_Categories. */
+	public string $category = '';
+
 	/**
 	 * UTC datetime string of the initial submission (format: Y-m-d H:i:s).
 	 *
@@ -191,14 +198,17 @@ final class Prayer_Request extends Row {
 		$this->requester_id = (int) $this->requester_id;
 		$this->is_anonymous = (int) $this->is_anonymous;
 		$this->is_public    = (int) $this->is_public;
+		$this->is_team_only = (int) $this->is_team_only;
 
 		$this->receipt_hash         = (string) $this->receipt_hash;
+		$this->receipt_expires_at   = (int) $this->receipt_expires_at;
 		$this->receipt_failures     = (int) $this->receipt_failures;
 		$this->receipt_locked_until = (int) $this->receipt_locked_until;
 
 		$this->answered_at   = (int) $this->answered_at;
 		$this->praise_report = (string) $this->praise_report;
 		$this->praise_status = (string) $this->praise_status;
+		$this->category      = (string) $this->category;
 	}
 
 	/**
@@ -248,7 +258,16 @@ final class Prayer_Request extends Row {
 	 * @return bool True when is_public equals 1.
 	 */
 	public function is_public(): bool {
-		return $this->is_public === 1;
+		return $this->is_public === 1 && ! $this->is_team_only();
+	}
+
+	public function is_team_only(): bool {
+		return 1 === $this->is_team_only;
+	}
+
+	public function is_publicly_visible(): bool {
+		return $this->is_approved() && $this->is_public()
+			&& \Intercessor\Database\Table_Registry::is_audience_ready();
 	}
 
 	/**
