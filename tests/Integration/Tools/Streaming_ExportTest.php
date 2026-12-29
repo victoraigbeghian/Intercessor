@@ -57,7 +57,8 @@ final class Streaming_ExportTest extends WP_UnitTestCase {
 		$this->assertSame( '', $row[4] );
 		$this->assertNotContains( 'Prayer Content', $headers );
 		$this->assertNotContains( 'Synthetic praise', $row );
-		$this->assertFalse( $csv->fgetcsv( ',', '"', '' ) );
+		// PHP 8.0 can return null at EOF. Check that no bytes remain after the public row.
+		$this->assertSame( $csv->fstat()['size'], $csv->ftell(), 'Unexpected data after the public CSV row.' );
 
 		update_option( 'intercessor_settings', array( 'export_status_filter' => 'approved', 'export_include_content' => true ) );
 		$row = iterator_to_array( $this->rows( $exporter ), false )[0];
