@@ -2,6 +2,14 @@
 
 ## v1.3.0 (2026)
 
+### Revision 1
+
+* Updated the plugin listing and the WordPress integration test matrix for WordPress 7.2. The minimum supported version remains 6.3.
+* Prepared transaction savepoints and prayer history queries explicitly. Each table now defines its own schema upgrades and verifies its unique index.
+* Hardened Ministry Setup input handling and added regression tests for missing nonces, nested transactions and CSV streaming.
+* Excluded translation editor backups from the distribution ZIP.
+
+
 ### Added
 
 * Ministry Setup creates or reuses the prayer form, Prayer Wall, and Prayer Dashboard. It can also create the optional Prayer Team page. Gutenberg patterns provide a starting point for each ministry page.

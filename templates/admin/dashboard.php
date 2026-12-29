@@ -15,6 +15,7 @@ use Intercessor\Database\Query\Prayer_Request_Query;
 use Intercessor\Database\Query\Requester_Query;
 use Intercessor\Admin\Setup_Wizard;
 
+// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only screen routing; nothing is changed.
 if ( isset( $_GET['setup'] ) && Setup_Wizard::can_run() ) {
     Setup_Wizard::render_screen();
     return;

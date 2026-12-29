@@ -1,6 +1,6 @@
 # Intercessor
 
-> The most effective and complete WordPress plugin for managing prayer requests — with public submission, anonymous and private sharing, requester management, moderation workflows, exports, reports, and prayer activity tracking.
+> Add a prayer request form and prayer wall to your church website. Give volunteers a team dashboard and let guests follow up without an account.
 
 [![WordPress Plugin Version](https://img.shields.io/badge/version-1.3.0-blue)](https://github.com/victoraigbeghian/intercessor/releases)
 [![Tests](https://github.com/victoraigbeghian/Intercessor/actions/workflows/tests.yml/badge.svg)](https://github.com/victoraigbeghian/Intercessor/actions/workflows/tests.yml)
@@ -330,7 +330,7 @@ The full, technical changelog is in [CHANGELOG.md](CHANGELOG.md).
 * Optional data retention: daily deletion of old requests, off by default.
 * Prayer-count email send time is site time and survives daylight-saving changes.
 * Moderators see the requester's name on anonymous requests; the form says plainly what anonymity covers.
-* Unit and integration tests run in CI (GitHub Actions) on WordPress 6.3 and 7.1.
+* Unit and integration tests run in CI (GitHub Actions) on WordPress 6.3 and 7.2.
 
 ### 1.1.3
 * Security and bug-fix release: unpublished requests no longer readable over REST, unconfirmed accounts blocked from logging in, per-IP rate limit, CSV formula protection, dates in site time. See [CHANGELOG.md](CHANGELOG.md).

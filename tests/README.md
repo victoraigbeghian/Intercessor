@@ -108,7 +108,7 @@ on pull requests:
 |-------------|---------------------------------------------|--------------------------------|
 | lint        | `php -l` on every PHP file                  | PHP 8.0 to 8.4                 |
 | unit        | `vendor/bin/phpunit`                        | PHP 8.1 to 8.4                 |
-| integration | `phpunit -c phpunit-integration.xml.dist`   | WP 6.3 + PHP 8.0, WP 7.1 + PHP 8.3 (MySQL 8.0) |
+| integration | `phpunit -c phpunit-integration.xml.dist`   | WP 6.3 + PHP 8.0, WP 7.2 + PHP 8.3 (MySQL 8.0) |
 
 The integration rows are the oldest supported WordPress and PHP (plugin
 header) and the current WordPress.

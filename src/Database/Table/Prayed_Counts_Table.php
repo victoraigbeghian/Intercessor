@@ -62,16 +62,31 @@ final class Prayed_Counts_Table extends Table {
 	}
 
 	protected function complete_upgrade(): bool {
-		$definition = "varbinary(256) GENERATED ALWAYS AS (
-			CASE WHEN user_id > 0 THEN '' WHEN anonymous_key <> '' THEN CAST(anonymous_key AS BINARY) ELSE NULL END
-		) STORED";
-		if ( ! $this->ensure_generated_column( 'guest_actor', $definition ) ) {
+		global $wpdb;
+
+		$create = function () use ( $wpdb ): bool {
+			return false !== $wpdb->query(
+				$wpdb->prepare(
+					"ALTER TABLE %i ADD COLUMN guest_actor varbinary(256) GENERATED ALWAYS AS (
+						CASE WHEN user_id > 0 THEN '' WHEN anonymous_key <> '' THEN CAST(anonymous_key AS BINARY) ELSE NULL END
+					) STORED",
+					$this->table_name
+				)
+			);
+		};
+		if ( ! $this->ensure_generated_column( 'guest_actor', $create ) ) {
 			return false;
 		}
 
 		$columns = array( 'prayer_request_id', 'user_id', 'guest_actor' );
 		$existing = $this->has_unique_index( 'request_actor_unique', $columns );
 		return $existing ?? ( Prayed_Count_Migration::clean( $this->table_name )
-			&& $this->add_unique_index( 'request_actor_unique', $columns ) );
+			&& false !== $wpdb->query(
+				$wpdb->prepare(
+					'ALTER TABLE %i ADD UNIQUE INDEX request_actor_unique (prayer_request_id, user_id, guest_actor)',
+					$this->table_name
+				)
+			)
+			&& true === $this->has_unique_index( 'request_actor_unique', $columns ) );
 	}
 }

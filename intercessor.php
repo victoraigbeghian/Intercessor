@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name:       Intercessor
+ * Plugin Name:       Intercessor – Prayer Requests & Prayer Wall for Churches
  * Plugin URI:        https://wordpress.org/plugins/intercessor
- * Description:       The best free prayer request plugin for WordPress. Collect, manage, and organize prayer requests with moderation, privacy controls, reports, exports, imports, a prayer wall, and a prayer history page.
+ * Description:       Collect and manage prayer requests for your church with a prayer wall, privacy controls, and receipt codes for guests.
  * Version:           1.3.0
  * Requires at least: 6.3
  * Requires PHP:      8.0

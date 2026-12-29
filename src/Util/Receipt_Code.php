@@ -318,12 +318,14 @@ final class Receipt_Code {
 			return $key;
 		}
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Atomic INSERT IGNORE so concurrent requests share one key; the option cache is cleared afterwards.
 		$wpdb->query(
 			$wpdb->prepare(
 				"INSERT IGNORE INTO %i (option_name, option_value, autoload) VALUES (%s, %s, 'no')",
 				$wpdb->options, self::KEY_OPTION, bin2hex( random_bytes( 32 ) )
 			)
 		);
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Atomic INSERT IGNORE so concurrent requests share one key; the option cache is cleared afterwards.
 		$key = $wpdb->get_var(
 			$wpdb->prepare( 'SELECT option_value FROM %i WHERE option_name = %s', $wpdb->options, self::KEY_OPTION )
 		);

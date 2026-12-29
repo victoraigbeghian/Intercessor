@@ -48,6 +48,7 @@ final class Prayer_Request_Query extends Query {
 			return array();
 		}
 		$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned table; reads and writes here must not be stale. Only generated placeholders are interpolated; values go through prepare().
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT requester_id, COUNT(*) AS total FROM %i
@@ -55,6 +56,7 @@ final class Prayer_Request_Query extends Query {
 				array_merge( array( $this->fq_table_name ), $ids )
 			)
 		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		if ( $wpdb->last_error ) {
 			throw new \RuntimeException( 'Could not count the requests in an export batch.' );
 		}
@@ -78,17 +80,34 @@ final class Prayer_Request_Query extends Query {
 			? ( $this->get_items( array( 'requester_id' => $requester_id, 'id' => $boundary_id, 'number' => 1 ) )[0] ?? null )
 			: null;
 
-		$sql = 'SELECT * FROM %i WHERE requester_id = %d';
-		$args = array( $this->fq_table_name, $requester_id );
 		$ascending = $anchor && $toward_newer;
-		if ( $anchor ) {
-			$comparison = $ascending ? '>' : '<';
-			$sql .= " AND (date_created {$comparison} %s OR (date_created = %s AND id {$comparison} %d))";
-			array_push( $args, $anchor->date_created, $anchor->date_created, $anchor->id );
+		// Bind the owner on every path. The ID breaks ties between identical timestamps.
+		if ( ! $anchor ) {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT * FROM %i WHERE requester_id = %d ORDER BY date_created DESC, id DESC LIMIT %d',
+					$this->fq_table_name, $requester_id, $size + 1
+				)
+			);
+		} elseif ( $ascending ) {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT * FROM %i WHERE requester_id = %d
+					 AND (date_created > %s OR (date_created = %s AND id > %d))
+					 ORDER BY date_created ASC, id ASC LIMIT %d',
+					$this->fq_table_name, $requester_id, $anchor->date_created, $anchor->date_created, $anchor->id, $size + 1
+				)
+			);
+		} else {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT * FROM %i WHERE requester_id = %d
+					 AND (date_created < %s OR (date_created = %s AND id < %d))
+					 ORDER BY date_created DESC, id DESC LIMIT %d',
+					$this->fq_table_name, $requester_id, $anchor->date_created, $anchor->date_created, $anchor->id, $size + 1
+				)
+			);
 		}
-		$sql .= $ascending ? ' ORDER BY date_created ASC, id ASC LIMIT %d' : ' ORDER BY date_created DESC, id DESC LIMIT %d';
-		$args[] = $size + 1;
-		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $args ) );
 
 		// If records disappeared between clicks, return to a navigable page.
 		if ( ! $rows && $anchor && ! $wpdb->last_error ) {
@@ -389,6 +408,7 @@ final class Prayer_Request_Query extends Query {
 	public function write_receipt( int $id, string $hash, int $expires ): bool {
 		global $wpdb;
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned table; reads and writes here must not be stale.
 		$changed = $wpdb->update(
 			$this->fq_table_name,
 			array(
@@ -406,6 +426,7 @@ final class Prayer_Request_Query extends Query {
 
 	private function get_item_for_update( int $id ): ?Prayer_Request {
 		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned table; reads and writes here must not be stale.
 		$row = $wpdb->get_row(
 			$wpdb->prepare( 'SELECT * FROM %i WHERE id = %d FOR UPDATE', $this->fq_table_name, $id )
 		);

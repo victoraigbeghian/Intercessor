@@ -230,20 +230,19 @@ abstract class Table {
 		return true;
 	}
 
-	protected function ensure_generated_column( string $name, string $definition ): bool {
+	/** Keep literal column definitions in each table and verify the resulting column. */
+	protected function ensure_generated_column( string $name, callable $create ): bool {
 		global $wpdb;
 
-		$sql = $wpdb->prepare( 'SHOW COLUMNS FROM %i WHERE Field = %s', $this->table_name, $name );
-		$column = $wpdb->get_row( $sql );
+		$column = $wpdb->get_row( $wpdb->prepare( 'SHOW COLUMNS FROM %i WHERE Field = %s', $this->table_name, $name ) );
 		if ( $wpdb->last_error ) {
 			return false;
 		}
 		if ( ! $column ) {
-			// Definitions are fixed by the table classes.
-			if ( false === $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD COLUMN %i {$definition}", $this->table_name, $name ) ) ) {
+			if ( false === $create() ) {
 				return false;
 			}
-			$column = $wpdb->get_row( $sql );
+			$column = $wpdb->get_row( $wpdb->prepare( 'SHOW COLUMNS FROM %i WHERE Field = %s', $this->table_name, $name ) );
 		}
 		return $column && str_contains( strtoupper( $column->Extra ), 'GENERATED' );
 	}
@@ -252,6 +251,7 @@ abstract class Table {
 	protected function has_unique_index( string $name, array $columns ): ?bool {
 		global $wpdb;
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Schema management must inspect and change the live table.
 		$rows = $wpdb->get_results( $wpdb->prepare( 'SHOW INDEX FROM %i WHERE Key_name = %s', $this->table_name, $name ) );
 		if ( $wpdb->last_error ) {
 			return false;
@@ -270,25 +270,17 @@ abstract class Table {
 		return $columns === array_values( $found );
 	}
 
-	protected function add_unique_index( string $name, array $columns ): bool {
-		global $wpdb;
-		$parts = implode( ', ', array_fill( 0, count( $columns ), '%i' ) );
-		$sql = $wpdb->prepare(
-			"ALTER TABLE %i ADD UNIQUE INDEX %i ({$parts})",
-			array_merge( array( $this->table_name, $name ), $columns )
-		);
-		return false !== $wpdb->query( $sql ) && true === $this->has_unique_index( $name, $columns );
-	}
-
 	private function matches_schema(): bool {
 		global $wpdb;
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Schema management must inspect and change the live table.
 		$columns = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', $this->table_name ) );
 		if ( array_diff( array_map( static fn( Column $column ): string => $column->name, $this->getSchema()->getColumns() ), $columns ) ) {
 			return false;
 		}
 
 		$found = array();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Schema management must inspect and change the live table.
 		foreach ( $wpdb->get_results( $wpdb->prepare( 'SHOW INDEX FROM %i', $this->table_name ) ) as $index ) {
 			$found[ $index->Key_name ][ (int) $index->Seq_in_index ] = $index->Column_name;
 		}
@@ -300,6 +292,7 @@ abstract class Table {
 			}
 		}
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Schema management must inspect and change the live table.
 		$engine = $wpdb->get_var(
 			$wpdb->prepare(
 				'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s',

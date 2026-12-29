@@ -1,118 +1,109 @@
-=== Intercessor ===
+=== Intercessor – Prayer Requests & Prayer Wall for Churches ===
 Contributors:      shepherd365
-Tags:              prayer request, church, ministry, testimony, notification
+Tags:              prayer, prayer requests, church, ministry, testimony
 Requires at least: 6.3
-Tested up to:      7.1.5
+Tested up to:      7.2
 Requires PHP:      8.0
 Stable tag:        1.3.0
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
-Collect and manage prayer requests for your church with a prayer wall, privacy controls, and receipt codes for guests.
+Add a prayer request form and prayer wall to your church website. Give volunteers a team dashboard and let guests follow up without an account.
 
 == Description ==
 
-The best free prayer request plugin for WordPress. Collect, manage, and organize prayer requests with moderation, privacy controls, reports, exports, a prayer wall, and prayer history.
+**From prayer requests to answered prayers**
 
-**See It In Action**
-Intercessor has been actively used on our website for several years, serving as a trusted platform for prayer requests and community prayer support. You can explore the live version, submit a prayer request, or pray for others through our online prayer wall here: [Submit Prayer](https://www.waymakerministry.org/prayer-request/)
+Intercessor is a free WordPress plugin for churches and ministries. Add a prayer request form to your website, review requests before sharing them, and give volunteers a place to pray together.
 
-**Submission**
+Visitors can choose to share a request publicly with their name, publicly without their name, or with the prayer team only. Your church decides which choices to offer. Guests can return with a private receipt code to update a request or share a praise report without creating an account.
 
-* **Prayer Form block** — visitors submit requests directly from any page or post, with no coding required.
-* **Anonymous submissions** — requesters can share publicly while hiding their name.
-* **Private requests** — marked private and visible only to administrators and prayer managers.
-* **Login gate** — optionally require a WordPress account before submitting.
-* **Auto-registration** — guests can be automatically registered as WordPress users with a `requester` role on submission.
-* **Google reCAPTCHA** — v2 checkbox or v3 invisible score-based spam protection.
-* **Rate limiting** — configurable per-email daily submission cap.
-* **Profanity filter** — flags rather than blocks requests, so moderators decide.
-* **Terms and privacy acceptance** — optional checkbox with configurable label and URL.
+[Quick Start](https://www.intercessorwp.com/getting-started/quick-start) | [Private requests](https://www.intercessorwp.com/user-guide/private-requests) | [Documentation](https://www.intercessorwp.com/)
 
-**Moderation**
+**What's new in 1.3.0**
 
-* **Full workflow** — approve, reject, mark private, archive, and restore individual requests.
-* **Bulk actions** — process multiple requests at once from the list table.
-* **Moderator notes** — private internal annotations on each prayer request, never shown publicly.
-* **Status audit trail** — immutable history log for every status change, including actor and timestamp.
+* **Ministry Setup** creates or reuses the request form, Prayer Wall, and Prayer Dashboard. You can also add a Prayer Team page and send a test email.
+* **Prayer Team dashboard** gives authorized volunteers a page on your church website where they can filter requests and record that they prayed without opening the WordPress admin area.
+* **Prayer Dashboard** brings signed-in request history and guest receipt lookup together. Existing receipt links still work.
+* **Answered prayers** now stay on the Prayer Wall for public requests. Visitors can expand an approved praise report to read the update.
+* **Request categories and email templates** let your church organize requests and customize notification subjects and messages.
 
-**Requester Management**
+**See Intercessor in use**
 
-* **Requester database** — every submitter is tracked as a deduplicated requester record.
-* **WordPress user linking** — optional link between a requester record and a WP user account.
-* **Tabbed requester detail view** — five-tab page covering profile, prayer requests, status history, notes, and delete.
-* **Requester notes** — private admin notes attached directly to a requester record, separate from prayer notes.
+[Visit Waymaker Ministry's prayer page](https://www.waymakerministry.org/prayer-request/) to see how a ministry welcomes prayer requests. This is a working ministry. Please use your own test site for sample submissions.
 
-**Display**
+**Receive and review requests**
 
-* **Prayer Wall block** — displays approved requests with pagination and a live "I prayed for this" counter.
-* **Prayer History block** — shows the full status timeline for a single request.
+* Add the Prayer Form block to a page or post. Accept guest requests, require sign-in, or offer automatic account registration.
+* Ask visitors to accept your terms and privacy policy. Intercessor records their sharing choice and the wording of the agreements they accept.
+* Review requests individually or in bulk. Approve, reject, mark private, archive, or restore them. A team-only request stays off the public Prayer Wall when approved.
+* Limit repeated submissions, flag prohibited words for review, or enable optional Google reCAPTCHA protection.
+* Keep notes on requests and requesters, review status changes, and link requester records to WordPress accounts.
 
-**Notifications**
+**Help people follow up**
 
-* **Admin email** — notified on every new submission.
-* **Requester email** — notified when their request is received and when its status changes.
-* **Scheduled prayer reports** — configurable cron job sends periodic prayer activity digests.
+* Visitors can select "I prayed for this" on the Prayer Wall. Requesters can receive email updates about prayer activity and status changes.
+* Signed-in users can review their own requests on the Prayer Dashboard. Guests use a receipt code for one request at a time.
+* Requesters can mark a prayer as answered and submit a praise report. Moderators review praise reports before publication unless automatic approval is enabled.
 
-**Roles and capabilities**
+**Choose who can see and manage requests**
 
-* **Three custom roles** — `prayer_manager` (full management access), `prayer_warrior` (read and export), `requester` (minimal WP access for auto-registered submitters).
-* **Six custom capabilities** — `edit_prayers`, `manage_prayer_settings`, `view_prayer_reports`, `export_prayer_reports`, `view_prayer_sensitive_data`, `read_private_prayers`.
+* **Prayer Warriors** (`prayer_warrior`) can read approved requests, including team-only requests. They can also record that they prayed. The role does not grant access to moderation, settings, reports, or CSV exports.
+* **Prayer Managers** (`prayer_manager`) can review and moderate requests, manage settings, view reports, and export permitted data. Only administrators can include private requests in CSV exports by default.
+* **Requesters** (`requester`) can follow up on their own requests without receiving any prayer management permissions.
 
-**Data and Exports**
+**Reports and integrations**
 
-* **CSV exports** — prayer requests, requesters, prayed counts, and plugin settings.
-* **REST API** — 9 endpoints covering requests, requesters, history, and notes.
-* **Seven database tables** — plugin records live in the WordPress database.
-* **No external dependencies** — the custom-table data layer ships inside the plugin; no Composer required on the server.
+Review prayer activity, schedule email summaries, and export requests, requesters, prayer counts, and settings as CSV files. Intercessor stores its records in your WordPress database and includes a REST API for integrations.
 
 == Installation ==
 
-Open **Intercessor → Ministry setup** to publish or reuse the request form, Prayer Wall, and **Prayer Dashboard**. The dashboard shows a signed-in user's own history and accepts receipt codes for guest submissions. Setup identifies an existing dashboard by its prayer history block and keeps its URL, so existing receipt links still work. Answered requests stay on the Prayer Wall and approved praise reports open from **View praise report**. The wizard can send a test email and links to the moderation, privacy, and notification settings.
+1. In WordPress, open **Plugins → Add New Plugin**, search for **Intercessor**, and select **Install Now**. You can also upload the plugin ZIP or copy the `intercessor` folder to `/wp-content/plugins/`.
+2. Activate Intercessor. As a site administrator, open the Intercessor dashboard and select **Ministry setup** if the wizard does not open automatically.
+3. Select **Prayer Team** if you want a separate page for volunteers. Choose **Create ministry pages** to publish or reuse the request form, Prayer Wall, and Prayer Dashboard. Setup keeps existing published pages with the matching blocks and preserves their URLs.
+4. Review sharing choices, moderation, notifications, and spam protection under **Intercessor → Settings**. Use **Send test email** in the wizard to check email delivery.
+5. Assign the **Prayer Warrior** role only to trusted volunteers authorized to read private requests. Ask them to sign in to use the Prayer Team page.
+6. On a test site, submit one public request and one team-only request. After approval, check the Prayer Wall while signed out and the Prayer Team page as a volunteer. Only the public request should appear on the wall.
 
-Choose **Prayer Team** in Ministry setup to create a dashboard for your signed-in prayer team. Assign the Prayer Warrior role to team members. Categories are opt-in under **Settings → General**. If you customize the list, keep each category ID when renaming its label. Edit plain-text notification subjects and messages under **Settings → Notifications**. Leave a field blank to keep the standard text. The plugin includes receipt codes and management links automatically.
+To build pages manually, use the included Gutenberg blocks or page patterns. The Prayer History block provides the Prayer Dashboard. Existing Manage My Request pages and receipt links continue to work.
 
-1. Upload the `intercessor` folder to `/wp-content/plugins/`.
-2. Activate the plugin from the **Plugins** screen in WordPress.
-3. Seven database tables are created automatically on activation.
-4. Go to **Intercessor → Settings** to configure approval rules, notifications, reCAPTCHA, and roles.
-5. Add the **Prayer Form** block to any page to start accepting prayer requests.
+Enable optional categories under **Settings → General**. Keep the category ID when renaming a label. Under **Settings → Notifications**, leave a template field blank to keep its standard text. Intercessor adds receipt codes and management links automatically.
 
 == Frequently Asked Questions ==
 
-= Do I need to run a build step for the Gutenberg blocks? =
+= Who can see a private prayer request? =
 
-No. The editor scripts are pre-compiled and included in the plugin. Simply activate and the blocks are ready to use.
+Choosing **Prayer team only** keeps a request off the public Prayer Wall. Administrators and Prayer Managers can review it. Once approved, it is also visible to authorized Prayer Warriors. Pending, rejected, and archived requests stay off the Prayer Team dashboard.
+
+= What can a Prayer Warrior do? =
+
+Prayer Warriors can sign in, filter approved public and private requests, and select "I prayed for this". The dashboard hides requester contact fields and anonymous names. Remind visitors that anyone who can read the message can see personal details they type into it.
+
+By default, Prayer Warriors cannot moderate requests, change settings, view reports, or export data. Prayer Managers can perform those tasks. Including private requests in a CSV export also requires `export_private_prayers`, which only administrators receive by default.
+
+= What is the difference between anonymous and private requests? =
+
+An anonymous public request can appear on the Prayer Wall after approval. The requester's name is hidden from the public and prayer volunteers, but moderators can see it. A private request stays off the wall entirely.
+
+= Can guests submit and follow up on a request without an account? =
+
+Yes, by default. Guests can enter their private receipt code on the Prayer Dashboard to check, edit, or withdraw a request, mark it answered, or submit a praise report. New and reissued codes expire after 90 days. Keep the code private.
+
+To require an account, enable **Settings → General → Require Login to Submit**. You can also enable automatic registration for guest submitters.
 
 = Where are prayer requests stored? =
 
 Intercessor stores plugin records in seven dedicated WordPress tables prefixed with `{prefix}intercessor_`. Account registration also uses the standard WordPress user tables. Notifications and confirmations use the site's WordPress mail delivery setup. Depending on the enabled notifications, the mail provider may receive names, email addresses, prayer subjects and receipt codes. The optional reCAPTCHA integration is described below.
 
-= Can visitors submit prayer requests without logging in? =
-
-Yes, by default. You can require login under **Settings → General → Require Login to Submit**. You can also enable auto-registration so guest submitters receive a WordPress account with the `requester` role.
-
-= What is the difference between anonymous and private requests? =
-
-Anonymous means the request is displayed publicly but the requester's name is hidden. Private means the request is not displayed publicly at all — it is only visible to administrators and prayer managers.
-
 = How does the profanity filter work? =
 
-Requests containing words from your prohibited word list are not blocked. They are submitted normally but forced to "Pending" status and flagged with a moderator note identifying which terms were matched. The moderator then decides whether to approve or reject.
+Intercessor holds requests that contain prohibited words for review. A moderator can see which terms matched and decide whether to approve or reject the request.
 
 = What are requester notes? =
 
-Requester notes are private admin annotations attached directly to a requester record, separate from prayer request notes. They appear on the Notes tab of the requester detail page and are never shown publicly.
+Staff can add notes about a person separately from notes about a particular request. Open the requester record and select **Notes** to review them. These notes stay off the public Prayer Wall.
 
-= What is the difference between prayer_manager and prayer_warrior roles? =
-
-A `prayer_manager` has full access: they can moderate requests, manage settings, view reports, and export data. A `prayer_warrior` has read-only access: they can view reports and export data but cannot modify settings or moderate requests.
-
-= How does the REST API handle authentication? =
-
-Public read endpoints (listing approved requests, viewing history) are open. All write and moderation endpoints require the `edit_prayers` capability. Export and report endpoints require `export_prayer_reports`.
-
-= Can I export all data before uninstalling? =
+= What can I export before uninstalling? =
 
 Use **Intercessor → Tools** to download the available CSV exports. Settings CSVs contain saved, registered settings, excluding passwords and secret keys. Detailed prayer-count CSVs exclude guest identifiers. Enable **Delete All Data on Uninstall** in **Settings → Advanced** to remove the plugin tables and invalidate all receipt codes.
 
@@ -122,17 +113,25 @@ The Prayer History block shows up to 20 of your requests per page. Use Older req
 
 Bulk CSV downloads read records in batches. The aggregated prayer-count CSV is ordered by prayer request ID. The detailed prayer-count CSV is ordered by actor record ID. A download has a fixed upper record boundary and can reflect edits or deletions that happen while it runs.
 
+= How are guest receipts and personal data exports handled? =
+
+Codes issued before 1.3.0 continue to work until the code is reissued or revoked, or the request is deleted. Keeping the tables on uninstall preserves the ability to verify existing codes after reinstalling.
+
+WordPress personal-data exports include the subject's submitted request text and consent records. Staff notes may contain information about other people. Review them as part of the site's privacy request process before releasing any applicable material. A site integration can supply reviewed excerpts with the `intercessor_reviewed_privacy_note` filter, scoped to the requester email, note type and record ID.
+
+= Do I need to run a build step for the Gutenberg blocks? =
+
+No. The editor scripts are pre-compiled and included in the plugin. Simply activate and the blocks are ready to use.
+
+= Who can use the REST API? =
+
+Public visitors can read approved public requests and their public history. Submissions follow your site’s sign-in rules. Changing a request’s status, managing notes, and listing requesters require the `edit_prayers` capability.
+
 = What happens to duplicate data during a database upgrade? =
 
 The database must support InnoDB and indexed stored generated columns. Before adding uniqueness constraints, Intercessor reconciles existing duplicates in batches. Equivalent requester rows retain their prayer requests, staff notes and consent records. Equivalent prayer-count rows retain their total and first and last interaction dates.
 
 An address on its own does not establish that different records belong to the same person. Requester groups with conflicting details or ambiguous account links stay separate and appear under **Intercessor → Requesters → Needs identity review**. These rows remain available to authorized staff and are excluded from automatic account matching and personal data disclosure. Review the underlying records before assigning an identity, exporting information, or erasing it.
-
-= How are guest receipts and personal data exports handled? =
-
-New or reissued receipt codes expire after 90 days. Codes from earlier versions continue to work until reissued, revoked or the request is deleted. Keep a receipt code private. Keeping the tables on uninstall preserves the ability to verify existing codes after reinstalling.
-
-WordPress personal-data exports include the subject's submitted request text and consent records. Staff notes may contain information about other people. Review them as part of the site's privacy request process before releasing any applicable material. A site integration can supply reviewed excerpts with the `intercessor_reviewed_privacy_note` filter, scoped to the requester email, note type and record ID.
 
 == Screenshots ==
 
@@ -163,6 +162,7 @@ Other JavaScript files in `assets/js/public/` and `assets/js/admin/` are hand-wr
 == Changelog ==
 
 = 1.3.0 =
+* Revision 1 improves setup validation, database queries and CSV streaming and updates compatibility for WordPress 7.2.
 * Added Ministry Setup and Gutenberg page patterns. The wizard creates a Prayer Dashboard or reuses the site's existing prayer history page.
 * The Prayer Dashboard brings signed-in request history and guest receipt lookup together. Existing Manage My Request pages and receipt links still work.
 * Added an optional frontend Prayer Team dashboard, request categories, and editable plain-text notification templates.
@@ -246,7 +246,7 @@ Other JavaScript files in `assets/js/public/` and `assets/js/admin/` are hand-wr
 * Admins can now add prayer request from the prayer list page for themselves or for others.
 
 = 1.0.1 =
-* Added "Keep my prayer request private" option on the submission form. Private requests are visible only to administrators and never appear on the Prayer Wall.
+* Added "Keep my prayer request private" option on the submission form. Private requests were kept off the public Prayer Wall.
 * Added "Prevent Duplicate Requests" setting to block resubmission of the same subject line by the same requester.
 * Added status filter bar (All / Pending / Approved / Rejected / Archived / Private) to the admin Prayer Requests list.
 * Fixed "Settings saved." notice not appearing after saving settings.

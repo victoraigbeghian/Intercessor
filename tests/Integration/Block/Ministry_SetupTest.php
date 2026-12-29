@@ -15,6 +15,33 @@ use Intercessor\Util\Receipt_Code;
 use WP_UnitTestCase;
 
 class Ministry_SetupTest extends WP_UnitTestCase {
+	public function test_setup_rejects_a_missing_nonce_before_creating_any_pages(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$before = get_pages();
+		$previous = array( $_POST, $_REQUEST, $_SERVER['REQUEST_METHOD'] ?? null );
+		$stop = static function () {
+			return static function () {
+				throw new \RuntimeException( 'Setup denied' );
+			};
+		};
+		add_filter( 'wp_die_handler', $stop, PHP_INT_MAX );
+		try {
+			$_SERVER['REQUEST_METHOD'] = 'POST';
+			$_POST = $_REQUEST = array( 'pages' => array( 'team' ) );
+			( new Setup_Wizard() )->handle_run();
+			$this->fail( 'Setup accepted a missing nonce.' );
+		} catch ( \RuntimeException $error ) {
+			$this->assertSame( 'Setup denied', $error->getMessage() );
+		} finally {
+			remove_filter( 'wp_die_handler', $stop, PHP_INT_MAX );
+			list( $_POST, $_REQUEST, $_SERVER['REQUEST_METHOD'] ) = $previous;
+			if ( null === $previous[2] ) {
+				unset( $_SERVER['REQUEST_METHOD'] );
+			}
+		}
+		$this->assertSame( wp_list_pluck( $before, 'ID' ), wp_list_pluck( get_pages(), 'ID' ) );
+	}
+
 	public function test_setup_reuses_pages_preserves_settings_and_connects_receipt_fallback(): void {
 		$submit = self::factory()->post->create(
 			array(
