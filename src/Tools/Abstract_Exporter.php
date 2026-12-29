@@ -210,29 +210,24 @@ abstract class Abstract_Exporter {
 		header( 'Pragma: no-cache' );
 		header( 'Expires: 0' );
 
-		$output = fopen( 'php://output', 'w' );
-
-		if ( false === $output ) {
-			wp_die( esc_html__( 'Could not open output stream for CSV export.', 'intercessor' ) );
-		}
-
 		try {
-			$this->write_csv( $output );
-		} finally {
-			fclose( $output );
+			$output = new \SplFileObject( 'php://output', 'w' );
+		} catch ( \RuntimeException $exception ) {
+			wp_die( esc_html__( 'Could not open output stream for CSV export.', 'intercessor' ) );
+			return;
 		}
-
+		$this->write_csv( $output );
 		exit;
 	}
 
-	/** @param resource $output Writable CSV stream. */
-	protected function write_csv( $output ): void {
+	/** Write directly to the response stream without buffering the export. */
+	protected function write_csv( \SplFileObject $output ): void {
 		// Excel UTF-8 BOM.
-		if ( false === fwrite( $output, "\xEF\xBB\xBF" ) || false === fputcsv( $output, $this->get_headers(), ',', '"', '' ) ) {
+		if ( 3 !== $output->fwrite( "\xEF\xBB\xBF" ) || false === $output->fputcsv( $this->get_headers(), ',', '"', '' ) ) {
 			throw new \RuntimeException( 'Could not write the CSV header.' );
 		}
 		foreach ( $this->get_rows_stream() as $row ) {
-			if ( false === fputcsv( $output, array_map( array( self::class, 'neutralise_formula' ), $row ), ',', '"', '' ) ) {
+			if ( false === $output->fputcsv( array_map( array( self::class, 'neutralise_formula' ), $row ), ',', '"', '' ) ) {
 				throw new \RuntimeException( 'Could not write a CSV row.' );
 			}
 		}
@@ -268,12 +263,14 @@ abstract class Abstract_Exporter {
 			return array();
 		}
 		$placeholders = implode( ', ', array_fill( 0, count( $user_ids ), '%d' ) );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Batch account lookup for a CSV export. Only generated placeholders are interpolated; values go through prepare().
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT ID, user_login FROM %i WHERE ID IN ({$placeholders})",
 				array_merge( array( $wpdb->users ), $user_ids )
 			)
 		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		if ( $wpdb->last_error ) {
 			throw new \RuntimeException( 'Could not read accounts for a CSV batch.' );
 		}

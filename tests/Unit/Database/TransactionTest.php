@@ -30,7 +30,10 @@ final class TransactionTest extends TestCase {
 				$this->transactional_tables = array( $prefix . 'intercessor_prayer_requests' );
 			}
 
-			public function prepare( string $sql, array $table_names ): string {
+			public function prepare( string $sql, array|string $table_names ): string {
+				if ( is_string( $table_names ) ) {
+					return str_replace( '%i', '`' . $table_names . '`', $sql );
+				}
 				return str_replace( '%s', $table_names[0], $sql );
 			}
 
@@ -77,12 +80,21 @@ final class TransactionTest extends TestCase {
 
 		$this->assertFalse( $result );
 		$begin = $this->database->queries[0];
-		$this->assertMatchesRegularExpression( '/^SAVEPOINT intercessor_write_[0-9]+$/', $begin );
+		$this->assertMatchesRegularExpression( '/^SAVEPOINT `intercessor_write_[0-9]+`$/', $begin );
 		$savepoint = substr( $begin, strlen( 'SAVEPOINT ' ) );
 		$this->assertSame(
 			array( $begin, "RELEASE SAVEPOINT $savepoint", $begin, "ROLLBACK TO SAVEPOINT $savepoint", "RELEASE SAVEPOINT $savepoint" ),
 			$this->database->queries
 		);
+	}
+
+	public function test_nested_success_releases_only_the_inner_savepoint(): void {
+		$this->database->query_results = array( 0, 0, 0, 0 );
+		$this->assertSame( 9, Transaction::run( array( 'prayer_requests' ), static fn(): int => 9 ) );
+		$begin = $this->database->queries[0];
+		$end   = 'RELEASE ' . $begin;
+		$this->assertSame( array( $begin, $end, $begin, $end ), $this->database->queries );
+		$this->assertFalse( $this->database->errors_suppressed );
 	}
 
 	public function test_commit_failure_rolls_back_and_reports_failure(): void {

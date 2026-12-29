@@ -107,6 +107,7 @@ final class Requester_Meta_Query extends Query {
 
 	public function delete_all_for_request( int $request_id ): bool {
 		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned table; reads and writes here must not be stale.
 		return false !== $wpdb->delete( $this->fq_table_name, array( 'prayer_request_id' => $request_id ), array( '%d' ) );
 	}
 }

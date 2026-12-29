@@ -260,6 +260,7 @@ final class Registration_Handler {
 		}
 
 		$digest = self::token_digest( $token );
+		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Single-token lookup on email confirmation only.
 		$users  = get_users(
 			array(
 				'meta_query' => array(
@@ -269,6 +270,7 @@ final class Registration_Handler {
 				'fields' => 'ids',
 			)
 		);
+		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 		$user_id = (int) ( $users[0] ?? 0 );
 		if ( ! $user_id || ! self::is_pending( $user_id ) ) {
 			return $invalid;
@@ -284,6 +286,7 @@ final class Registration_Handler {
 
 		// Compare and delete in the same statement so concurrent clicks or
 		// resends cannot consume a replacement token or reuse this one.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Atomic compare-and-delete of a single-use token; the user meta cache is cleared afterwards.
 		$deleted = $wpdb->query(
 			$wpdb->prepare(
 				'DELETE FROM %i WHERE user_id = %d AND meta_key = %s AND BINARY meta_value = %s',

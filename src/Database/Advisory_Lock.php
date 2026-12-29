@@ -31,6 +31,7 @@ final class Advisory_Lock {
 			return $operation();
 		}
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- MySQL named locks have no WordPress API and must never be cached.
 		$held = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', $key, $seconds ) );
 		if ( 1 !== (int) $held ) {
 			return null;
@@ -41,6 +42,7 @@ final class Advisory_Lock {
 			return $operation();
 		} finally {
 			unset( $active[ $key ] );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- MySQL named locks have no WordPress API and must never be cached.
 			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $key ) );
 		}
 	}

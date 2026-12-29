@@ -39,7 +39,8 @@ final class Setup_Wizard {
 
 	public function maybe_redirect(): void {
 		if ( ! self::can_run() || is_network_admin() || wp_doing_ajax() || wp_doing_cron()
-			|| ( defined( 'WP_CLI' ) && WP_CLI ) || 'GET' !== ( $_SERVER['REQUEST_METHOD'] ?? '' )
+			|| ( defined( 'WP_CLI' ) && WP_CLI ) || 'get' !== sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) )
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only screen routing; nothing is changed.
 			|| 'plugins.php' !== ( $GLOBALS['pagenow'] ?? '' ) || ! isset( $_GET['activate'] )
 			|| ! get_transient( self::REDIRECT ) ) {
 			return;
@@ -65,6 +66,7 @@ final class Setup_Wizard {
 
 	private static function find_page( string $block ): int {
 		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off lookup of existing pages by block markup; results must be current.
 		$page_ids = $wpdb->get_col(
 			$wpdb->prepare(
 				"SELECT ID FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status = 'publish'
@@ -135,7 +137,7 @@ final class Setup_Wizard {
 	}
 
 	private static function guard( string $action ): void {
-		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! self::can_run() ) {
+		if ( 'post' !== sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) ) || ! self::can_run() ) {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'intercessor' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( $action, '_' . $action . '_nonce' );
@@ -143,8 +145,10 @@ final class Setup_Wizard {
 
 	public function handle_run(): void {
 		self::guard( 'intercessor_setup_run' );
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- self::guard() runs check_admin_referer() above.
 		$selected = isset( $_POST['pages'] ) && is_array( $_POST['pages'] )
-			? array_filter( wp_unslash( $_POST['pages'] ), 'is_string' ) : array();
+			? array_map( 'sanitize_key', (array) wp_unslash( $_POST['pages'] ) ) : array();
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
 		$result = self::provision_pages( $selected );
 		set_transient( 'intercessor_setup_result_' . get_current_user_id(), $result ?? array(), 10 * MINUTE_IN_SECONDS );
 		wp_safe_redirect( self::url() );
@@ -188,7 +192,12 @@ final class Setup_Wizard {
 						<?php if ( $id ) : ?>
 							<li><a href="<?php echo esc_url( (string) get_permalink( $id ) ); ?>"><?php echo esc_html( get_the_title( $id ) ); ?></a></li>
 						<?php else : ?>
-							<li><?php printf( esc_html__( 'Could not create %s. Try setup again.', 'intercessor' ), esc_html( $pages[ $key ]['title'] ) ); ?></li>
+							<li>
+								<?php
+								/* translators: %s: title of the page that could not be created. */
+								printf( esc_html__( 'Could not create %s. Try setup again.', 'intercessor' ), esc_html( $pages[ $key ]['title'] ) );
+								?>
+							</li>
 						<?php endif; ?>
 					<?php endforeach; ?>
 				</ul>

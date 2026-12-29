@@ -18,6 +18,7 @@ final class Prayed_Count_Migration {
 	public static function clean( string $table ): bool {
 		global $wpdb;
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time data migration; it must read and write live rows.
 		$groups = $wpdb->get_results(
 			$wpdb->prepare(
 				'SELECT prayer_request_id, user_id, HEX(guest_actor) AS actor
@@ -46,6 +47,7 @@ final class Prayed_Count_Migration {
 		global $wpdb;
 
 		// Record and delete operations also lock the parent before touching actors.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time data migration; it must read and write live rows.
 		$wpdb->get_var(
 			$wpdb->prepare(
 				'SELECT id FROM %i WHERE id = %d FOR UPDATE',
@@ -56,14 +58,17 @@ final class Prayed_Count_Migration {
 			return false;
 		}
 
-		$args = array( $table, $group->prayer_request_id, $group->user_id, $group->actor );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time data migration; it must read and write live rows.
 		$aggregate = $wpdb->get_row(
 			$wpdb->prepare(
 				'SELECT MIN(id) AS survivor, COUNT(*) AS members, SUM(`count`) AS total,
 				        MIN(date_created) AS created, MAX(date_modified) AS modified
 				   FROM %i WHERE prayer_request_id = %d AND user_id = %d AND guest_actor = UNHEX(%s)
 				 HAVING COUNT(*) = 0 OR SUM(`count`) <= 18446744073709551615 FOR UPDATE',
-				$args
+				$table,
+				$group->prayer_request_id,
+				$group->user_id,
+				$group->actor
 			)
 		);
 		// Keep the original data if the result exceeds the counter column's range.
@@ -75,6 +80,7 @@ final class Prayed_Count_Migration {
 		}
 
 		$survivor = (int) $aggregate->survivor;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time data migration; it must read and write live rows.
 		if ( false === $wpdb->update(
 			$table,
 			array( 'count' => $aggregate->total, 'date_created' => $aggregate->created, 'date_modified' => $aggregate->modified ),
@@ -84,11 +90,15 @@ final class Prayed_Count_Migration {
 		) ) {
 			return false;
 		}
-		$args[] = $survivor;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time data migration; it must read and write live rows.
 		return (int) $aggregate->members - 1 === $wpdb->query(
 			$wpdb->prepare(
 				'DELETE FROM %i WHERE prayer_request_id = %d AND user_id = %d AND guest_actor = UNHEX(%s) AND id <> %d',
-				$args
+				$table,
+				$group->prayer_request_id,
+				$group->user_id,
+				$group->actor,
+				$survivor
 			)
 		);
 	}

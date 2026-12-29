@@ -40,3 +40,4 @@ coverage
 .phpunit.result.cache
 .distignore
 .DS_Store
+*~

@@ -22,6 +22,7 @@ final class Requester_Identity_Migration {
 	public static function clean( string $table ): bool {
 		global $wpdb;
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time data migration; it must read and write live rows.
 		$groups = $wpdb->get_col(
 			$wpdb->prepare(
 				'SELECT HEX(requester_identity) FROM %i WHERE requester_identity IS NOT NULL
@@ -47,6 +48,7 @@ final class Requester_Identity_Migration {
 	private static function reconcile_group( string $table, string $identity ): bool {
 		global $wpdb;
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time data migration; it must read and write live rows.
 		$group = $wpdb->get_row(
 			$wpdb->prepare(
 				'SELECT MIN(id) AS survivor, COUNT(*) AS members, MIN(wp_user_id) AS account,
@@ -69,6 +71,7 @@ final class Requester_Identity_Migration {
 		if ( $compatible && (int) $group->account > 0 ) {
 			// A stale or previously misassigned account association cannot
 			// establish ownership of legacy prayer text.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time data migration; it must read and write live rows.
 			$address = $wpdb->get_var(
 				$wpdb->prepare( 'SELECT user_email FROM %i WHERE ID = %d FOR UPDATE', $wpdb->users, $group->account )
 			);
@@ -78,6 +81,7 @@ final class Requester_Identity_Migration {
 			$compatible = is_string( $address ) && 0 === strcasecmp( $address, $group->address );
 		}
 		if ( ! $compatible ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time data migration; it must read and write live rows.
 			return (int) $group->members === $wpdb->query(
 				$wpdb->prepare( 'UPDATE %i SET identity_conflict = 1 WHERE requester_identity = UNHEX(%s)', $table, $identity )
 			);
@@ -85,6 +89,7 @@ final class Requester_Identity_Migration {
 
 		$survivor = (int) $group->survivor;
 		foreach ( array( 'prayer_requests', 'requester_notes', 'requester_meta' ) as $suffix ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time data migration; it must read and write live rows.
 			$changed = $wpdb->query(
 				$wpdb->prepare(
 					'UPDATE %i AS child INNER JOIN %i AS duplicate ON child.requester_id = duplicate.id
@@ -96,6 +101,7 @@ final class Requester_Identity_Migration {
 				return false;
 			}
 		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time data migration; it must read and write live rows.
 		if ( false === $wpdb->update(
 			$table,
 			array( 'date_created' => $group->created, 'date_modified' => $group->modified ),
@@ -105,6 +111,7 @@ final class Requester_Identity_Migration {
 		) ) {
 			return false;
 		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time data migration; it must read and write live rows.
 		return (int) $group->members - 1 === $wpdb->query(
 			$wpdb->prepare( 'DELETE FROM %i WHERE requester_identity = UNHEX(%s) AND id <> %d', $table, $identity, $survivor )
 		);

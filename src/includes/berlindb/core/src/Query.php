@@ -326,6 +326,7 @@ abstract class Query {
 		global $wpdb;
 
 		$pk = $this->getPrimaryKey();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned table; reads and writes here must not be stale.
 		$last = $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(%i) FROM %i', $pk, $this->fq_table_name ) );
 		if ( $wpdb->last_error ) {
 			throw new \RuntimeException( 'Could not read the export boundary.' );
@@ -335,12 +336,14 @@ abstract class Query {
 		$size = max( 1, min( 500, $size ) );
 		[ $where, $values ] = $this->buildWhere( $filters, array( '%i > %d', '%i <= %d' ) );
 		while ( $after < (int) $last ) {
+			// phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Plugin-owned table; reads and writes here must not be stale. $where holds schema-checked column names and placeholders; values go through prepare().
 			$rows = $wpdb->get_results(
 				$wpdb->prepare(
 					"SELECT * FROM %i{$where} ORDER BY %i ASC LIMIT %d",
 					array_merge( array( $this->fq_table_name, $pk, $after, $pk, $last ), $values, array( $pk, $size ) )
 				)
 			);
+			// phpcs:enable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 			if ( $wpdb->last_error ) {
 				throw new \RuntimeException( 'Could not read an export batch.' );
 			}

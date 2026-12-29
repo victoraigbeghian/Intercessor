@@ -126,6 +126,7 @@ final class Table_Registry {
 		$meta     = $wpdb->prefix . 'intercessor_requester_meta';
 		// Consent::record_entry() emitted these two JSON keys first, in this order.
 		$private_share = $wpdb->esc_like( '{"type":"share","choice":"private",' ) . '%';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time data migration on plugin tables.
 		$result = $wpdb->query(
 			$wpdb->prepare(
 				"UPDATE %i AS request

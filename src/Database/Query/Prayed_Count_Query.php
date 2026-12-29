@@ -123,22 +123,28 @@ final class Prayed_Count_Query extends Query {
 			array( 'prayer_requests', 'prayed_counts' ),
 			function () use ( $wpdb, $prayer_id, $user_id, $anonymous_key, $public_only ): bool {
 				// Lock the parent first, in the same order used by permanent deletion.
-				$sql = 'SELECT id FROM %i WHERE id = %d';
+				$requests = $wpdb->prefix . 'intercessor_prayer_requests';
 				if ( $public_only ) {
-					$sql .= " AND status = 'approved' AND is_public = 1 AND is_team_only = 0 AND answered_at = 0";
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned table; reads and writes here must not be stale.
+					$parent = $wpdb->get_var(
+						$wpdb->prepare(
+							"SELECT id FROM %i WHERE id = %d AND status = 'approved' AND is_public = 1 AND is_team_only = 0 AND answered_at = 0 FOR UPDATE",
+							$requests,
+							$prayer_id
+						)
+					);
+				} else {
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned table; reads and writes here must not be stale.
+					$parent = $wpdb->get_var(
+						$wpdb->prepare( 'SELECT id FROM %i WHERE id = %d FOR UPDATE', $requests, $prayer_id )
+					);
 				}
-				$parent = $wpdb->get_var(
-					$wpdb->prepare(
-						$sql . ' FOR UPDATE',
-						$wpdb->prefix . 'intercessor_prayer_requests',
-						$prayer_id
-					)
-				);
 				if ( null === $parent ) {
 					return false;
 				}
 
 				$now = gmdate( 'Y-m-d H:i:s' );
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned table; reads and writes here must not be stale.
 				return false !== $wpdb->query(
 					$wpdb->prepare(
 						'INSERT INTO %i (prayer_request_id, user_id, anonymous_key, `count`, date_created, date_modified)
@@ -155,6 +161,7 @@ final class Prayed_Count_Query extends Query {
 	public function iterate_aggregated_batches(): \Generator {
 		global $wpdb;
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned table; reads and writes here must not be stale.
 		$through = $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(id) FROM %i', $this->fq_table_name ) );
 		if ( $wpdb->last_error ) {
 			throw new \RuntimeException( 'Could not read the prayer-count export boundary.' );
@@ -162,6 +169,7 @@ final class Prayed_Count_Query extends Query {
 
 		$after = -1;
 		while ( $through ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned table; reads and writes here must not be stale.
 			$batch = $wpdb->get_results(
 				$wpdb->prepare(
 					'SELECT prayer_request_id, SUM(`count`) AS total FROM %i
@@ -215,6 +223,7 @@ final class Prayed_Count_Query extends Query {
 		}
 
 		$placeholders = implode( ', ', array_fill( 0, count( $request_ids ), '%d' ) );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Plugin-owned table; reads and writes here must not be stale. Only generated placeholders are interpolated; values go through prepare().
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT prayer_request_id, SUM(`count`) AS total FROM %i
@@ -222,6 +231,7 @@ final class Prayed_Count_Query extends Query {
 				array_merge( array( $this->fq_table_name ), $request_ids )
 			)
 		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$totals = array();
 		foreach ( $rows as $row ) {
 			$totals[ (int) $row->prayer_request_id ] = (int) $row->total;
@@ -276,13 +286,14 @@ final class Prayed_Count_Query extends Query {
 		}
 
 		$placeholders = implode( ', ', array_fill( 0, count( $request_ids ), '%d' ) );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Only generated placeholders are interpolated; values go through prepare().
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT prayer_request_id, date_modified FROM %i WHERE user_id = %d AND prayer_request_id IN ({$placeholders})",
 				array_merge( array( $this->fq_table_name, $user_id ), array_map( 'intval', $request_ids ) )
 			)
 		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
 		$out = array();
 		foreach ( (array) $rows as $row ) {
@@ -378,6 +389,7 @@ final class Prayed_Count_Query extends Query {
 	public function find_by_actor( int $prayer_id, int $user_id, string $anonymous_key ): ?Prayed_Count {
 		global $wpdb;
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned table; reads and writes here must not be stale.
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
 				'SELECT * FROM %i WHERE prayer_request_id = %d AND user_id = %d AND guest_actor = %s',

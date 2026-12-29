@@ -42,26 +42,22 @@ final class Streaming_ExportTest extends WP_UnitTestCase {
 		update_option( 'intercessor_settings', array( 'export_include_content' => false ) );
 		wp_set_current_user( 0 );
 
-		$csv = fopen( 'php://temp', 'w+' );
-		try {
-			$writer = new ReflectionMethod( Abstract_Exporter::class, 'write_csv' );
-			$writer->setAccessible( true );
-			$writer->invoke( $exporter, $csv );
-			rewind( $csv );
-			$this->assertSame( "\xEF\xBB\xBF", fread( $csv, 3 ) );
-			$headers = fgetcsv( $csv, 0, ',', '"', '' );
-			$row = fgetcsv( $csv, 0, ',', '"', '' );
-			$this->assertCount( count( $headers ), $row );
-			$this->assertSame( (string) $public, $row[0] );
-			$this->assertSame( "'=1+1", $row[1] );
-			$this->assertSame( '[Anonymous]', $row[3] );
-			$this->assertSame( '', $row[4] );
-			$this->assertNotContains( 'Prayer Content', $headers );
-			$this->assertNotContains( 'Synthetic praise', $row );
-			$this->assertFalse( fgetcsv( $csv, 0, ',', '"', '' ) );
-		} finally {
-			fclose( $csv );
-		}
+		$csv = new \SplTempFileObject();
+		$writer = new ReflectionMethod( Abstract_Exporter::class, 'write_csv' );
+		$writer->setAccessible( true );
+		$writer->invoke( $exporter, $csv );
+		$csv->rewind();
+		$this->assertSame( "\xEF\xBB\xBF", $csv->fread( 3 ) );
+		$headers = $csv->fgetcsv( ',', '"', '' );
+		$row = $csv->fgetcsv( ',', '"', '' );
+		$this->assertCount( count( $headers ), $row );
+		$this->assertSame( (string) $public, $row[0] );
+		$this->assertSame( "'=1+1", $row[1] );
+		$this->assertSame( '[Anonymous]', $row[3] );
+		$this->assertSame( '', $row[4] );
+		$this->assertNotContains( 'Prayer Content', $headers );
+		$this->assertNotContains( 'Synthetic praise', $row );
+		$this->assertFalse( $csv->fgetcsv( ',', '"', '' ) );
 
 		update_option( 'intercessor_settings', array( 'export_status_filter' => 'approved', 'export_include_content' => true ) );
 		$row = iterator_to_array( $this->rows( $exporter ), false )[0];

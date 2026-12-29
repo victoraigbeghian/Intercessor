@@ -173,6 +173,7 @@ final class Requester_Query extends Query {
 	public function find_guest_by_email( string $email ): ?Requester {
 		global $wpdb;
 		$key = hash( 'sha256', 'g:' . strtolower( trim( $email, ' ' ) ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned table; reads and writes here must not be stale.
 		$row = $wpdb->get_row(
 			$wpdb->prepare( 'SELECT * FROM %i WHERE requester_identity = UNHEX(%s)', $this->fq_table_name, $key )
 		);
@@ -209,6 +210,7 @@ final class Requester_Query extends Query {
 		if ( ! is_email( $address ) ) {
 			return false;
 		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned table; reads and writes here must not be stale.
 		return (bool) $wpdb->get_var(
 			$wpdb->prepare(
 				'SELECT id FROM %i WHERE identity_conflict = 1
@@ -231,6 +233,7 @@ final class Requester_Query extends Query {
 				function () use ( $row, $user_id ): bool {
 					global $wpdb;
 					$conflict = $row->identity_conflict || $this->find_guest_by_email( $row->email );
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned table; reads and writes here must not be stale.
 					return 1 === $wpdb->update(
 						$this->fq_table_name,
 						array( 'wp_user_id' => 0, 'identity_conflict' => (int) $conflict, 'date_modified' => gmdate( 'Y-m-d H:i:s' ) ),
@@ -281,6 +284,7 @@ final class Requester_Query extends Query {
 			return false;
 		}
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned table; reads and writes here must not be stale.
 		return 1 === $wpdb->update(
 			$this->fq_table_name,
 			array( 'wp_user_id' => $user_id, 'date_modified' => gmdate( 'Y-m-d H:i:s' ) ),
@@ -442,6 +446,7 @@ final class Requester_Query extends Query {
 	 */
 	public function lock_for_write( int $id ): ?Requester {
 		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned table; reads and writes here must not be stale.
 		$row = $wpdb->get_row(
 			$wpdb->prepare( 'SELECT * FROM %i WHERE id = %d FOR UPDATE', $this->fq_table_name, $id )
 		);
@@ -469,6 +474,7 @@ final class Requester_Query extends Query {
 				}
 
 				$table = $wpdb->prefix . 'intercessor_prayer_requests';
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned table; reads and writes here must not be stale.
 				$ids = $wpdb->get_col(
 					$wpdb->prepare( 'SELECT id FROM %i WHERE requester_id = %d ORDER BY id FOR UPDATE', $table, $id )
 				);
@@ -479,10 +485,12 @@ final class Requester_Query extends Query {
 				if ( $ids && 'delete' === $requests && count( $ids ) !== ( new Prayer_Request_Query() )->bulk_delete( $ids ) ) {
 					return false;
 				}
+				// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned table; reads and writes here must not be stale.
 				if ( $ids && 'detach' === $requests
 					&& false === $wpdb->update( $table, array( 'requester_id' => 0 ), array( 'requester_id' => $id ), array( '%d' ), array( '%d' ) ) ) {
 					return false;
 				}
+				// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 
 				return ( new Requester_Note_Query() )->delete_all_for_requester( $id )
 					&& ( new Requester_Meta_Query() )->delete_all_for_requester( $id )

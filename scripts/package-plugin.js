@@ -64,9 +64,9 @@ zip.addLocalFolder( '.', 'intercessor', ( entry ) => {
 		return false;
 	}
 
-	// Exclude .zip and .DS_Store anywhere.
+	// Exclude archives, editor backups and .DS_Store anywhere.
 	const basename = segments[ segments.length - 1 ];
-	if ( basename === '.DS_Store' || basename.endsWith( '.zip' ) ) {
+	if ( basename === '.DS_Store' || basename.endsWith( '.zip' ) || basename.endsWith( '~' ) ) {
 		return false;
 	}
 

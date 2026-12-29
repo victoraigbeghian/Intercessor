@@ -32,15 +32,21 @@ final class Transaction {
 		$savepoint = wp_unique_id( 'intercessor_write_' );
 		$previous  = $wpdb->suppress_errors( true );
 		try {
-			$nested = false !== $wpdb->query( "SAVEPOINT {$savepoint}" )
-				&& false !== $wpdb->query( "RELEASE SAVEPOINT {$savepoint}" );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control and engine checks have no WordPress API and must not be cached.
+			$nested = false !== $wpdb->query( $wpdb->prepare( 'SAVEPOINT %i', $savepoint ) )
+				&& false !== $wpdb->query( $wpdb->prepare( 'RELEASE SAVEPOINT %i', $savepoint ) );
 		} finally {
 			$wpdb->suppress_errors( $previous );
 		}
 
-		if ( false === $wpdb->query( $nested ? "SAVEPOINT {$savepoint}" : 'START TRANSACTION' ) ) {
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control and engine checks have no WordPress API and must not be cached.
+		$begun = $nested
+			? $wpdb->query( $wpdb->prepare( 'SAVEPOINT %i', $savepoint ) )
+			: $wpdb->query( 'START TRANSACTION' );
+		if ( false === $begun ) {
 			return false;
 		}
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		$finished = false;
 		try {
@@ -49,13 +55,23 @@ final class Transaction {
 				return false;
 			}
 
-			$finished = false !== $wpdb->query( $nested ? "RELEASE SAVEPOINT {$savepoint}" : 'COMMIT' );
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control and engine checks have no WordPress API and must not be cached.
+			$committed = $nested
+				? $wpdb->query( $wpdb->prepare( 'RELEASE SAVEPOINT %i', $savepoint ) )
+				: $wpdb->query( 'COMMIT' );
+			$finished  = false !== $committed;
+			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 			return $finished ? $result : false;
 		} finally {
 			if ( ! $finished ) {
-				$wpdb->query( $nested ? "ROLLBACK TO SAVEPOINT {$savepoint}" : 'ROLLBACK' );
 				if ( $nested ) {
-					$wpdb->query( "RELEASE SAVEPOINT {$savepoint}" );
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control and engine checks have no WordPress API and must not be cached.
+					$wpdb->query( $wpdb->prepare( 'ROLLBACK TO SAVEPOINT %i', $savepoint ) );
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control and engine checks have no WordPress API and must not be cached.
+					$wpdb->query( $wpdb->prepare( 'RELEASE SAVEPOINT %i', $savepoint ) );
+				} else {
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Transaction control and engine checks have no WordPress API and must not be cached.
+					$wpdb->query( 'ROLLBACK' );
 				}
 			}
 		}
@@ -80,6 +96,7 @@ final class Transaction {
 		}
 
 		$placeholders = implode( ', ', array_fill( 0, count( $missing ), '%s' ) );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Transaction control and engine checks have no WordPress API and must not be cached. Only generated placeholders are interpolated; values go through prepare().
 		$found = $wpdb->get_col(
 			$wpdb->prepare(
 				"SELECT TABLE_NAME FROM information_schema.TABLES
@@ -88,6 +105,7 @@ final class Transaction {
 				$missing
 			)
 		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 
 		if ( count( $found ) !== count( $missing ) ) {
 			return false;
